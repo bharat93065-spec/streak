@@ -2,10 +2,11 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import Header from '../Components/Header'
+import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import Loading from '../Components/Loading'
 
-const API = 'https://api.themoviedb.org/3'
+const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w342'
 
@@ -21,7 +22,7 @@ export default function List() {
   const [status, setStatus] = useState('loading')
 
   useEffect(() => {
-    document.title = 'Streak · My List'
+    document.title = '4movie · My List'
     let cancelled = false
     const raw = JSON.parse(localStorage.getItem('library') || '[]')
     const parsed = (Array.isArray(raw) ? raw : []).map(parseEntry).filter(Boolean)
@@ -97,7 +98,7 @@ export default function List() {
             {items.map((item) => (
               <article key={item.path} className="listCard">
                 <Link href={item.path}>
-                  <img src={`${IMG}${item.poster}`} alt={item.title} />
+                  <img src={`${IMG}${item.poster}`} alt={item.title} loading="lazy" decoding="async" />
                 </Link>
                 <div className="listCardMeta">
                   <Link href={item.path}>
@@ -106,7 +107,7 @@ export default function List() {
                   <span>
                     {item.kind === 'tv' ? 'Show' : 'Movie'}
                     {item.year ? ` · ${item.year}` : ''}
-                    {item.vote ? ` · ★ ${item.vote}` : ''}
+                    {item.vote ? <> · <Icon name="star" className="ic-star" /> {item.vote}</> : ''}
                   </span>
                 </div>
                 <button type="button" className="listRemove" onClick={() => remove(item.path)}>

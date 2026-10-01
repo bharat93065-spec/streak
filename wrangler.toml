@@ -1,0 +1,11 @@
+name = "4movie-in"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".vercel/output/static"
+
+[vars]
+# Optional: point extract/hls-proxy to full backend (Vercel/VPS) for HLS scraping.
+# BACKEND_URL = "https://your-backend.vercel.app"
+
+# Cloudflare Pages via next-on-pages builds to .vercel/output/static
+# Deploy with: npm run pages:deploy

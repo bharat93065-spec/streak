@@ -1,7 +1,57 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { resolveStreaming, resolveSubtitles } from '../modules'
+import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
+import IframeWithFallback from './IframeWithFallback'
+
+const SERVER_KEY = 'streak.server'
+
+const SERVERS = [
+  { id: 'auto', name: 'Auto' },
+  {
+    id: 'vidsrc',
+    name: 'VidSrc',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
+        : `https://vidsrc.pm/embed/movie/${id}`,
+  },
+  {
+    id: 'vidlink',
+    name: 'VidLink',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}`
+        : `https://vidlink.pro/movie/${id}`,
+  },
+  {
+    id: 'vidlove',
+    name: 'VidLove',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
+        : `https://player.vidlove.cc/embed/movie/${id}`,
+  },
+  {
+    id: 'autoembed',
+    name: 'AutoEmbed',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.autoembed.co/embed/tv/${id}/${s}/${e}`
+        : `https://player.autoembed.co/embed/movie/${id}`,
+  },
+]
+
+function readServer() {
+  if (typeof window === 'undefined') return 'auto'
+  try {
+    const v = localStorage.getItem(SERVER_KEY) || 'auto'
+    return SERVERS.some((s) => s.id === v) ? v : 'auto'
+  } catch {
+    return 'auto'
+  }
+}
 
 export default function WatchPlayer({
   kind,
@@ -19,6 +69,20 @@ export default function WatchPlayer({
   const [error, setError] = useState('')
   const [chrome, setChrome] = useState(true)
   const [offerNext, setOfferNext] = useState(false)
+  const [server, setServer] = useState('auto')
+
+  useEffect(() => {
+    setServer(readServer())
+  }, [])
+
+  function pickServer(v) {
+    setServer(v)
+    try {
+      localStorage.setItem(SERVER_KEY, v)
+    } catch {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -36,8 +100,88 @@ export default function WatchPlayer({
           if (!cancelled) setProgress((prev) => ({ ...prev, ...p }))
         },
       }
-      const stream = await resolveStreaming(ctx)
-      const extraSubs = await resolveSubtitles(ctx)
+      const report = (info) => {
+        try {
+          ctx.onProgress?.(info);
+        } catch {
+          /* ignore */
+        }
+      };
+      const withTimeout = (p, ms, label) =>
+        Promise.race([
+          p,
+          new Promise((res) =>
+            setTimeout(() => {
+              report({ message: `${label} is slow — continuing…` });
+              res(null);
+            }, ms)
+          ),
+        ]);
+      const picked = SERVERS.find((s) => s.id === server)
+      // Probe a host with a no-cors request: DNS blocks/timeouts reject,
+      // reachable hosts resolve (opaque). Finds a host this network can load.
+      const probeHost = (s) => {
+        let url = '';
+        try {
+          url = s.url(kind, id, season, episode);
+        } catch {
+          return Promise.resolve(null);
+        }
+        return Promise.race([
+          fetch(url, { mode: 'no-cors', credentials: 'omit' })
+            .then(() => s)
+            .catch(() => null),
+          new Promise((res) => setTimeout(() => res(null), 6000)),
+        ]);
+      };
+      const firstReachable = async () => {
+        const pool = SERVERS.filter((s) => s.id !== 'auto');
+        const results = await Promise.all(pool.map(probeHost));
+        for (const s of pool) {
+          const hit = results.find((r) => r && r.id === s.id);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      if (picked && picked.id !== 'auto') {
+        const url = picked.url(kind, id, season, episode)
+        const extraSubs = await withTimeout(resolveSubtitles(ctx), 8000, 'Subtitles')
+        if (cancelled) return
+        setSource({
+          type: 'iframe',
+          url,
+          subtitles: extraSubs || [],
+          module: { name: picked.name },
+        })
+        setProgress({ message: `Playing via ${picked.name}`, pct: 100, module: picked.name })
+        return
+      }
+      let stream = null;
+      try {
+        stream = await withTimeout(resolveStreaming(ctx), 10000, 'Server');
+      } catch {
+        stream = null;
+      }
+      if (cancelled) return
+      if (!stream?.url || stream.url.includes('vidsrcme.ru')) {
+        // Auto must never do worse than a manual pick: use the first
+        // server reachable from this network instead of a fixed host.
+        report({ message: 'Finding a reachable server…', pct: 85 });
+        const fb = await firstReachable();
+        if (cancelled) return
+        if (!fb) {
+          setError('No server is reachable — check your connection, then try again.');
+          return;
+        }
+        report({ message: `Playing via ${fb.name}`, pct: 90 });
+        stream = {
+          type: 'iframe',
+          url: fb.url(kind, id, season, episode),
+          module: { name: fb.name },
+          subtitles: [],
+        };
+      }
+      const extraSubs = await withTimeout(resolveSubtitles(ctx), 8000, 'Subtitles')
       if (cancelled) return
       if (stream?.url) {
         const subtitles = [...(stream.subtitles || []), ...(extraSubs || [])]
@@ -49,7 +193,7 @@ export default function WatchPlayer({
     return () => {
       cancelled = true
     }
-  }, [kind, id, season, episode])
+  }, [kind, id, season, episode, server])
 
   useEffect(() => {
     if (!chrome) return
@@ -99,7 +243,7 @@ export default function WatchPlayer({
           }}
           aria-label="Close"
         >
-          <i className="fa fa-chevron-left" aria-hidden="true" />
+          <Icon name="chevron-left" />
         </button>
         <div className="watchTop">
           <p>{label}</p>
@@ -108,6 +252,32 @@ export default function WatchPlayer({
             {source?.module?.name || ''}
           </span>
         </div>
+        <label className="watchServer" onClick={(e) => e.stopPropagation()}>
+          <span>Server</span>
+          <select
+            value={server}
+            onChange={(e) => pickServer(e.target.value)}
+            aria-label="Server"
+          >
+            {SERVERS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {source?.url && (
+          <a
+            className="watchOpen"
+            href={source.url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            title="Open stream in a new tab"
+          >
+            <Icon name="external-link" />
+          </a>
+        )}
       </div>
 
       {!source && !error && (
@@ -143,11 +313,17 @@ export default function WatchPlayer({
             onTime={onTime}
           />
         ) : (
-          <iframe
+          <IframeWithFallback
+            key={source.url}
             src={source.url}
-            title={source.module?.name || 'stream'}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
+            kind={kind}
+            id={id}
+            season={season}
+            episode={episode}
+            onFallback={(serverName) => {
+              setProgress((p) => ({ ...p, module: serverName }))
+            }}
+            onLoad={() => {}}
           />
         ))}
 

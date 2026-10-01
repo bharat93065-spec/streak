@@ -1,32 +1,14 @@
 'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Icon from '../Components/Icon'
+import { useRouter } from 'next/navigation'
 import Loading from '../Components/Loading'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import ModulesSettings from '../Components/ModulesSettings'
 
 export default function Settings() {
-  const [commit, setCommit] = useState(null)
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('https://api.github.com/repos/m2ncef/Streak/commits')
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled || !data?.[0]?.commit) return
-        const date = new Date(data[0].commit.committer.date)
-        setCommit({
-          message: data[0].commit.message,
-          author: data[0].commit.committer.name,
-          when: date.toLocaleString(),
-        })
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const router = useRouter()
 
   function clearLibrary() {
     if (!window.confirm('Remove every title from My List?')) return
@@ -38,23 +20,18 @@ export default function Settings() {
       <Loading />
       <main className="settingsPage">
       <Header />
+        <div style={{ padding: '12px var(--gutter) 0' }}>
+          <button type="button" className="titleBarBtn" onClick={() => router.back()} aria-label="Back">
+            <Icon name="chevron-left" />
+          </button>
+        </div>
         <header className="settingsIdentity">
           <img src="/icon.png" alt="" />
           <div>
             <h1>Settings</h1>
-            <p>
-              Streak ·{' '}
-              <a href="https://instagram.com/m2ncef" target="_blank" rel="noreferrer">
-                moncef
-              </a>
-            </p>
+            <p>Streak</p>
           </div>
         </header>
-        {commit && (
-          <p className="settingsCommit">
-            Latest: {commit.message} · {commit.when}
-          </p>
-        )}
 
         <ModulesSettings />
         <p className="settingsLead">
@@ -72,9 +49,6 @@ export default function Settings() {
           <h2>Credits</h2>
           <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
             TMDB — titles, posters, trending
-          </a>
-          <a href="https://github.com/m2ncef/streak" target="_blank" rel="noreferrer">
-            Streak — this app
           </a>
           <a href="https://artplayer.org/document/en" target="_blank" rel="noreferrer">
             ArtPlayer — HLS playback

@@ -3,21 +3,23 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
+import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import Loading from '../Components/Loading'
 import { Toaster, toast } from 'react-hot-toast'
 import WatchPlayer from '../Components/WatchPlayer'
 
-const API = 'https://api.themoviedb.org/3'
+const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w500'
 const STILL = 'https://image.tmdb.org/t/p/w300'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
+const WIDE = 'https://image.tmdb.org/t/p/w1280'
 
 function posters(results) {
   return (results || [])
-    .filter((r) => r.poster_path)
-    .map((r) => ({ img: r.poster_path, id: r.id }))
+    .filter((r) => r.poster_path && !r.adult)
+    .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
 }
 
 export default function Title({ kind }) {
@@ -36,10 +38,31 @@ export default function Title({ kind }) {
 
   const path = `/${kind}/${id}`
 
+  const nudge = (dir) => (e) => {
+    const sec = e.currentTarget.closest('section')
+    const row = sec?.querySelector('.trendingScroll')
+    if (row) row.scrollBy({ left: dir * Math.max(280, row.clientWidth * 0.8), behavior: 'smooth' })
+  }
+
   useEffect(() => {
     const lib = JSON.parse(localStorage.getItem('library') || '[]')
     setSaved(lib.includes(path))
   }, [path])
+
+  // Deep-link autoplay: hero Play lands here with ?play=1 — open the
+  // player immediately, then drop the param so refresh/back behave.
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('play') === '1') {
+        setPlayer({ s: 1, e: 1 })
+        const url = new URL(window.location.href)
+        url.searchParams.delete('play')
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -58,7 +81,7 @@ export default function Title({ kind }) {
         if (cancelled) return
         if (data.status_code) throw new Error(data.status_message)
         setInfo(data)
-        document.title = `Streak | ${data.title || data.name}`
+        document.title = `${data.title || data.name} | 4movie`
         const recData = await rec.json()
         const simData = await sim.json()
         if (cancelled) return
@@ -119,13 +142,12 @@ export default function Title({ kind }) {
   const bar = (
     <div className="titleBar">
       <button type="button" className="titleBarBtn" onClick={() => router.back()} aria-label="Back">
-        <i className="fa fa-chevron-left" aria-hidden="true" />
+        <Icon name="chevron-left" />
       </button>
-      <Link href="/" className="titleBarBrand">
-        Streak
+      <Link href="/" className="titleBarBrand" aria-label="Home">
       </Link>
       <Link href="/browse" className="titleBarBtn" aria-label="Search">
-        <i className="fa fa-search" aria-hidden="true" />
+        <Icon name="search" />
       </Link>
     </div>
   )
@@ -145,7 +167,7 @@ export default function Title({ kind }) {
   const lang = info?.spoken_languages?.[0]?.english_name
   const vote = info?.vote_average != null ? String(info.vote_average).slice(0, 3) : ''
   const poster = info?.poster_path ? `${IMG}${info.poster_path}` : ''
-  const backdrop = info?.backdrop_path ? `${ORIGINAL}${info.backdrop_path}` : poster
+  const backdrop = info?.backdrop_path ? `${WIDE}${info.backdrop_path}` : poster
   const logoSrc = logo ? `${ORIGINAL}${logo}` : ''
   const seasons = info?.number_of_seasons || 0
 
@@ -184,7 +206,7 @@ export default function Title({ kind }) {
               {info?.tagline && <p className="titleTagline">{info.tagline}</p>}
 
               <p className="titleFacts">
-                {vote && <span className="titleFactsScore">★ {vote}</span>}
+                {vote && <span className="titleFactsScore"><Icon name="star" className="ic-star" /> {vote}</span>}
                 {year && <span>{year}</span>}
                 {lang && <span>{lang}</span>}
                 {info?.runtime ? <span>{info.runtime}m</span> : null}
@@ -200,11 +222,11 @@ export default function Title({ kind }) {
               <div className="titleActs">
                 {!isTv && (
                   <button type="button" className="titlePlay" onClick={() => setPlayer({ s: 1, e: 1 })}>
-                    <i className="fa fa-play" aria-hidden="true" /> Play
+                    <Icon name="play" /> Play
                   </button>
                 )}
                 <button type="button" className="titleList" disabled={saved} onClick={saveToLibrary}>
-                  <i className="fa fa-bookmark" aria-hidden="true" /> {saved ? 'Saved' : 'List'}
+                  <Icon name="bookmark" /> {saved ? 'Saved' : 'List'}
                 </button>
               </div>
             </div>
@@ -234,7 +256,7 @@ export default function Title({ kind }) {
                   onClick={() => setPlayer({ s: season, e: ep.n })}
                 >
                   {ep.still ? (
-                    <img src={`${STILL}${ep.still}`} alt="" />
+                    <img src={`${STILL}${ep.still}`} alt="" loading="lazy" decoding="async" />
                   ) : (
                     <span className="titleEpBlank" />
                   )}
@@ -252,20 +274,44 @@ export default function Title({ kind }) {
 
         {recom.length > 1 && (
           <section className="titleBlock">
-            <h2>Recommended</h2>
+            <div className="titleBlockHead">
+              <h2>Recommended</h2>
+              <div className="homeRailActs">
+                <button type="button" className="railNudge" onClick={nudge(-1)} aria-label="Scroll Recommended left">
+                  <Icon name="chevron-left" />
+                </button>
+                <button type="button" className="railNudge" onClick={nudge(1)} aria-label="Scroll Recommended right">
+                  <span className="railNudgeFlip">
+                    <Icon name="chevron-left" />
+                  </span>
+                </button>
+              </div>
+            </div>
             <div className="trendingScroll">
               {recom.map((m) => (
-                <MovieCard key={`r-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} />
+                <MovieCard key={`r-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} title={m.title} />
               ))}
             </div>
           </section>
         )}
         {similar.length > 1 && (
           <section className="titleBlock">
-            <h2>More like this</h2>
+            <div className="titleBlockHead">
+              <h2>More like this</h2>
+              <div className="homeRailActs">
+                <button type="button" className="railNudge" onClick={nudge(-1)} aria-label="Scroll More like this left">
+                  <Icon name="chevron-left" />
+                </button>
+                <button type="button" className="railNudge" onClick={nudge(1)} aria-label="Scroll More like this right">
+                  <span className="railNudgeFlip">
+                    <Icon name="chevron-left" />
+                  </span>
+                </button>
+              </div>
+            </div>
             <div className="trendingScroll">
               {similar.map((m) => (
-                <MovieCard key={`s-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} />
+                <MovieCard key={`s-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} title={m.title} />
               ))}
             </div>
           </section>

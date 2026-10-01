@@ -8,7 +8,7 @@
  */
 
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
-const TMDB = 'https://api.themoviedb.org/3'
+const TMDB = '/api/tmdb'
 
 const LANG = {
   eng: 'en', spa: 'es', fre: 'fr', fra: 'fr', ger: 'de', deu: 'de',

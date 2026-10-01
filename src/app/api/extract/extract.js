@@ -26,6 +26,7 @@ function pLimit(concurrency) {
 }
 
 export const PROVIDERS = [
+  "https://vidsrc.pm",
   "https://vidsrc2.ru",
   "https://vidsrc.ir",
   "https://vidsrcme.ru",

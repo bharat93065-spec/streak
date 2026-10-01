@@ -3,15 +3,16 @@ import Link from 'next/link'
 import Header from '../Components/Header'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
+import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import Loading from '../Components/Loading'
 
-const API = 'https://api.themoviedb.org/3'
+const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w500'
 const WIDE = 'https://image.tmdb.org/t/p/w1280'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
-const LOGO = 'https://image.tmdb.org/t/p/w500'
+const LOGO = 'https://image.tmdb.org/t/p/w300'
 
 const GENRE_RAILS = [
   { title: 'Action', id: 28, type: 'movie' },
@@ -31,8 +32,8 @@ const GENRE_NAMES = {
 
 function cards(results) {
   return (results || [])
-    .filter((r) => r.poster_path)
-    .map((r) => ({ img: r.poster_path, id: r.id }))
+    .filter((r) => r.poster_path && !r.adult)
+    .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
 }
 
 function readList(key) {
@@ -43,26 +44,48 @@ function readList(key) {
   }
 }
 
-function Rail({ title, href, items, show, large, ranked }) {
-  if (!items?.length) return null
+function Rail({ title, href, items, show, large, ranked, skeleton }) {
+  const empty = !items?.length
+  if (empty && !skeleton) return null
+  const nudge = (dir) => (e) => {
+    // Button-driven scroll: works even where swipe gestures are broken.
+    const sec = e.currentTarget.closest('section')
+    const row = sec?.querySelector('.trendingScroll')
+    if (row) row.scrollBy({ left: dir * Math.max(280, row.clientWidth * 0.8), behavior: 'smooth' })
+  }
   return (
     <section className={`homeRail ${large ? 'is-large' : ''} ${ranked ? 'is-ranked' : ''}`}>
       <div className="homeRailHead">
         <h2>{title}</h2>
-        {href && (
-          <Link href={href} className="homeRailMore">
-            See all
-          </Link>
-        )}
+        <div className="homeRailActs">
+          <button type="button" className="railNudge" onClick={nudge(-1)} aria-label={`Scroll ${title} left`}>
+            <Icon name="chevron-left" />
+          </button>
+          <button type="button" className="railNudge" onClick={nudge(1)} aria-label={`Scroll ${title} right`}>
+            <span className="railNudgeFlip">
+              <Icon name="chevron-left" />
+            </span>
+          </button>
+          {href && !empty && (
+            <Link href={href} className="homeRailMore" aria-label={`See all ${title}`}>
+              See all
+            </Link>
+          )}
+        </div>
       </div>
       <div className="trendingScroll">
-        {items.map((m, i) => (
+        {empty
+          ? Array.from({ length: 10 }).map((_, i) => (
+              <span key={i} className="movieCard is-skel" aria-hidden="true" />
+            ))
+          : items.map((m, i) => (
           <MovieCard
             key={m.id}
             img={m.img}
             id={m.id}
             show={show || m.show ? 'true' : undefined}
             rank={ranked ? i + 1 : undefined}
+            title={m.title}
           />
         ))}
       </div>
@@ -78,6 +101,8 @@ export default function Home() {
   const [popularTV, setPopularTV] = useState([])
   const [top10, setTop10] = useState([])
   const [genreRails, setGenreRails] = useState([])
+  const [genreReady, setGenreReady] = useState(false)
+  const genreRef = useRef(null)
   const [continueWatching, setContinueWatching] = useState([])
   const [myList, setMyList] = useState([])
   const [error, setError] = useState('')
@@ -94,26 +119,20 @@ export default function Home() {
   }
 
   useEffect(() => {
-    document.title = 'Streak'
+    document.title = '4movie – Watch Movies & Shows Free'
     let cancelled = false
 
     async function load() {
       try {
-        const [nowM, topM, weekTV, topTV, trendingWeek] = await Promise.all([
-          fetch(`${API}/movie/now_playing?api_key=${KEY}`),
-          fetch(`${API}/movie/top_rated?api_key=${KEY}`),
-          fetch(`${API}/trending/tv/week?api_key=${KEY}`),
-          fetch(`${API}/tv/top_rated?api_key=${KEY}`),
-          fetch(`${API}/trending/all/week?api_key=${KEY}`),
+        const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
+        // First paint needs only hero + first rails; the rest loads idle.
+        const [nowData, trendingData] = await Promise.all([
+          get(`${API}/movie/now_playing?api_key=${KEY}`),
+          get(`${API}/trending/all/week?api_key=${KEY}`),
         ])
-        const nowData = await nowM.json()
-        const popularData = await topM.json()
-        const latestData = await weekTV.json()
-        const popularTData = await topTV.json()
-        const trendingData = await trendingWeek.json()
         if (cancelled) return
 
-        const results = nowData.results || []
+        const results = (nowData?.results || []).filter((r) => !r.adult)
         const withArt = results.filter((r) => r.backdrop_path && r.poster_path)
         const pick = withArt[Math.floor(Math.random() * withArt.length)] || withArt[0]
         if (pick) {
@@ -146,47 +165,50 @@ export default function Home() {
               setHero((h) => (h ? { ...h, runtime: d.runtime, certification: d.adult ? '18+' : null } : h))
             })
             .catch(() => {})
-          fetch(`${API}/movie/${pick.id}/videos?api_key=${KEY}`)
-            .then((r) => r.json())
-            .then((v) => {
-              if (cancelled) return
-              const vids = v.results || []
-              const best =
-                vids.find((x) => x.site === 'YouTube' && x.type === 'Trailer' && x.official) ||
-                vids.find((x) => x.site === 'YouTube' && x.type === 'Trailer') ||
-                vids.find((x) => x.site === 'YouTube')
-              if (best) setHero((h) => (h ? { ...h, trailerKey: best.key } : h))
-            })
-            .catch(() => {})
+          // Trailer only autoplays on desktop; skip the lookup on mobile.
+          if (window.matchMedia?.('(min-width: 769px)').matches) {
+            fetch(`${API}/movie/${pick.id}/videos?api_key=${KEY}`)
+              .then((r) => r.json())
+              .then((v) => {
+                if (cancelled) return
+                const vids = v.results || []
+                const best =
+                  vids.find((x) => x.site === 'YouTube' && x.type === 'Trailer' && x.official) ||
+                  vids.find((x) => x.site === 'YouTube' && x.type === 'Trailer') ||
+                  vids.find((x) => x.site === 'YouTube')
+                if (best) setHero((h) => (h ? { ...h, trailerKey: best.key } : h))
+              })
+              .catch(() => {})
+          }
         }
 
         setTrending(cards(results))
-        setPopular(cards(popularData.results))
-        setLatest(cards(latestData.results))
-        setPopularTV(cards(popularTData.results))
         setTop10(
-          cards((trendingData.results || []).slice(0, 10)).map((c, i) => ({
+          cards((trendingData?.results || []).slice(0, 10)).map((c, i) => ({
             ...c,
             show: trendingData.results?.[i]?.media_type === 'tv',
           }))
         )
-
-        const genreResponses = await Promise.all(
-          GENRE_RAILS.map((g) =>
-            fetch(`${API}/discover/${g.type}?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`).then(
-              (r) => r.json()
-            )
-          )
-        )
-        if (cancelled) return
-        setGenreRails(
-          GENRE_RAILS.map((g, i) => ({
-            title: g.title,
-            show: g.type === 'tv',
-            href: `/browse?type=${g.type}&genre=${g.id}`,
-            items: cards(genreResponses[i]?.results),
-          }))
-        )
+        // Below-fold rails load idle so they never block first paint.
+        const idle = (fn) => {
+          if ('requestIdleCallback' in window) return requestIdleCallback(fn, { timeout: 4000 })
+          return setTimeout(fn, 2500)
+        }
+        idle(async () => {
+          if (cancelled) return
+          const [popularData, latestData, popularTData] = await Promise.all([
+            get(`${API}/movie/top_rated?api_key=${KEY}`),
+            get(`${API}/trending/tv/week?api_key=${KEY}`),
+            get(`${API}/tv/top_rated?api_key=${KEY}`),
+          ])
+          if (cancelled) return
+          setPopular(cards(popularData?.results))
+          setLatest(cards(latestData?.results))
+          setPopularTV(cards(popularTData?.results))
+        })
+        if (!results.length && !trendingData?.results?.length) {
+          throw new Error('empty')
+        }
       } catch {
         if (!cancelled) setError('TMDB did not answer. Try again in a bit.')
       }
@@ -218,6 +240,48 @@ export default function Home() {
     }
   }, [])
 
+  // Genre rails load only when scrolled near — saves 6 API calls + ~120 posters on first paint.
+  // Gated on main rails so the page is full-height before observing.
+  useEffect(() => {
+    if (genreReady || !genreRef.current || !trending.length) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setGenreReady(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '700px' }
+    )
+    io.observe(genreRef.current)
+    return () => io.disconnect()
+  }, [genreReady, trending.length])
+
+  useEffect(() => {
+    if (!genreReady) return
+    let cancelled = false
+    const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
+    ;(async () => {
+      const genreResponses = await Promise.all(
+        GENRE_RAILS.map((g) =>
+          get(`${API}/discover/${g.type}?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+        )
+      )
+      if (cancelled) return
+      setGenreRails(
+        GENRE_RAILS.map((g, i) => ({
+          title: g.title,
+          show: g.type === 'tv',
+          href: `/browse?type=${g.type}&genre=${g.id}`,
+          items: cards(genreResponses[i]?.results),
+        }))
+      )
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [genreReady])
+
   useEffect(() => {
     if (!myList.length) return
     let cancelled = false
@@ -225,7 +289,8 @@ export default function Home() {
       myList.map((m) =>
         fetch(`${API}/${m.show ? 'tv' : 'movie'}/${m.id}?api_key=${KEY}`)
           .then((r) => r.json())
-          .then((d) => (d.poster_path ? { id: m.id, img: d.poster_path, show: m.show } : null))
+          .then((d) => (d.poster_path ? { id: m.id, img: d.poster_path, show: m.show, title: d.title || d.name || '' } : null))
+          .catch(() => null)
       )
     ).then((resolved) => {
       if (!cancelled) setMyList(resolved.filter(Boolean))
@@ -238,9 +303,13 @@ export default function Home() {
 
   useEffect(() => {
     if (!hero?.trailerKey) return
+    // Autoplay trailer on desktop only: mobile saves the YouTube embed cost
+    const desktop = window.matchMedia?.('(min-width: 769px)').matches
+    const saveData = navigator.connection?.saveData
+    if (!desktop || saveData) return
     setTrailerReady(false)
     setHeroPaused(false)
-    const t = setTimeout(() => setTrailerReady(true), 800)
+    const t = setTimeout(() => setTrailerReady(true), 2500)
     return () => clearTimeout(t)
   }, [hero?.trailerKey])
 
@@ -253,8 +322,22 @@ export default function Home() {
     ytCmd(heroPaused ? 'pauseVideo' : 'playVideo')
   }, [heroPaused, trailerReady])
 
-  const field = hero?.backdrop ? `${ORIGINAL}${hero.backdrop}` : ''
+  const smallScreen = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches
+  const field = hero?.backdrop ? `${smallScreen ? 'https://image.tmdb.org/t/p/w500' : WIDE}${hero.backdrop}` : ''
   const logoSrc = hero?.logo ? `${LOGO}${hero.logo}` : ''
+
+  useEffect(() => {
+    if (!field) return
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'image'
+    link.href = field
+    link.fetchPriority = 'high'
+    document.head.appendChild(link)
+    return () => {
+      link.remove()
+    }
+  }, [field])
   const showTrailer = Boolean(hero?.trailerKey) && trailerReady
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const trailerSrc = hero?.trailerKey
@@ -320,7 +403,7 @@ export default function Home() {
                   onClick={() => setHeroPaused((p) => !p)}
                   aria-label={heroPaused ? 'Play trailer' : 'Pause trailer'}
                 >
-                  <i className={`fa fa-${heroPaused ? 'play' : 'pause'}`} aria-hidden="true" />
+                  <Icon name={heroPaused ? 'play' : 'pause'} />
                 </button>
                 <button
                   type="button"
@@ -328,20 +411,20 @@ export default function Home() {
                   onClick={() => setHeroMuted((m) => !m)}
                   aria-label={heroMuted ? 'Unmute' : 'Mute'}
                 >
-                  <i className={`fa fa-volume-${heroMuted ? 'off' : 'up'}`} aria-hidden="true" />
+                  <Icon name={heroMuted ? 'volume-off' : 'volume-up'} />
                 </button>
               </div>
             )}
 
             <div className="homeHeroCopy">
               {logoSrc ? (
-                <img className="homeHeroLogo" src={logoSrc} alt={hero.title} />
+                <img className="homeHeroLogo" src={logoSrc} alt={hero.title} fetchPriority="high" decoding="async" />
               ) : (
-                <h1 className="homeHeroTitleFallback">{hero.title}</h1>
+                <div className="homeHeroTitleFallback" role="heading" aria-level="2">{hero.title}</div>
               )}
 
               <p className="homeMeta">
-                {hero.vote && <span className="homeMetaScore">★ {hero.vote}</span>}
+                {hero.vote && <span className="homeMetaScore"><Icon name="star" className="ic-star" /> {hero.vote}</span>}
                 {hero.year && <span>{hero.year}</span>}
                 {heroRuntime && <span>{heroRuntime}</span>}
                 {heroGenres.length > 0 && <span>{heroGenres.join(' · ')}</span>}
@@ -355,11 +438,11 @@ export default function Home() {
               {hero.overview && <p className="homeOverview">{hero.overview}</p>}
 
               <div className="homeHeroActs">
-                <Link href={`/movie/${hero.id}`} className="homePlay">
-                  <i className="fa fa-play" aria-hidden="true" /> Play
+                <Link href={`/movie/${hero.id}?play=1`} className="homePlay">
+                  <Icon name="play" /> Play
                 </Link>
                 <Link href={`/movie/${hero.id}`} className="homeGhost">
-                  <i className="fa fa-info-circle" aria-hidden="true" /> More info
+                  <Icon name="info" /> More info
                 </Link>
               </div>
             </div>
@@ -367,16 +450,18 @@ export default function Home() {
         )}
 
         <Rail title="Continue watching" items={continueWatching} large />
-        <Rail title="Top 10" items={top10} ranked />
+        <Rail title="Top 10" items={top10} ranked skeleton />
         <Rail
           title="In theaters"
           href="/browse?type=movie&sort=popularity.desc"
           items={trending}
+          skeleton
         />
         <Rail title="My List" href="/list" items={myList} />
-        <Rail title="Top rated movies" href="/browse?type=movie&sort=vote_average.desc" items={popular} />
-        <Rail title="Trending shows" href="/browse?type=tv" items={latest} show />
-        <Rail title="Top rated shows" href="/browse?type=tv&sort=vote_average.desc" items={popularTV} show />
+        <Rail title="Top rated movies" href="/browse?type=movie&sort=vote_average.desc" items={popular} skeleton />
+        <Rail title="Trending shows" href="/browse?type=tv" items={latest} show skeleton />
+        <Rail title="Top rated shows" href="/browse?type=tv&sort=vote_average.desc" items={popularTV} show skeleton />
+        <div ref={genreRef} aria-hidden="true" />
         {genreRails.map((g) => (
           <Rail key={g.title} title={g.title} href={g.href} items={g.items} show={g.show} />
         ))}

@@ -8,14 +8,9 @@
  */
 
 const EMBEDS = [
-  'https://vidsrcme.ru/embed',
-  'https://vidsrc.ir/embed',
-  'https://vidsrc2.ru/embed',
-  'https://vidsrcme.su/embed',
-  'https://vidsrc-me.ru/embed',
-  'https://vidsrc.me/embed',
-  'https://vidsrc.io/embed',
-  'https://vidsrc.tw/embed',
+  'https://vidsrc.pm/embed',
+  'https://player.vidlove.cc/embed',
+  'https://player.autoembed.co/embed',
 ]
 
 function firstHls(data) {
@@ -88,7 +83,7 @@ const MODULE = {
   id: 'vidsrc',
   name: 'VidSrc',
   author: 'Streak',
-  version: '3.1.0',
+  version: '3.3.0',
   icon: '/icon.png',
   labels: ['community', 'hls', 'iframe', 'movies', 'tv'],
   description: 'VidSrc HLS via extract, iframe fallback',

@@ -1,4 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&display=swap');
+@font-face {
+    font-family: 'Soria';
+    src: url('/fonts/soria-regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
 @import url('https://fonts.cdnfonts.com/css/sf-ui-display');
 :root {
     touch-action: pan-x pan-y;
@@ -6,11 +13,13 @@
     --plyr-color-main: red;
     --art-theme: orange;
     --gutter: 20px;
+    --font-display: 'Playfair Display', Georgia, serif;
 }
 html {
     user-select: none;
     user-zoom: none;
     box-sizing: border-box;
+    overflow-x: clip;
 }
 *,
 *::before,
@@ -22,6 +31,21 @@ body {
     background-color: black;
     color: white;
     touch-action: manipulation;
+    overflow-x: clip;
+}
+.browseHead h1,
+.listHead h1,
+.guidePage h1,
+.settingsIdentity h1,
+.userInfos h1,
+.loginContainer .User h1,
+.MainMovieInfos h2,
+.guidePage h2,
+.guideLegal h2,
+.settingsBlock h2,
+.titleBlockHead h2 {
+    font-family: var(--font-display);
+    letter-spacing: 0;
 }
 ::-webkit-scrollbar {
     background: #e5e5e511;
@@ -58,7 +82,7 @@ a {
     background: linear-gradient(180deg, #000000aa 60%, transparent);
     padding-bottom: 1.6vh;
 }
-.Header i {
+.Header svg {
     font-size: larger;
 }
 .HeaderTop div {
@@ -72,25 +96,105 @@ a {
 .HeaderTop div img {
     width: 5vh;
 }
+.HeaderBrand {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    left: 16px;
+    z-index: 50;
+    font-family: 'Soria', serif;
+    font-size: 3rem;
+    letter-spacing: 0.02em;
+    color: #fff;
+    text-decoration: none;
+    line-height: 1.4;
+    background: #1b1b1ef2;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid #ffffff17;
+    border-radius: 14px;
+    padding: 2px 14px;
+}
 .HeaderNav {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    z-index: 50;
     display: flex;
-    gap: 20px;
-    padding: 1.6vh var(--gutter) 0;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    background: #1b1b1ef2;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid #ffffff17;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px #000000aa;
+    max-width: calc(100vw - 20px);
 }
 .HeaderNav a {
     color: #ffffffb3;
-    padding: 4px 0;
-    font-size: 0.92rem;
-    font-weight: 600;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Soria', serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
     text-shadow: 0 2px 8px #000a;
-    border-bottom: 2px solid transparent;
+    border-radius: 10px;
+    border-bottom: none;
+    white-space: nowrap;
+}
+.HeaderNav a svg {
+    font-size: 0.95rem;
 }
 .HeaderNav a:hover {
     color: #fff;
 }
 .HeaderNav a.is-active {
     color: #fff;
-    border-bottom-color: #fff;
+    background: #ffffff1f;
+    border-bottom: none;
+}
+.HeaderNav a.is-active svg {
+    color: #fff;
+    filter: drop-shadow(0 0 8px #ffffff66);
+}
+.HeaderNav .navIcon {
+    padding: 8px 11px;
+    font-size: 0.95rem;
+}
+.HeaderNav .navDiv {
+    width: 1px;
+    align-self: stretch;
+    margin: 6px 4px;
+    background: #ffffff24;
+    flex-shrink: 0;
+}
+@media (max-width: 600px) {
+    .HeaderBrand {
+        font-size: 1.05rem;
+        top: calc(16px + env(safe-area-inset-top));
+    }
+    .HeaderNav {
+        left: auto;
+        right: 10px;
+        transform: none;
+    }
+    .HeaderNav a span {
+        display: none;
+    }
+    .HeaderNav a {
+        padding: 9px 12px;
+    }
+    .HeaderNav a svg {
+        font-size: 1.05rem;
+    }
 }
 .homePage {
     padding: 0 0 72px;
@@ -189,7 +293,7 @@ a {
     background: #00000099;
     border-color: #fff;
 }
-.heroCtrl i {
+.heroCtrl svg {
     font-size: 15px;
 }
 .homeHeroCopy {
@@ -231,6 +335,12 @@ a {
 }
 .homeMetaScore {
     color: #ffd166;
+}
+.homeMetaScore .ic-star,
+.titleFactsScore .ic-star {
+    fill: currentColor;
+    stroke: none;
+    vertical-align: -0.12em;
 }
 .homeOverview {
     display: -webkit-box;
@@ -274,8 +384,8 @@ a {
     font-size: 0.95rem;
     border: 1px solid #ffffff33;
 }
-.homePlay i,
-.homeGhost i {
+.homePlay svg,
+.homeGhost svg {
     font-size: 0.85em;
 }
 .homeTag {
@@ -301,9 +411,10 @@ a {
 }
 .homeRail h2 {
     margin: 0;
-    font-size: 1.15rem;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
 }
 .homeRailMore {
     color: #888;
@@ -313,13 +424,73 @@ a {
 .homeRailMore:hover {
     color: #fff;
 }
+.homeRailActs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+.railNudge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #ffffff22;
+    background: #ffffff12;
+    color: #fff;
+    cursor: pointer;
+    font-size: 1rem;
+}
+.railNudge:active {
+    background: #ffffff2e;
+}
+.railNudgeFlip {
+    display: inline-flex;
+    transform: scaleX(-1);
+}
 .trendingScroll {
     display: flex;
     gap: 8px;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 0 var(--gutter) 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    cursor: grab;
+}
+.movieCard.is-skel {
+    width: 138px;
+    min-height: 200px;
+    aspect-ratio: 2 / 3;
+    flex: 0 0 auto;
+    border-radius: 8px;
+    background: linear-gradient(100deg, #141414 40%, #232323 50%, #141414 60%);
+    background-size: 200% 100%;
+    animation: skel 1.2s linear infinite;
+    pointer-events: none;
+}
+@keyframes skel {
+    to {
+        background-position: -200% 0;
+    }
+}
+@media (min-width: 640px) {
+    .movieCard.is-skel {
+        width: 156px;
+    }
+    .homeRail.is-large .movieCard.is-skel {
+        width: 196px;
+    }
+}
+.trendingScroll.row-drag {
+    cursor: grabbing;
+}
+.trendingScroll img,
+.trendingScroll a {
+    -webkit-user-drag: none;
+    user-select: none;
 }
 .trendingScroll::-webkit-scrollbar {
     display: none;
@@ -406,7 +577,7 @@ a {
     }
 }
 .browsePage {
-    padding: 0 0 72px;
+    padding: 78px 0 32px;
 }
 .browsePage .Header {
     position: relative;
@@ -426,7 +597,7 @@ a {
     border: 1px solid #ffffff18;
     border-radius: 8px;
 }
-.browseSearch i.fa-search {
+.browseSearch svg {
     color: #888;
     font-size: 14px;
 }
@@ -436,11 +607,14 @@ a {
     border: none;
     background: transparent;
     color: #fff;
-    font-size: 0.95rem;
+    font-family: 'Soria', serif;
+    font-size: 1rem;
+    letter-spacing: 0.03em;
     outline: none;
 }
 .browseSearch input::placeholder {
     color: #777;
+    font-family: 'Soria', serif;
 }
 .browseSearchClear {
     width: 28px;
@@ -484,6 +658,7 @@ a {
     padding: 0 var(--gutter);
     overflow-x: auto;
     scrollbar-width: none;
+    touch-action: pan-x pan-y;
 }
 .browseChips::-webkit-scrollbar {
     display: none;
@@ -680,9 +855,10 @@ a {
 }
 .titleBarBrand {
     color: #fff;
-    font-size: 1.05rem;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: 0.01em;
     text-shadow: 0 2px 10px #000c;
 }
 .titleBarBtn {
@@ -704,7 +880,7 @@ a {
     background: #00000099;
     border-color: #ffffff66;
 }
-.titleBarBtn i {
+.titleBarBtn svg {
     font-size: 15px;
 }
 
@@ -764,9 +940,10 @@ a {
 }
 .titleHeroTitleFallback {
     margin: 0 0 1.4vh;
-    font-size: 1.9rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    font-family: var(--font-display);
+    font-size: 2.1rem;
+    font-weight: 700;
+    letter-spacing: 0;
     line-height: 1.08;
     text-shadow: 0 8px 24px #000;
 }
@@ -858,8 +1035,9 @@ a {
 .titleBlock h2 {
     margin: 0 0 10px;
     padding: 0 var(--gutter);
-    font-size: 1.05rem;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
 }
 .titleBlockHead {
     display: flex;
@@ -1028,6 +1206,73 @@ a {
     font-size: 0.78rem;
     color: #bbb;
 }
+.watchServer {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    font-size: 0.78rem;
+    color: #bbb;
+    text-shadow: 0 2px 12px #000;
+}
+.watchServer select {
+    background: #00000088;
+    border: 1px solid #ffffff33;
+    color: #fff;
+    border-radius: 99px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+.watchServer select option {
+    background: #111;
+    color: #fff;
+}
+.watchOpen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid #ffffff33;
+    background: #00000088;
+    color: #fff;
+    pointer-events: auto;
+    text-decoration: none;
+}
+.watchOpen svg {
+    font-size: 14px;
+}
+/* ---- scroll reveal ---- */.rv {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 0.8, 0.3, 1);
+    will-change: opacity, transform;
+}
+.rv.rv-on {
+    opacity: 1;
+    transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .rv {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+/* ---- smooth scrolling: skip rendering off-screen cards ---- */
+/* NOTE: never put content-visibility on .homeRail/.titleBlock or the
+   scrollers themselves — it freezes row scrolling on some Android GPUs. */
+.browseGrid > *,
+.listGrid .listCard {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
+}
 .watchLoad {
     position: absolute;
     inset: 0;
@@ -1094,7 +1339,6 @@ a {
     width: 100%;
     height: 100%;
     background-color: #000000dd;
-    backdrop-filter: blur(1.5vh);
     z-index: 9999999;
     text-align: center;
     flex-direction: column;
@@ -1102,16 +1346,25 @@ a {
     align-content: center;
     justify-content: center;
     align-items: center;
-    transition: all 0.6s;
+    transition: opacity 0.3s;
 }
 .hidden {
     opacity: 0;
     pointer-events: none;
     display: none;
 }
-.Loader img {
-    width: 10vh;
-    animation: fadeinout 2s infinite;
+.Loader .spin {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid #ffffff22;
+    border-top-color: #fff;
+    animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes fadeinout
 {
@@ -1234,7 +1487,7 @@ a {
     border-radius: .7vh;
 }
 .listPage {
-    padding: 0 0 72px;
+    padding: 78px 0 32px;
 }
 .listPage .Header {
     position: relative;
@@ -1482,7 +1735,7 @@ a {
 .guidePage {
     max-width: 720px;
     margin: 0 auto 8vh;
-    padding: 24px var(--gutter) 48px;
+    padding: 78px var(--gutter) 48px;
 }
 .guidePage h1 {
     margin: 8px 0 12px;
@@ -1564,7 +1817,7 @@ a {
     border-radius: 8px;
 }
 .settingsPage {
-    padding: 0 0 72px;
+    padding: 78px 0 32px;
 }
 .settingsPage .Header {
     position: relative;
@@ -2049,7 +2302,7 @@ a {
         font-size: 1rem;
     }
     .HeaderNav {
-        gap: 28px;
+        gap: 6px;
     }
     .homeRail {
         margin-bottom: 48px;

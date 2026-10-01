@@ -1,3 +1,6 @@
+export const runtime = "edge";
+export const dynamic = "force-dynamic";
+
 const MAX_BYTES = 500_000
 
 export async function GET(request) {

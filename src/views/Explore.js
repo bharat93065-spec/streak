@@ -2,10 +2,11 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
+import Icon from '../Components/Icon'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 
-const API = 'https://api.themoviedb.org/3'
+const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
 
 const SORTS = {
@@ -23,8 +24,8 @@ const SORTS = {
 
 function toCards(results) {
   return (results || [])
-    .filter((r) => r.poster_path)
-    .map((r) => ({ img: r.poster_path, id: r.id }))
+    .filter((r) => r.poster_path && !r.adult)
+    .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
 }
 
 export default function Explore() {
@@ -62,7 +63,7 @@ export default function Explore() {
   }, [q])
 
   useEffect(() => {
-    document.title = type === 'tv' ? 'Streak · Shows' : 'Streak · Movies'
+    document.title = type === 'tv' ? '4movie · Shows' : '4movie · Movies'
     let cancelled = false
     fetch(`${API}/genre/${type}/list?api_key=${KEY}`)
       .then((r) => r.json())
@@ -136,7 +137,7 @@ export default function Explore() {
         <Header />
 
         <form className="browseSearch" onSubmit={onSearch}>
-          <i className="fa fa-search" aria-hidden="true" />
+          <Icon name="search" />
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -153,7 +154,7 @@ export default function Explore() {
               }}
               aria-label="Clear"
             >
-              <i className="fa fa-times" aria-hidden="true" />
+              <Icon name="x" />
             </button>
           )}
         </form>
@@ -217,7 +218,7 @@ export default function Explore() {
 
         <section className="browseGrid">
           {items.map((m) => (
-            <MovieCard key={`${type}-${m.id}`} img={m.img} id={m.id} show={type === 'tv' ? 'true' : 'false'} />
+            <MovieCard key={`${type}-${m.id}`} img={m.img} id={m.id} show={type === 'tv' ? 'true' : 'false'} title={m.title} />
           ))}
         </section>
 

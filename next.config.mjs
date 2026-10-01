@@ -1,6 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
+  poweredByHeader: false,
+  compress: true,
+  compiler: {
+    removeConsole: { exclude: ['error'] },
+  },
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'image.tmdb.org' }],
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 86400,
+  },
   experimental: {
     serverComponentsExternalPackages: [
       "playwright",

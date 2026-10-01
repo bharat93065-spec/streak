@@ -9,7 +9,7 @@ export default (props) => {
         <div className="EPCard" onClick={openIframe}>
             <p id='epNumber' style={{ display: "none" }}>{props.epNumber}</p>
             <p style={{ margin: 0, fontSize: 'smaller', color: 'dimgray' }}>Ep {props.number} • {props.minutes}mins • {String(props.vote).slice(0, 3)}/10</p>
-            <img src={props.img}></img>
+            <img src={props.img} loading="lazy" decoding="async" alt=""></img>
             <p style={{ margin: 0 }}>{props.title}</p>
         </div>
     )

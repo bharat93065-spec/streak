@@ -23,7 +23,11 @@ function readState() {
 }
 
 function writeState(state) {
-  localStorage.setItem(KEY, JSON.stringify(state))
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    /* storage unavailable — keep in-memory state */
+  }
   cache = state
   emit()
 }
@@ -86,7 +90,17 @@ export function getEnabledInstances() {
 }
 
 export async function fetchModuleCode(url) {
-  const res = await fetch(`/api/module?url=${encodeURIComponent(url)}`)
+  let res
+  if (url.startsWith('/') || (typeof window !== 'undefined' && url.startsWith(window.location.origin))) {
+    try {
+      res = await fetch(url)
+    } catch {
+      res = null
+    }
+  }
+  if (!res || !res.ok) {
+    res = await fetch(`/api/module?url=${encodeURIComponent(url)}`)
+  }
   const text = await res.text()
   if (!res.ok) {
     let message = text || 'Could not download module'
@@ -134,6 +148,15 @@ export function uninstallModule(id) {
   const state = cache || (cache = readState())
   instances.delete(id)
   writeState({ installed: state.installed.filter((m) => m.id !== id) })
+}
+
+// Modules removed from the app get pruned from stored installs.
+const REMOVED_MODULES = ['vidrift', 'vidstuck']
+function dropRemovedModules() {
+  const state = cache || (cache = readState())
+  if (!state.installed.some((m) => REMOVED_MODULES.includes(m.id))) return
+  REMOVED_MODULES.forEach((id) => instances.delete(id))
+  writeState({ installed: state.installed.filter((m) => !REMOVED_MODULES.includes(m.id)) })
 }
 
 export function setModuleEnabled(id, enabled) {
@@ -196,7 +219,9 @@ async function ensureVidSrcModule() {
     return
   }
   const stale =
+    entry.version !== '3.3.0' ||
     !String(entry.url || '').includes('/modules/community/vidsrc.js') ||
+    String(entry.code || '').includes('vidsrcme.ru') ||
     String(entry.code || '').includes('vidsrc.xyz') ||
     !String(entry.code || '').includes('/api/extract')
   if (stale) {
@@ -211,6 +236,7 @@ async function ensureVidSrcModule() {
 
 export async function resolveStreaming(ctx) {
   await ensureVidSrcModule()
+  dropRemovedModules()
   await ensureBuiltin('subs', BUILTIN_SUBS)
   const enabled = getEnabledInstances()
   const report = (info) => {

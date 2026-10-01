@@ -1,6 +1,4 @@
-import { gunzipSync } from "zlib";
-
-export const runtime = "nodejs";
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 const UA =
@@ -21,6 +19,14 @@ function looksLikeSubs(text) {
   );
 }
 
+async function gunzip(bytes) {
+  // Edge-compatible gzip decode via DecompressionStream
+  const ds = new DecompressionStream("gzip");
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
 export async function GET(request) {
   const target = request.nextUrl.searchParams.get("url");
   if (!target) return new Response("Missing url", { status: 400 });
@@ -36,10 +42,7 @@ export async function GET(request) {
   }
 
   const upstream = await fetch(parsed.href, {
-    headers: {
-      "User-Agent": UA,
-      Accept: "text/vtt, text/plain, application/x-subrip, */*",
-    },
+    headers: { "User-Agent": UA, Accept: "text/vtt, text/plain, application/x-subrip, */*" },
     redirect: "follow",
     cache: "no-store",
   });
@@ -48,10 +51,10 @@ export async function GET(request) {
     return new Response(`Upstream ${upstream.status}`, { status: upstream.status });
   }
 
-  let buf = Buffer.from(await upstream.arrayBuffer());
+  let buf = new Uint8Array(await upstream.arrayBuffer());
   if (buf[0] === 0x1f && buf[1] === 0x8b) {
     try {
-      buf = gunzipSync(buf);
+      buf = await gunzip(buf);
     } catch {
       return new Response("Could not unzip subtitle", { status: 415 });
     }
@@ -60,10 +63,10 @@ export async function GET(request) {
     return new Response("Zip subtitles are not supported", { status: 415 });
   }
 
-  let text = buf.toString("utf8");
+  let text = new TextDecoder("utf-8").decode(buf);
   if (!looksLikeSubs(text)) {
     try {
-      text = buf.toString("latin1");
+      text = new TextDecoder("latin1").decode(buf);
     } catch {
       /* keep utf8 */
     }
@@ -72,8 +75,7 @@ export async function GET(request) {
     return new Response("Not a subtitle file", { status: 415 });
   }
 
-  const vtt = srtToVtt(text);
-  return new Response(vtt, {
+  return new Response(srtToVtt(text), {
     headers: {
       "Content-Type": "text/vtt; charset=utf-8",
       "Access-Control-Allow-Origin": "*",

@@ -1,4 +1,4 @@
-export const runtime = "nodejs";
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 const TMDB_KEY = "84120436235fe71398e95a662f44db8b";

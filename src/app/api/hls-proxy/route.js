@@ -1,4 +1,4 @@
-export const runtime = "nodejs";
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 const UA =
@@ -34,31 +34,11 @@ function rewritePlaylist(text, sourceUrl) {
     .join("\n");
 }
 
-function parseRange(header, size) {
-  if (!header) return null;
-  const m = /bytes=(\d+)-(\d*)/i.exec(header);
-  if (!m) return null;
-  const start = Number(m[1]);
-  const end = m[2] ? Number(m[2]) : size - 1;
-  if (!Number.isFinite(start) || start < 0 || start >= size) return null;
-  return { start, end: Math.min(end, size - 1) };
-}
-
-function sniffMime(buf, ct) {
-  if (buf[0] === 0x47) return "video/mp2t";
-  const box = buf.length > 8 ? buf.subarray(4, 8).toString("ascii") : "";
-  if (box === "ftyp" || box === "moof" || box === "sidx" || box === "styp") {
-    return "video/mp4";
-  }
-  if (buf.length === 16) return "application/octet-stream";
-  if (ct && !ct.includes("text/html") && !ct.includes("application/json")) return ct;
-  return "application/octet-stream";
-}
-
 async function fetchUpstream(url, extra = {}) {
   const referers = [
     extra.referer,
     "https://cloudorchestranova.com/",
+    "https://vidsrc.pm/",
     "https://vidsrcme.ru/",
     `${new URL(url).origin}/`,
   ].filter(Boolean);
@@ -75,21 +55,40 @@ async function fetchUpstream(url, extra = {}) {
       Accept: "*/*",
     };
     if (extra.range) headers.Range = extra.range;
-    last = await fetch(url, {
-      headers,
-      redirect: "follow",
-      cache: "no-store",
-    });
+    last = await fetch(url, { headers, redirect: "follow", cache: "no-store" });
     if (last.ok || last.status === 206) return last;
   }
   return last;
 }
 
-export async function GET(request) {
-  const target = request.nextUrl.searchParams.get("url");
-  if (!target) {
-    return new Response("Missing url", { status: 400 });
+function sniffMime(bytes, ct) {
+  if (bytes[0] === 0x47) return "video/mp2t";
+  let box = "";
+  if (bytes.length > 8) {
+    box = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
   }
+  if (box === "ftyp" || box === "moof" || box === "sidx" || box === "styp") {
+    return "video/mp4";
+  }
+  if (bytes.length === 16) return "application/octet-stream";
+  if (ct && !ct.includes("text/html") && !ct.includes("application/json")) return ct;
+  return "application/octet-stream";
+}
+
+export async function GET(request) {
+  // Optional: proxy to full backend if configured
+  const backend = process.env.BACKEND_URL;
+  if (backend) {
+    const url = new URL("/api/hls-proxy", backend.replace(/\/$/, ""));
+    request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+    const res = await fetch(url.href, {
+      headers: request.headers.get("range") ? { Range: request.headers.get("range") } : {},
+    });
+    return new Response(res.body, { status: res.status, headers: res.headers });
+  }
+
+  const target = request.nextUrl.searchParams.get("url");
+  if (!target) return new Response("Missing url", { status: 400 });
 
   let parsed;
   try {
@@ -114,8 +113,8 @@ export async function GET(request) {
   }
 
   const ct = (upstream.headers.get("content-type") || "").toLowerCase();
-  const buf = Buffer.from(await upstream.arrayBuffer());
-  const peek = buf.subarray(0, 16).toString("utf8");
+  const buf = new Uint8Array(await upstream.arrayBuffer());
+  const peek = new TextDecoder().decode(buf.subarray(0, 16));
   const isPlaylist = peek.startsWith("#EXTM3U");
   const isVtt = peek.startsWith("WEBVTT") || parsed.pathname.endsWith(".vtt");
   const isSrt = parsed.pathname.endsWith(".srt");
@@ -129,34 +128,23 @@ export async function GET(request) {
 
   if (isPlaylist) {
     headers["Content-Type"] = "application/vnd.apple.mpegurl";
-    return new Response(rewritePlaylist(buf.toString("utf8"), parsed.href), {
-      headers,
-    });
+    return new Response(rewritePlaylist(new TextDecoder().decode(buf), parsed.href), { headers });
   }
 
   if (isVtt || isSrt) {
     headers["Content-Type"] = isSrt ? "application/x-subrip" : "text/vtt; charset=utf-8";
-    return new Response(buf.toString("utf8"), { headers });
+    return new Response(buf, { headers });
   }
 
   const mime = sniffMime(buf, ct);
   headers["Content-Type"] = mime;
-
-  const range = parseRange(rangeHeader, buf.length);
-  if (range && upstream.status !== 206) {
-    const slice = buf.subarray(range.start, range.end + 1);
-    headers["Content-Range"] = `bytes ${range.start}-${range.start + slice.length - 1}/${buf.length}`;
-    headers["Content-Length"] = String(slice.length);
-    return new Response(slice, { status: 206, headers });
-  }
+  headers["Content-Length"] = String(buf.length);
 
   if (upstream.status === 206) {
     const cr = upstream.headers.get("content-range");
     if (cr) headers["Content-Range"] = cr;
-    headers["Content-Length"] = String(buf.length);
     return new Response(buf, { status: 206, headers });
   }
 
-  headers["Content-Length"] = String(buf.length);
   return new Response(buf, { headers });
 }

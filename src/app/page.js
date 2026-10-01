@@ -1,7 +1,70 @@
-'use client'
-import dynamic from 'next/dynamic'
+import HomeClient from './HomeClient'
 
-const Home = dynamic(() => import('@/views/Home'), { ssr: false })
+export const metadata = {
+  title: '4movie – Watch Movies & Shows Free',
+  description:
+    'Watch the latest movies and TV shows free on 4movie. Browse trending titles, top rated movies and shows. No sign up, unlimited streaming.',
+  alternates: { canonical: 'https://4movie.in/' },
+  openGraph: {
+    title: '4movie – Watch Movies & Shows Free',
+    description:
+      'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
+    url: 'https://4movie.in/',
+    siteName: '4movie',
+  },
+}
+
+const SEO_STYLE = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+}
+
+const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
+
 export default function Page() {
-  return <Home />
+  return (
+    <main>
+      {/* Kick off the two hero-critical API calls during HTML parse so
+          data is in flight before the client bundle executes */}
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/movie/now_playing?api_key=${TMDB_KEY}`} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/trending/all/week?api_key=${TMDB_KEY}`} />
+      {/* Server-rendered SEO shell: crawlers see brand + content even before client JS hydrates */}
+      <div style={SEO_STYLE}>
+        <h1>4movie – Watch Movies &amp; TV Shows Free</h1>
+        <p>
+          4movie (4movie.in) lets you watch the latest movies and TV shows
+          free. Browse trending titles, top rated movies, popular series,
+          action, comedy, sci-fi, crime, animation and documentaries. No
+          sign up, unlimited streaming.
+        </p>
+        <nav>
+          <a href="/browse?type=movie">Movies</a>
+          <a href="/browse?type=tv">TV Shows</a>
+          <a href="/browse?type=movie&sort=vote_average.desc">Top Rated Movies</a>
+          <a href="/browse?type=tv&sort=vote_average.desc">Top Rated Shows</a>
+        </nav>
+      </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: '4movie',
+            url: 'https://4movie.in/',
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: 'https://4movie.in/browse?q={query}',
+              'query-input': 'required name=query',
+            },
+          }),
+        }}
+      />
+      <HomeClient />
+    </main>
+  )
 }

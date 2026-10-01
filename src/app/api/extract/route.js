@@ -1,30 +1,30 @@
-import { extractFromQuery } from "./extract.js";
-
-export const runtime = "nodejs";
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+
+// Cloudflare Pages cannot run Playwright/Chromium.
+// This stub returns 501 so the frontend falls back to iframe embeds
+// (see public/modules/community/vidsrc.js).
+// If you run the full backend elsewhere (Vercel/VPS), set BACKEND_URL
+// and this route will proxy to it.
 
 export async function GET(request) {
-  const q = request.nextUrl.searchParams;
-  const type = q.get("type") || "movie";
-  const tmdb_id = q.get("tmdb_id");
-  const season = q.get("season") ? parseInt(q.get("season"), 10) : undefined;
-  const episode = q.get("episode") ? parseInt(q.get("episode"), 10) : undefined;
-  const first = q.get("first") === "1" || q.get("first") === "true";
-
-  try {
-    const { status, body } = await extractFromQuery({
-      type,
-      tmdb_id,
-      season,
-      episode,
-      first,
+  const backend = process.env.BACKEND_URL;
+  if (backend) {
+    const url = new URL("/api/extract", backend.replace(/\/$/, ""));
+    request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+    const res = await fetch(url.href, { headers: { Accept: "application/json" } });
+    const body = await res.text();
+    return new Response(body, {
+      status: res.status,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-    return Response.json(body, { status });
-  } catch (err) {
-    return Response.json(
-      { success: false, error: err.message || "Unexpected server error", results: {} },
-      { status: 500 }
-    );
   }
+  return Response.json(
+    {
+      success: false,
+      error: "extract disabled on Cloudflare Pages (no Chromium). Frontend uses iframe fallback. Run full backend on Vercel/VPS and set BACKEND_URL to enable HLS.",
+      results: {},
+    },
+    { status: 501 }
+  );
 }

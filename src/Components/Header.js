@@ -1,6 +1,7 @@
 'use client'
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import Icon from "./Icon";
 
 export default function Header(){
     const pathname = usePathname()
@@ -17,22 +18,33 @@ export default function Header(){
 
     return(
         <div className="Header">
-            <div className="HeaderTop">
-                <Link href={'/settings'}>
-                    <i className="fa fa-cog" aria-hidden="true"></i>
-                </Link>
-                <div>
-                    <h1>Streak</h1>
-                </div>
-                <Link href={'/browse'}>
-                    <i className="fa fa-search" aria-hidden="true"></i>
-                </Link>
-            </div>
+            <Link href="/" className="HeaderBrand" aria-label="Home">
+                4movie
+            </Link>
             <nav className="HeaderNav">
-                <Link href="/" className={isActive('/') ? 'is-active' : ''}>Home</Link>
-                <Link href="/browse?type=tv" className={isActive('/browse?type=tv') ? 'is-active' : ''}>Shows</Link>
-                <Link href="/browse?type=movie" className={isActive('/browse?type=movie') ? 'is-active' : ''}>Movies</Link>
-                <Link href="/list" className={isActive('/list') ? 'is-active' : ''}>My List</Link>
+                <Link href="/" className={isActive('/') ? 'is-active' : ''}>
+                    <Icon name="home" />
+                    <span>Home</span>
+                </Link>
+                <Link href="/browse?type=movie" className={isActive('/browse?type=movie') ? 'is-active' : ''}>
+                    <Icon name="film" />
+                    <span>Movies</span>
+                </Link>
+                <Link href="/browse?type=tv" className={isActive('/browse?type=tv') ? 'is-active' : ''}>
+                    <Icon name="tv" />
+                    <span>Shows</span>
+                </Link>
+                <Link href="/list" className={isActive('/list') ? 'is-active' : ''}>
+                    <Icon name="bookmark" />
+                    <span>My List</span>
+                </Link>
+                <span className="navDiv" aria-hidden="true" />
+                <Link href="/browse" aria-label="Search" className="navIcon">
+                    <Icon name="search" />
+                </Link>
+                <Link href="/settings" aria-label="Settings" className="navIcon">
+                    <Icon name="settings" />
+                </Link>
             </nav>
         </div>
     )
