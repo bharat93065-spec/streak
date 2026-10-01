@@ -3,6 +3,22 @@ import { useEffect, useRef, useState } from 'react'
 
 const FALLBACK_SERVERS = [
   {
+    id: 'vidlove',
+    name: 'VidLove (Fast)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
+        : `https://player.vidlove.cc/embed/movie/${id}`,
+  },
+  {
+    id: 'smashy',
+    name: 'SmashyStream',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${s}&episode=${e}`
+        : `https://embed.smashystream.com/playere.php?tmdb=${id}`,
+  },
+  {
     id: 'vidsrc',
     name: 'VidSrc',
     url: (kind, id, s, e) =>
@@ -17,22 +33,6 @@ const FALLBACK_SERVERS = [
       kind === 'tv'
         ? `https://vidlink.pro/tv/${id}/${s}/${e}`
         : `https://vidlink.pro/movie/${id}`,
-  },
-  {
-    id: 'vidlove',
-    name: 'VidLove',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
-        : `https://player.vidlove.cc/embed/movie/${id}`,
-  },
-  {
-    id: 'autoembed',
-    name: 'AutoEmbed',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.autoembed.co/embed/tv/${id}/${s}/${e}`
-        : `https://player.autoembed.co/embed/movie/${id}`,
   },
 ]
 

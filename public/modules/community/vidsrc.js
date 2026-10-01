@@ -8,8 +8,8 @@
  */
 
 const EMBEDS = [
-  'https://vidsrc.pm/embed',
   'https://player.vidlove.cc/embed',
+  'https://vidsrc.pm/embed',
   'https://player.autoembed.co/embed',
 ]
 
@@ -83,7 +83,7 @@ const MODULE = {
   id: 'vidsrc',
   name: 'VidSrc',
   author: 'Streak',
-  version: '3.3.0',
+  version: '3.4.0',
   icon: '/icon.png',
   labels: ['community', 'hls', 'iframe', 'movies', 'tv'],
   description: 'VidSrc HLS via extract, iframe fallback',

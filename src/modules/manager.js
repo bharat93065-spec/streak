@@ -219,8 +219,9 @@ async function ensureVidSrcModule() {
     return
   }
   const stale =
-    entry.version !== '3.3.0' ||
+    entry.version !== '3.4.0' ||
     !String(entry.url || '').includes('/modules/community/vidsrc.js') ||
+    !String(entry.code || '').includes('vidlove.cc') ||
     String(entry.code || '').includes('vidsrcme.ru') ||
     String(entry.code || '').includes('vidsrc.xyz') ||
     !String(entry.code || '').includes('/api/extract')
