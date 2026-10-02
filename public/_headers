@@ -1,0 +1,20 @@
+# Cloudflare Pages Caching Headers
+
+# Cache Next.js hashed static chunks for 1 year
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Cache fonts for 1 year
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Cache icons with revalidation
+/icon*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# HTML pages must be checked with edge
+/*
+  Cache-Control: public, max-age=0, must-revalidate

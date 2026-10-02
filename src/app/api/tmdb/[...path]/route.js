@@ -6,7 +6,8 @@ const TMDB = "https://api.themoviedb.org/3";
 // Cached TMDB proxy: the phone makes one fast connection to our edge,
 // the edge fetches from TMDB over datacenter links and caches for an hour.
 export async function GET(request, { params }) {
-  const path = (params?.path || []).join("/");
+  const resolved = await Promise.resolve(params);
+  const path = (resolved?.path || []).join("/");
   if (!path) return Response.json({ error: "Missing path" }, { status: 400 });
 
   const url = new URL(`${TMDB}/${path}`);

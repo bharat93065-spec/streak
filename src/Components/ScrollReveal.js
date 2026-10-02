@@ -1,7 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 
-const SELECTOR = '.homeRail, .movieCard, .titleBlock, .browseGrid > *, .titleEp, .homeHeroCopy, .browseHead'
+const SELECTOR = '.homeRail, .titleBlock, .browseGrid, .titleEp, .homeHeroCopy, .browseHead'
 const ROW_SELECTOR = '.trendingScroll'
 
 
@@ -128,6 +128,7 @@ export default function ScrollReveal() {
       { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
     )
 
+    let rafId = null
     const scan = () => {
       document.querySelectorAll(SELECTOR).forEach(reveal)
       document.querySelectorAll(ROW_SELECTOR).forEach((row) => {
@@ -135,9 +136,13 @@ export default function ScrollReveal() {
         attachRowFade(row)
       })
     }
+    const debouncedScan = () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(scan)
+    }
     scan()
 
-    const mo = new MutationObserver(scan)
+    const mo = new MutationObserver(debouncedScan)
     mo.observe(document.body, { childList: true, subtree: true })
 
     // Temporary field diagnostic: visit ?scrolldbg to overlay live row
@@ -173,6 +178,7 @@ export default function ScrollReveal() {
     }
 
     return () => {
+      if (rafId) cancelAnimationFrame(rafId)
       io.disconnect()
       mo.disconnect()
       if (dbgTimer) window.clearInterval(dbgTimer)

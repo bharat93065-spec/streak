@@ -11,16 +11,14 @@ const nextConfig = {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 86400,
   },
-  experimental: {
-    serverComponentsExternalPackages: [
-      "playwright",
-      "playwright-core",
-      "@sparticuz/chromium",
-      "p-limit",
-    ],
-    outputFileTracingIncludes: {
-      "/api/extract": ["./node_modules/@sparticuz/chromium/bin/**"],
-    },
+  serverExternalPackages: [
+    "playwright",
+    "playwright-core",
+    "@sparticuz/chromium",
+    "p-limit",
+  ],
+  outputFileTracingIncludes: {
+    "/api/extract": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   webpack: (config, { isServer }) => {
     if (isServer) {

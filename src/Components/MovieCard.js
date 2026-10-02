@@ -1,8 +1,9 @@
 'use client'
+import React from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
 
-export default function Card({ img, id, show, rank, title }) {
+function Card({ img, id, show, rank, title }) {
   if (!img || /null/.test(String(img))) return null
   const label = title ? `Watch ${title}` : 'Open title'
   return (
@@ -10,7 +11,9 @@ export default function Card({ img, id, show, rank, title }) {
       <img
         src={`https://image.tmdb.org/t/p/w342${img}`}
         srcSet={`https://image.tmdb.org/t/p/w185${img} 185w, https://image.tmdb.org/t/p/w342${img} 342w`}
-        sizes="(max-width: 640px) 40vw, 214px"
+        sizes="(max-width: 640px) 138px, 156px"
+        width={156}
+        height={234}
         alt={title || ''}
         loading="lazy"
         decoding="async"
@@ -22,3 +25,5 @@ export default function Card({ img, id, show, rank, title }) {
     </Link>
   )
 }
+
+export default React.memo(Card)

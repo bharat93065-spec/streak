@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import Header from '../Components/Header'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
@@ -44,7 +44,7 @@ function readList(key) {
   }
 }
 
-function Rail({ title, href, items, show, large, ranked, skeleton }) {
+const Rail = React.memo(function Rail({ title, href, items, show, large, ranked, skeleton }) {
   const empty = !items?.length
   if (empty && !skeleton) return null
   const nudge = (dir) => (e) => {
@@ -91,7 +91,7 @@ function Rail({ title, href, items, show, large, ranked, skeleton }) {
       </div>
     </section>
   )
-}
+})
 
 export default function Home() {
   const [hero, setHero] = useState(null)
@@ -110,6 +110,7 @@ export default function Home() {
   const [heroPaused, setHeroPaused] = useState(false)
   const [trailerReady, setTrailerReady] = useState(false)
   const trailerRef = useRef(null)
+  const heroRef = useRef(null)
 
   function ytCmd(func) {
     trailerRef.current?.contentWindow?.postMessage(
@@ -322,6 +323,22 @@ export default function Home() {
     ytCmd(heroPaused ? 'pauseVideo' : 'playVideo')
   }, [heroPaused, trailerReady])
 
+  useEffect(() => {
+    if (!heroRef.current || !trailerReady) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) {
+          ytCmd('pauseVideo')
+        } else if (!heroPaused) {
+          ytCmd('playVideo')
+        }
+      },
+      { threshold: 0.05 }
+    )
+    io.observe(heroRef.current)
+    return () => io.disconnect()
+  }, [trailerReady, heroPaused])
+
   const smallScreen = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches
   const field = hero?.backdrop ? `${smallScreen ? 'https://image.tmdb.org/t/p/w500' : WIDE}${hero.backdrop}` : ''
   const logoSrc = hero?.logo ? `${LOGO}${hero.logo}` : ''
@@ -372,7 +389,7 @@ export default function Home() {
         {error && <p className="homeError">{error}</p>}
 
         {hero && (
-          <section className="homeHero" style={{ backgroundImage: `url(${field})` }}>
+          <section ref={heroRef} className="homeHero" style={{ backgroundImage: `url(${field})` }}>
             {showTrailer && (
               <div className="homeHeroVideo" aria-hidden="true">
                 <iframe
