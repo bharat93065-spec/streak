@@ -10,10 +10,10 @@ function Card({ img, id, show, rank, title }) {
     <Link href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`} className="movieCard" aria-label={label}>
       <img
         src={`https://image.tmdb.org/t/p/w342${img}`}
-        srcSet={`https://image.tmdb.org/t/p/w185${img} 185w, https://image.tmdb.org/t/p/w342${img} 342w`}
-        sizes="(max-width: 640px) 138px, 156px"
-        width={156}
-        height={234}
+        srcSet={`https://image.tmdb.org/t/p/w185${img} 185w, https://image.tmdb.org/t/p/w342${img} 342w, https://image.tmdb.org/t/p/w500${img} 500w`}
+        sizes="(max-width: 640px) 160px, (max-width: 1024px) 185px, 220px"
+        width={200}
+        height={300}
         alt={title || ''}
         loading="lazy"
         decoding="async"

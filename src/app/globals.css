@@ -452,17 +452,17 @@ a {
 }
 .trendingScroll {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 0 var(--gutter) 4px;
+    padding: 0 var(--gutter) 6px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     cursor: grab;
 }
 .movieCard.is-skel {
     width: 138px;
-    min-height: 200px;
+    min-height: 207px;
     aspect-ratio: 2 / 3;
     flex: 0 0 auto;
     border-radius: 8px;
@@ -470,6 +470,14 @@ a {
     background-size: 200% 100%;
     animation: skel 1.2s linear infinite;
     pointer-events: none;
+}
+.homeRail .movieCard.is-skel {
+    width: 156px;
+    min-height: 234px;
+}
+.homeRail.is-large .movieCard.is-skel {
+    width: 180px;
+    min-height: 270px;
 }
 @keyframes skel {
     to {
@@ -480,8 +488,13 @@ a {
     .movieCard.is-skel {
         width: 156px;
     }
+    .homeRail .movieCard.is-skel {
+        width: 180px;
+        min-height: 270px;
+    }
     .homeRail.is-large .movieCard.is-skel {
-        width: 196px;
+        width: 220px;
+        min-height: 330px;
     }
 }
 .trendingScroll.row-drag {
@@ -559,18 +572,36 @@ a {
     pointer-events: none;
 }
 
+.homeRail .movieCard img {
+    width: 156px;
+    height: 234px;
+}
 .homeRail.is-large .movieCard img {
-    width: 148px;
-    height: 222px;
+    width: 180px;
+    height: 270px;
+}
+.homeRail.is-ranked .rankedNum {
+    min-width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
 }
 @media (min-width: 640px) {
     .movieCard img {
         width: 156px;
         height: 234px;
     }
+    .homeRail .movieCard img {
+        width: 180px;
+        height: 270px;
+    }
     .homeRail.is-large .movieCard img {
-        width: 196px;
-        height: 294px;
+        width: 220px;
+        height: 330px;
+    }
+    .homeRail.is-ranked .rankedNum {
+        min-width: 28px;
+        height: 28px;
+        font-size: 0.95rem;
     }
     .browseGrid {
         grid-template-columns: repeat(4, 1fr);
@@ -2548,14 +2579,28 @@ a {
     .homeRailHead {
         margin: 0 var(--gutter) 16px;
     }
-    .homeRail .movieCard img,
+    .homeRail .movieCard img {
+        width: 200px;
+        height: 300px;
+    }
+    .homeRail .movieCard.is-skel {
+        width: 200px;
+        min-height: 300px;
+    }
     .titleBlock .movieCard img {
         width: 168px;
         height: 252px;
     }
     .homeRail.is-large .movieCard img {
-        width: 210px;
-        height: 315px;
+        width: 240px;
+        height: 360px;
+    }
+    .homeRail.is-large .movieCard.is-skel {
+        width: 240px;
+        min-height: 360px;
+    }
+    .trendingScroll {
+        gap: 14px;
     }
     .browseGrid {
         grid-template-columns: repeat(6, 1fr);
