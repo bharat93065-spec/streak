@@ -329,12 +329,21 @@ export default function Title({ kind }) {
             season={player.s}
             episode={player.e}
             title={title}
+            year={year}
+            backdrop={backdrop}
             next={isTv ? nextEpisode(player.s, player.e) : null}
             runtime={
               isTv && player.s === season
                 ? episodes.find((ep) => ep.n === player.e)?.runtime
                 : undefined
             }
+            seasons={info?.seasons}
+            episodes={episodes}
+            onSelectSeason={(s) => setSeason(s)}
+            onSelectEpisode={(s, e) => {
+              setSeason(s)
+              setPlayer({ s, e })
+            }}
             onClose={() => setPlayer(null)}
             key={`${player.s}-${player.e}`}
             onNext={() => {
