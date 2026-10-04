@@ -424,31 +424,54 @@ a {
 .homeRailMore:hover {
     color: #fff;
 }
-.homeRailActs {
+.homeRailBody {
+    position: relative;
+}
+.railFloatingNudge {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(14, 14, 18, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-left: auto;
-}
-.railNudge {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 1px solid #ffffff22;
-    background: #ffffff12;
-    color: #fff;
     cursor: pointer;
-    font-size: 1rem;
+    z-index: 15;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    transition: background 0.15s ease, transform 0.15s cubic-bezier(0.2, 0, 0, 1), border-color 0.15s ease, opacity 0.15s ease;
 }
-.railNudge:active {
-    background: #ffffff2e;
+.railFloatingNudge svg {
+    font-size: 1.15rem;
 }
-.railNudgeFlip {
-    display: inline-flex;
-    transform: scaleX(-1);
+.railFloatingNudge:hover {
+    background: rgba(0, 0, 0, 0.95);
+    border-color: rgba(255, 255, 255, 0.45);
+    transform: translateY(-50%) scale(1.08);
+}
+.railFloatingLeft {
+    left: calc(var(--gutter) + 6px);
+}
+.railFloatingRight {
+    right: calc(var(--gutter) + 6px);
+}
+@media (max-width: 640px) {
+    .railFloatingNudge {
+        width: 36px;
+        height: 36px;
+    }
+    .railFloatingLeft {
+        left: var(--gutter);
+    }
+    .railFloatingRight {
+        right: var(--gutter);
+    }
 }
 .trendingScroll {
     display: flex;
@@ -584,6 +607,95 @@ a {
     min-width: 26px;
     height: 26px;
     font-size: 0.85rem;
+}
+
+/* ---- 16:9 Landscape Backdrop Cards (like 67movies.st) ---- */
+.movieCard.is-landscape {
+    width: 220px;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #141416;
+}
+.movieCard.is-landscape img {
+    width: 220px !important;
+    height: 124px !important;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    display: block;
+}
+.movieCard.is-landscape.is-skel {
+    width: 220px !important;
+    height: 124px !important;
+    min-height: 124px !important;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+}
+.cardBackdropScrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0) 30%,
+        rgba(0, 0, 0, 0.3) 60%,
+        rgba(0, 0, 0, 0.92) 100%
+    );
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 0.2s ease;
+}
+.cardBackdropTitle {
+    position: absolute;
+    bottom: 12px;
+    right: 14px;
+    left: 48px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+    text-align: right;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+    pointer-events: none;
+    z-index: 3;
+}
+@media (max-width: 640px) {
+    .cardBackdropTitle {
+        bottom: 8px;
+        right: 10px;
+        left: 28px;
+        font-size: 0.8rem;
+    }
+}
+@media (min-width: 640px) {
+    .movieCard.is-landscape {
+        width: 280px;
+        border-radius: 12px;
+    }
+    .movieCard.is-landscape img {
+        width: 280px !important;
+        height: 158px !important;
+        border-radius: 12px;
+    }
+    .movieCard.is-landscape.is-skel {
+        width: 280px !important;
+        height: 158px !important;
+        min-height: 158px !important;
+        border-radius: 12px;
+    }
+}
+@media (hover: hover) {
+    .movieCard.is-landscape:hover,
+    .movieCard.is-landscape:focus-visible {
+        transform: translateY(-6px) scale(1.03) translateZ(0);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+    }
 }
 @media (min-width: 640px) {
     .movieCard img {
@@ -2579,25 +2691,32 @@ a {
     .homeRailHead {
         margin: 0 var(--gutter) 16px;
     }
-    .homeRail .movieCard img {
+    .homeRail .movieCard:not(.is-landscape) img {
         width: 200px;
         height: 300px;
     }
-    .homeRail .movieCard.is-skel {
+    .homeRail .movieCard:not(.is-landscape).is-skel {
         width: 200px;
         min-height: 300px;
+    }
+    .movieCard.is-landscape {
+        width: 360px;
+        border-radius: 14px;
+    }
+    .movieCard.is-landscape img {
+        width: 360px !important;
+        height: 202px !important;
+        border-radius: 14px;
+    }
+    .movieCard.is-landscape.is-skel {
+        width: 360px !important;
+        height: 202px !important;
+        min-height: 202px !important;
+        border-radius: 14px;
     }
     .titleBlock .movieCard img {
         width: 168px;
         height: 252px;
-    }
-    .homeRail.is-large .movieCard img {
-        width: 240px;
-        height: 360px;
-    }
-    .homeRail.is-large .movieCard.is-skel {
-        width: 240px;
-        min-height: 360px;
     }
     .trendingScroll {
         gap: 14px;

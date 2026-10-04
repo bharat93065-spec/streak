@@ -3,9 +3,37 @@ import React from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
 
-function Card({ img, id, show, rank, title }) {
+function Card({ img, id, show, rank, title, landscape = false }) {
   if (!img || /null/.test(String(img))) return null
   const label = title ? `Watch ${title}` : 'Open title'
+
+  if (landscape) {
+    return (
+      <Link
+        href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
+        className="movieCard is-landscape"
+        aria-label={label}
+      >
+        <img
+          src={`https://image.tmdb.org/t/p/w780${img}`}
+          srcSet={`https://image.tmdb.org/t/p/w500${img} 500w, https://image.tmdb.org/t/p/w780${img} 780w, https://image.tmdb.org/t/p/w1280${img} 1280w`}
+          sizes="(max-width: 640px) 220px, (max-width: 1024px) 280px, 360px"
+          width={360}
+          height={202}
+          alt={title || ''}
+          loading="lazy"
+          decoding="async"
+        />
+        <div className="cardBackdropScrim" aria-hidden="true" />
+        {title && <span className="cardBackdropTitle">{title}</span>}
+        <span className="cardPlay" aria-hidden="true">
+          <Icon name="play" />
+        </span>
+        {rank != null ? <span className="rankedNum">{rank}</span> : null}
+      </Link>
+    )
+  }
+
   return (
     <Link href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`} className="movieCard" aria-label={label}>
       <img

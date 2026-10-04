@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import Header from '../Components/Header'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
@@ -32,8 +32,15 @@ const GENRE_NAMES = {
 
 function cards(results) {
   return (results || [])
-    .filter((r) => r.poster_path && !r.adult)
-    .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
+    .filter((r) => (r.backdrop_path || r.poster_path) && !r.adult)
+    .map((r) => ({
+      img: r.backdrop_path || r.poster_path,
+      backdrop: r.backdrop_path,
+      poster: r.poster_path,
+      id: r.id,
+      title: r.title || r.name || '',
+      show: r.media_type ? r.media_type === 'tv' : undefined,
+    }))
 }
 
 function readList(key) {
@@ -47,47 +54,86 @@ function readList(key) {
 const Rail = React.memo(function Rail({ title, href, items, show, large, ranked, skeleton }) {
   const empty = !items?.length
   if (empty && !skeleton) return null
-  const nudge = (dir) => (e) => {
-    // Button-driven scroll: works even where swipe gestures are broken.
-    const sec = e.currentTarget.closest('section')
-    const row = sec?.querySelector('.trendingScroll')
-    if (row) row.scrollBy({ left: dir * Math.max(280, row.clientWidth * 0.8), behavior: 'smooth' })
+
+  const rowRef = useRef(null)
+  const [canLeft, setCanLeft] = useState(false)
+  const [canRight, setCanRight] = useState(true)
+
+  const updateScroll = useCallback(() => {
+    const el = rowRef.current
+    if (!el) return
+    setCanLeft(el.scrollLeft > 10)
+    setCanRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10)
+  }, [])
+
+  useEffect(() => {
+    updateScroll()
+    const el = rowRef.current
+    if (!el) return
+    el.addEventListener('scroll', updateScroll, { passive: true })
+    window.addEventListener('resize', updateScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', updateScroll)
+      window.removeEventListener('resize', updateScroll)
+    }
+  }, [updateScroll, items])
+
+  const nudge = (dir) => () => {
+    const row = rowRef.current
+    if (row) {
+      row.scrollBy({ left: dir * Math.max(340, row.clientWidth * 0.75), behavior: 'smooth' })
+      setTimeout(updateScroll, 350)
+    }
   }
+
   return (
     <section className={`homeRail ${large ? 'is-large' : ''} ${ranked ? 'is-ranked' : ''}`}>
       <div className="homeRailHead">
         <h2>{title}</h2>
-        <div className="homeRailActs">
-          <button type="button" className="railNudge" onClick={nudge(-1)} aria-label={`Scroll ${title} left`}>
+        {href && !empty && (
+          <Link href={href} className="homeRailMore" aria-label={`See all ${title}`}>
+            See all
+          </Link>
+        )}
+      </div>
+      <div className="homeRailBody">
+        {canLeft && (
+          <button
+            type="button"
+            className="railFloatingNudge railFloatingLeft"
+            onClick={nudge(-1)}
+            aria-label={`Scroll ${title} left`}
+          >
             <Icon name="chevron-left" />
           </button>
-          <button type="button" className="railNudge" onClick={nudge(1)} aria-label={`Scroll ${title} right`}>
-            <span className="railNudgeFlip">
-              <Icon name="chevron-left" />
-            </span>
+        )}
+        {canRight && (
+          <button
+            type="button"
+            className="railFloatingNudge railFloatingRight"
+            onClick={nudge(1)}
+            aria-label={`Scroll ${title} right`}
+          >
+            <Icon name="chevron-right" />
           </button>
-          {href && !empty && (
-            <Link href={href} className="homeRailMore" aria-label={`See all ${title}`}>
-              See all
-            </Link>
-          )}
+        )}
+        <div className="trendingScroll" ref={rowRef}>
+          {empty
+            ? Array.from({ length: 6 }).map((_, i) => (
+                <span key={i} className="movieCard is-skel is-landscape" aria-hidden="true" />
+              ))
+            : items.map((m, i) => (
+                <MovieCard
+                  key={m.id}
+                  img={m.backdrop || m.img}
+                  id={m.id}
+                  show={show || m.show ? 'true' : undefined}
+                  rank={ranked ? i + 1 : undefined}
+                  title={m.title}
+                  landscape
+                />
+              ))}
         </div>
-      </div>
-      <div className="trendingScroll">
-        {empty
-          ? Array.from({ length: 10 }).map((_, i) => (
-              <span key={i} className="movieCard is-skel" aria-hidden="true" />
-            ))
-          : items.map((m, i) => (
-          <MovieCard
-            key={m.id}
-            img={m.img}
-            id={m.id}
-            show={show || m.show ? 'true' : undefined}
-            rank={ranked ? i + 1 : undefined}
-            title={m.title}
-          />
-        ))}
       </div>
     </section>
   )
