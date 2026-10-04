@@ -1,17 +1,11 @@
-@font-face {
-    font-family: 'Soria';
-    src: url('/fonts/soria-regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
 :root {
     touch-action: pan-x pan-y;
     height: 100%;
     --plyr-color-main: red;
     --art-theme: orange;
     --gutter: 20px;
-    --font-display: 'Playfair Display', Georgia, serif;
+    --font-display: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 html {
     user-select: none;
@@ -25,12 +19,13 @@ html {
     box-sizing: inherit;
 }
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, system-ui;
+    font-family: var(--font-body);
     background-color: black;
     color: white;
     touch-action: manipulation;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
 }
 .browseHead h1,
@@ -43,9 +38,15 @@ body {
 .guidePage h2,
 .guideLegal h2,
 .settingsBlock h2,
-.titleBlockHead h2 {
+.titleBlockHead h2,
+.homeRail h2,
+.homeHeroTitleFallback,
+.titleHeroTitle,
+.titleHeroTitleFallback,
+.titleBarBrand {
     font-family: var(--font-display);
-    letter-spacing: 0;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 ::-webkit-scrollbar {
     background: #e5e5e511;
@@ -101,18 +102,20 @@ a {
     top: calc(14px + env(safe-area-inset-top));
     left: 16px;
     z-index: 50;
-    font-family: 'Soria', serif;
-    font-size: 3rem;
-    letter-spacing: 0.02em;
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: #fff;
     text-decoration: none;
-    line-height: 1.4;
+    line-height: 1.1;
     background: #1b1b1ef2;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid #ffffff17;
-    border-radius: 14px;
-    padding: 2px 14px;
+    border-radius: 12px;
+    padding: 4px 14px 2px;
 }
 .HeaderNav {
     position: fixed;
@@ -141,10 +144,10 @@ a {
     flex-direction: row;
     align-items: center;
     gap: 7px;
-    font-family: 'Soria', serif;
-    font-size: 0.85rem;
-    font-weight: 400;
-    letter-spacing: 0.04em;
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
     text-shadow: 0 2px 8px #000a;
     border-radius: 10px;
     border-bottom: none;
@@ -412,14 +415,17 @@ a {
 .homeRail h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.3rem;
-    font-weight: 700;
-    letter-spacing: 0;
+    font-size: 1.65rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 .homeRailMore {
-    color: #888;
+    color: #9ca3af;
+    font-family: var(--font-body);
     font-size: 0.8rem;
     font-weight: 600;
+    letter-spacing: 0.02em;
 }
 .homeRailMore:hover {
     color: #fff;
@@ -2628,7 +2634,7 @@ a {
 }
 .video-react .video-react-control-bar {
     background: #1515158b !important;
-    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    font-family: var(--font-body);
     border-bottom-right-radius: 1vh;
     border-bottom-left-radius: 1vh;
     backdrop-filter: blur(5px);
@@ -2824,16 +2830,5 @@ a {
         padding: 1vh 2vh;
         border-radius: 2vh;
     }
-}body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
