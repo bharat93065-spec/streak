@@ -1,6 +1,6 @@
 'use client'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Header from '../Components/Header'
@@ -24,14 +24,25 @@ const SORTS = {
 
 function toCards(results) {
   return (results || [])
-    .filter((r) => r.poster_path && !r.adult)
-    .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
+    .filter(
+      (r) =>
+        r.poster_path &&
+        !r.adult &&
+        (r.media_type ? r.media_type === 'movie' || r.media_type === 'tv' : true)
+    )
+    .map((r) => ({
+      img: r.poster_path,
+      id: r.id,
+      title: r.title || r.name || '',
+      show: r.media_type ? (r.media_type === 'tv' ? 'true' : 'false') : undefined,
+    }))
 }
 
 export default function Explore() {
   const router = useRouter()
   const sp = useSearchParams()
-  const type = sp.get('type') === 'tv' ? 'tv' : 'movie'
+  const rawType = sp.get('type')
+  const type = rawType === 'tv' ? 'tv' : 'movie'
   const q = sp.get('q') || ''
   const sort = sp.get('sort') || 'popularity.desc'
   const genre = sp.get('genre') || ''
@@ -43,9 +54,20 @@ export default function Explore() {
   const [genres, setGenres] = useState([])
   const [status, setStatus] = useState('loading')
 
+  // Search suggestions state
+  const [suggestions, setSuggestions] = useState([])
+  const [isSuggesting, setIsSuggesting] = useState(false)
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [selectedIndex, setSelectedIndex] = useState(-1)
+  const [hasSearchedSuggestions, setHasSearchedSuggestions] = useState(false)
+
+  const searchContainerRef = useRef(null)
+  const inputRef = useRef(null)
+  const cacheRef = useRef(new Map())
+
   const sorts = SORTS[type]
 
-  const queryKey = useMemo(() => `${type}|${q}|${sort}|${genre}`, [type, q, sort, genre])
+  const queryKey = useMemo(() => `${rawType || ''}|${q}|${sort}|${genre}`, [rawType, q, sort, genre])
 
   function setFilters(patch, replace = true) {
     const next = new URLSearchParams(sp.toString())
@@ -57,6 +79,28 @@ export default function Explore() {
     if (replace) router.replace(href, { scroll: false })
     else router.push(href, { scroll: false })
   }
+
+  // Auto-focus search input on desktop screens
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth > 768) {
+      inputRef.current?.focus()
+    }
+  }, [])
+
+  // Close suggestions on outside click or touch
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setShowSuggestions(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('touchstart', handleClickOutside)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('touchstart', handleClickOutside)
+    }
+  }, [])
 
   useEffect(() => {
     setDraft(q)
@@ -81,6 +125,74 @@ export default function Explore() {
     setItems([])
   }, [queryKey])
 
+  // Live debounced suggestions fetching
+  useEffect(() => {
+    const query = draft.trim()
+    if (query.length < 2) {
+      setSuggestions([])
+      setShowSuggestions(false)
+      setIsSuggesting(false)
+      setHasSearchedSuggestions(false)
+      return
+    }
+
+    const cacheKey = query.toLowerCase()
+    if (cacheRef.current.has(cacheKey)) {
+      setSuggestions(cacheRef.current.get(cacheKey))
+      setShowSuggestions(true)
+      setIsSuggesting(false)
+      setHasSearchedSuggestions(true)
+      return
+    }
+
+    setIsSuggesting(true)
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${API}/search/multi?api_key=${KEY}&query=${encodeURIComponent(query)}&include_adult=false&page=1`,
+          { signal: controller.signal }
+        )
+        if (!res.ok) throw new Error('Failed to fetch')
+        const data = await res.json()
+        const rawResults = data.results || []
+        const filtered = rawResults
+          .filter(
+            (r) =>
+              (r.media_type === 'movie' || r.media_type === 'tv') &&
+              (r.title || r.name)
+          )
+          .slice(0, 8)
+          .map((r) => ({
+            id: r.id,
+            type: r.media_type,
+            title: r.title || r.name || 'Untitled',
+            year: (r.release_date || r.first_air_date || '').slice(0, 4),
+            poster: r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : null,
+            rating: r.vote_average ? Number(r.vote_average).toFixed(1) : null,
+            href: r.media_type === 'tv' ? `/tv/${r.id}` : `/movie/${r.id}`,
+          }))
+
+        cacheRef.current.set(cacheKey, filtered)
+        setSuggestions(filtered)
+        setShowSuggestions(true)
+        setHasSearchedSuggestions(true)
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setSuggestions([])
+        }
+      } finally {
+        setIsSuggesting(false)
+      }
+    }, 200)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [draft])
+
+  // Catalog loading
   useEffect(() => {
     let cancelled = false
     async function run() {
@@ -94,7 +206,8 @@ export default function Explore() {
         let url
         if (q.trim()) {
           params.set('query', q.trim())
-          url = `${API}/search/${type}?${params}`
+          const isExplicit = rawType === 'tv' || rawType === 'movie'
+          url = isExplicit ? `${API}/search/${type}?${params}` : `${API}/search/multi?${params}`
         } else {
           params.set('sort_by', sort)
           params.set('vote_count.gte', sort.includes('vote') ? '80' : '0')
@@ -116,11 +229,53 @@ export default function Explore() {
     return () => {
       cancelled = true
     }
-  }, [queryKey, page, type, q, sort, genre])
+  }, [queryKey, page, type, q, sort, genre, rawType])
+
+  function handleKeyDown(e) {
+    if (!showSuggestions && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      if (suggestions.length > 0) setShowSuggestions(true)
+      return
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setSelectedIndex((prev) => (prev < suggestions.length ? prev + 1 : 0))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length))
+    } else if (e.key === 'Enter') {
+      if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
+        e.preventDefault()
+        const target = suggestions[selectedIndex]
+        setShowSuggestions(false)
+        router.push(target.href)
+      } else {
+        onSearch(e)
+      }
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false)
+    }
+  }
+
+  function selectSuggestion(item) {
+    setShowSuggestions(false)
+    router.push(item.href)
+  }
+
+  function clearSearch() {
+    setDraft('')
+    setSuggestions([])
+    setShowSuggestions(false)
+    setSelectedIndex(-1)
+    if (q) setFilters({ q: '' })
+    inputRef.current?.focus()
+  }
 
   function onSearch(e) {
-    e.preventDefault()
-    setFilters({ q: draft.trim(), sort: '', genre: '' })
+    if (e) e.preventDefault()
+    setShowSuggestions(false)
+    const val = draft.trim()
+    setFilters({ q: val, sort: '', genre: '' })
   }
 
   const heading = q
@@ -136,28 +291,148 @@ export default function Explore() {
       <main className="browsePage">
         <Header />
 
-        <form className="browseSearch" onSubmit={onSearch}>
-          <Icon name="search" />
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={type === 'tv' ? 'Search shows' : 'Search movies'}
-            aria-label="Search"
-          />
-          {draft && (
+        <div className="browseSearchWrap" ref={searchContainerRef}>
+          <form className="browseSearch" onSubmit={onSearch} role="search">
+            <Icon name="search" />
+            <input
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value)
+                setSelectedIndex(-1)
+              }}
+              onFocus={() => {
+                if (suggestions.length > 0) setShowSuggestions(true)
+              }}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                rawType === 'tv'
+                  ? 'Search shows (e.g. Stranger Things)...'
+                  : rawType === 'movie'
+                    ? 'Search movies (e.g. Inception)...'
+                    : 'Search movies, shows & more...'
+              }
+              aria-label="Search"
+              autoComplete="off"
+              spellCheck="false"
+            />
+            {isSuggesting && <span className="browseSearchSpinner" aria-hidden="true" />}
+            {draft && (
+              <button
+                type="button"
+                className="browseSearchClear"
+                onClick={clearSearch}
+                aria-label="Clear"
+              >
+                <Icon name="x" />
+              </button>
+            )}
+          </form>
+
+          {showSuggestions && draft.trim().length >= 2 && (
+            <div className="searchSuggestionsDropdown" role="listbox" aria-label="Search suggestions">
+              {isSuggesting && suggestions.length === 0 ? (
+                <div className="searchSuggestionsLoading">
+                  <span className="browseSearchSpinner" aria-hidden="true" />
+                  <span>Searching matching titles...</span>
+                </div>
+              ) : suggestions.length === 0 && hasSearchedSuggestions ? (
+                <div className="searchSuggestionsEmpty">
+                  <span>No matching movies or shows for “{draft}”. Press Enter to search library.</span>
+                </div>
+              ) : suggestions.length > 0 ? (
+                <>
+                  <div className="searchSuggestionsHeader">
+                    <span>Matching suggestions</span>
+                    <span>{suggestions.length} results</span>
+                  </div>
+                  {suggestions.map((item, idx) => {
+                    const isSelected = selectedIndex === idx
+                    return (
+                      <div
+                        key={`${item.type}-${item.id}`}
+                        className={`searchSuggestionItem ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => selectSuggestion(item)}
+                        onMouseEnter={() => setSelectedIndex(idx)}
+                        role="option"
+                        aria-selected={isSelected}
+                      >
+                        {item.poster ? (
+                          <img
+                            src={item.poster}
+                            alt=""
+                            className="searchSuggestionPoster"
+                            loading="lazy"
+                            width={38}
+                            height={54}
+                          />
+                        ) : (
+                          <div className="searchSuggestionPosterFallback" aria-hidden="true">
+                            <Icon name={item.type === 'tv' ? 'tv' : 'film'} />
+                          </div>
+                        )}
+                        <div className="searchSuggestionInfo">
+                          <span className="searchSuggestionTitle">{item.title}</span>
+                          <div className="searchSuggestionMeta">
+                            <span className={`searchSuggestionBadge ${item.type}`}>
+                              {item.type === 'tv' ? 'Series' : 'Movie'}
+                            </span>
+                            {item.year && <span className="searchSuggestionYear">{item.year}</span>}
+                            {item.rating && (
+                              <span className="searchSuggestionRating">
+                                <Icon name="star" /> {item.rating}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="searchSuggestionAction" aria-hidden="true">
+                          <Icon name="arrow-right" />
+                        </span>
+                      </div>
+                    )
+                  })}
+                  <button
+                    type="button"
+                    className={`searchSuggestionFooter ${selectedIndex === suggestions.length ? 'is-selected' : ''}`}
+                    onClick={onSearch}
+                    onMouseEnter={() => setSelectedIndex(suggestions.length)}
+                  >
+                    <span>
+                      Search all results for “<strong>{draft}</strong>”
+                    </span>
+                    <Icon name="arrow-right" />
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        {q && (
+          <div className="browseTypePills" role="tablist" aria-label="Filter results">
             <button
               type="button"
-              className="browseSearchClear"
-              onClick={() => {
-                setDraft('')
-                if (q) setFilters({ q: '' })
-              }}
-              aria-label="Clear"
+              className={!rawType ? 'is-on' : ''}
+              onClick={() => setFilters({ type: '' })}
             >
-              <Icon name="x" />
+              All
             </button>
-          )}
-        </form>
+            <button
+              type="button"
+              className={rawType === 'movie' ? 'is-on' : ''}
+              onClick={() => setFilters({ type: 'movie' })}
+            >
+              Movies
+            </button>
+            <button
+              type="button"
+              className={rawType === 'tv' ? 'is-on' : ''}
+              onClick={() => setFilters({ type: 'tv' })}
+            >
+              Shows
+            </button>
+          </div>
+        )}
 
         {!q && (
           <>
@@ -218,7 +493,13 @@ export default function Explore() {
 
         <section className="browseGrid">
           {items.map((m) => (
-            <MovieCard key={`${type}-${m.id}`} img={m.img} id={m.id} show={type === 'tv' ? 'true' : 'false'} title={m.title} />
+            <MovieCard
+              key={`${m.show === 'true' ? 'tv' : 'movie'}-${m.id}`}
+              img={m.img}
+              id={m.id}
+              show={m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'}
+              title={m.title}
+            />
           ))}
         </section>
 

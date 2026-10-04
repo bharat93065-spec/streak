@@ -39,7 +39,20 @@ export default function Header(){
                     <span>My List</span>
                 </Link>
                 <span className="navDiv" aria-hidden="true" />
-                <Link href="/browse" aria-label="Search" className="navIcon">
+                <Link
+                    href="/browse"
+                    aria-label="Search"
+                    className={`navIcon ${pathname === '/browse' && !type ? 'is-active' : ''}`}
+                    onClick={() => {
+                        if (pathname === '/browse') {
+                            const el = document.querySelector('.browseSearch input');
+                            if (el) {
+                                el.focus();
+                                el.select();
+                            }
+                        }
+                    }}
+                >
                     <Icon name="search" />
                 </Link>
                 <Link href="/settings" aria-label="Settings" className="navIcon">
