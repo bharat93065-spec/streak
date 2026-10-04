@@ -18,8 +18,10 @@ export default function Header(){
 
     return(
         <div className="Header">
-            <Link href="/" className="HeaderBrand" aria-label="Home">
-                4movie
+            <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
+                <span className="brandWord">4MOVIE</span>
+                <span className="brandDot" aria-hidden="true" />
+                <span className="brandTld">IN</span>
             </Link>
             <nav className="HeaderNav">
                 <Link href="/" className={isActive('/') ? 'is-active' : ''}>

@@ -144,7 +144,10 @@ export default function Title({ kind }) {
       <button type="button" className="titleBarBtn" onClick={() => router.back()} aria-label="Back">
         <Icon name="chevron-left" />
       </button>
-      <Link href="/" className="titleBarBrand" aria-label="Home">
+      <Link href="/" className="titleBarBrand" aria-label="4movie.in Home">
+        <span className="brandWord">4MOVIE</span>
+        <span className="brandDot" aria-hidden="true" />
+        <span className="brandTld">IN</span>
       </Link>
       <Link href="/browse" className="titleBarBtn" aria-label="Search">
         <Icon name="search" />

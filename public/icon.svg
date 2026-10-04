@@ -1,11 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1b1b1e"/>
-      <stop offset="1" stop-color="#000000"/>
+    <!-- Background Obsidian Gradient -->
+    <radialGradient id='bgGrad' cx='50%' cy='25%' r='80%'>
+      <stop offset='0%' stop-color='#1a1a20'/>
+      <stop offset='60%' stop-color='#0f0f13'/>
+      <stop offset='100%' stop-color='#050507'/>
+    </radialGradient>
+
+    <!-- Subtle Rim Light -->
+    <linearGradient id='rimLight' x1='20%' y1='0%' x2='80%' y2='100%'>
+      <stop offset='0%' stop-color='rgba(255, 255, 255, 0.28)'/>
+      <stop offset='40%' stop-color='rgba(255, 255, 255, 0.08)'/>
+      <stop offset='100%' stop-color='rgba(255, 255, 255, 0.02)'/>
     </linearGradient>
+
+    <!-- Silver-White Cinema Gradient for 4 -->
+    <linearGradient id='metal4' x1='0%' y1='0%' x2='0%' y2='100%'>
+      <stop offset='0%' stop-color='#ffffff'/>
+      <stop offset='65%' stop-color='#f3f4f6'/>
+      <stop offset='100%' stop-color='#d1d5db'/>
+    </linearGradient>
+
+    <!-- Ruby Ambient Glow -->
+    <radialGradient id='rubyAura' cx='50%' cy='50%' r='50%'>
+      <stop offset='0%' stop-color='#ff1a2d' stop-opacity='0.45'/>
+      <stop offset='60%' stop-color='#e50914' stop-opacity='0.15'/>
+      <stop offset='100%' stop-color='#e50914' stop-opacity='0'/>
+    </radialGradient>
+
+    <!-- Ruby Gemstone Core -->
+    <radialGradient id='rubyGem' cx='35%' cy='32%' r='65%'>
+      <stop offset='0%' stop-color='#ff6675'/>
+      <stop offset='32%' stop-color='#ff1e2f'/>
+      <stop offset='72%' stop-color='#cc0412'/>
+      <stop offset='100%' stop-color='#780008'/>
+    </radialGradient>
+
+    <filter id='gemGlow' x='-100%' y='-100%' width='300%' height='300%'>
+      <feGaussianBlur in='SourceGraphic' stdDeviation='8' result='blur'/>
+      <feMerge>
+        <feMergeNode in='blur'/>
+        <feMergeNode in='SourceGraphic'/>
+      </feMerge>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <rect x="56" y="392" width="400" height="14" rx="7" fill="#ff4d4d"/>
-  <text x="256" y="330" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="220" fill="#ffffff" letter-spacing="4">4m</text>
+
+  <!-- Squircle Base -->
+  <rect width='512' height='512' rx='116' fill='url(#bgGrad)'/>
+  <rect x='1.5' y='1.5' width='509' height='509' rx='114.5' fill='none' stroke='url(#rimLight)' stroke-width='2.5'/>
+
+  <!-- Ruby Ambient Glow -->
+  <circle cx='376' cy='380' r='130' fill='url(#rubyAura)'/>
+
+  <!-- Crisp Cinema '4' -->
+  <path d='M 284 100 L 126 314 H 386 M 284 100 V 412' 
+        fill='none' 
+        stroke='url(#metal4)' 
+        stroke-width='48' 
+        stroke-linecap='round' 
+        stroke-linejoin='round'/>
+
+  <!-- Luxury Polished Ruby Gemstone -->
+  <g filter='url(#gemGlow)'>
+    <circle cx='378' cy='380' r='23' fill='url(#rubyGem)'/>
+    <!-- Specular Diamond Glint -->
+    <ellipse cx='371' cy='372' rx='6' ry='3.5' transform='rotate(-25 371 372)' fill='rgba(255,255,255,0.92)'/>
+  </g>
 </svg>

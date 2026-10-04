@@ -102,20 +102,71 @@ a {
     top: calc(14px + env(safe-area-inset-top));
     left: 16px;
     z-index: 50;
-    font-family: var(--font-display);
-    font-size: 2.2rem;
-    font-weight: 400;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
+    display: inline-flex;
+    align-items: center;
     text-decoration: none;
-    line-height: 1.1;
-    background: #1b1b1ef2;
+    line-height: 1;
+    background: #141418e6;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid #ffffff17;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     border-radius: 12px;
-    padding: 4px 14px 2px;
+    padding: 5px 16px 3px;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.HeaderBrand:hover {
+    transform: translateY(-1px);
+    border-color: rgba(229, 9, 20, 0.4);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(229, 9, 20, 0.22);
+}
+.HeaderBrand .brandWord,
+.titleBarBrand .brandWord {
+    font-family: var(--font-display);
+    font-size: 2.15rem;
+    font-weight: 400;
+    letter-spacing: 0.09em;
+    color: #ffffff;
+    text-transform: uppercase;
+    line-height: 1;
+}
+.HeaderBrand .brandDot,
+.titleBarBrand .brandDot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff5c6a 0%, #e50914 60%, #99000a 100%);
+    box-shadow: 0 0 8px #e50914, 0 0 16px rgba(229, 9, 20, 0.75);
+    margin: 0 8px;
+    align-self: center;
+    animation: rubyPulse 2.8s ease-in-out infinite;
+}
+.HeaderBrand .brandTld,
+.titleBarBrand .brandTld {
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: #ff3344;
+    text-transform: uppercase;
+    align-self: center;
+    background: linear-gradient(135deg, #ff5c6a 0%, #e50914 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+}
+@keyframes rubyPulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.9;
+        box-shadow: 0 0 7px #e50914, 0 0 14px rgba(229, 9, 20, 0.6);
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 1;
+        box-shadow: 0 0 11px #ff2a3a, 0 0 20px rgba(255, 42, 58, 0.9);
+    }
 }
 .HeaderNav {
     position: fixed;
@@ -181,19 +232,36 @@ a {
 }
 @media (max-width: 600px) {
     .HeaderBrand {
-        font-size: 1.05rem;
-        top: calc(16px + env(safe-area-inset-top));
+        top: calc(14px + env(safe-area-inset-top));
+        left: 10px;
+        padding: 4px 8px 3px;
+        border-radius: 10px;
+    }
+    .HeaderBrand .brandWord {
+        font-size: 1.25rem;
+        letter-spacing: 0.05em;
+    }
+    .HeaderBrand .brandDot {
+        width: 4px;
+        height: 4px;
+        margin: 0 4px;
+    }
+    .HeaderBrand .brandTld {
+        font-size: 0.58rem;
+        letter-spacing: 0.08em;
     }
     .HeaderNav {
         left: auto;
-        right: 10px;
+        right: 8px;
         transform: none;
+        padding: 4px;
+        gap: 1px;
     }
     .HeaderNav a span {
         display: none;
     }
     .HeaderNav a {
-        padding: 9px 12px;
+        padding: 8px 10px;
     }
     .HeaderNav a svg {
         font-size: 1.05rem;
@@ -1242,12 +1310,29 @@ a {
     background: linear-gradient(180deg, #000000cc 0%, #00000066 55%, transparent 100%);
 }
 .titleBarBrand {
-    color: #fff;
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    text-shadow: 0 2px 10px #000c;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    line-height: 1;
+    background: #141418b3;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 3px 12px 2px;
+}
+.titleBarBrand .brandWord {
+    font-size: 1.35rem;
+    letter-spacing: 0.08em;
+}
+.titleBarBrand .brandDot {
+    width: 5px;
+    height: 5px;
+    margin: 0 6px;
+}
+.titleBarBrand .brandTld {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
 }
 .titleBarBtn {
     width: 40px;
