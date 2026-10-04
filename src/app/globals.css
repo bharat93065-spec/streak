@@ -108,27 +108,27 @@ a {
     align-items: center;
     text-decoration: none;
     line-height: 1;
-    background: #141418e6;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: rgba(18, 18, 24, 0.78);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 5px 16px 3px;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    padding: 5px 18px 3px;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                 background-color 0.25s ease,
                 border-color 0.2s ease,
-                box-shadow 0.2s ease;
+                box-shadow 0.25s ease;
 }
 .Header.is-scrolled .HeaderBrand {
-    background: rgba(22, 22, 28, 0.75);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    background: rgba(22, 22, 30, 0.85);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 .HeaderBrand:hover {
     transform: translateY(-1px);
-    border-color: rgba(229, 9, 20, 0.4);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(229, 9, 20, 0.22);
+    border-color: rgba(229, 9, 20, 0.45);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 18px rgba(229, 9, 20, 0.25);
 }
 .HeaderBrand .brandWord,
 .titleBarBrand .brandWord {
@@ -188,62 +188,88 @@ a {
     z-index: 50;
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 6px;
-    background: #1b1b1ef2;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid #ffffff17;
-    border-radius: 16px;
-    box-shadow: 0 12px 32px #000000aa;
+    gap: 3px;
+    padding: 5px 6px;
+    background: rgba(16, 16, 22, 0.78);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9999px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.3);
     max-width: calc(100vw - 20px);
     transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .Header.is-scrolled .HeaderNav {
-    background: rgba(27, 27, 34, 0.85);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    background: rgba(20, 20, 28, 0.88);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 14px rgba(229, 9, 20, 0.15);
 }
 .HeaderNav a {
-    color: #ffffffb3;
-    padding: 8px 14px;
-    display: flex;
+    color: #9ca3af;
+    padding: 7px 14px;
+    display: inline-flex;
     flex-direction: row;
     align-items: center;
     gap: 7px;
     font-family: var(--font-body);
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
-    text-shadow: 0 2px 8px #000a;
-    border-radius: 10px;
-    border-bottom: none;
+    letter-spacing: 0.02em;
+    border-radius: 9999px;
+    border: 1px solid transparent;
     white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
 }
 .HeaderNav a svg {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
+    transition: transform 0.2s ease, color 0.2s ease;
 }
 .HeaderNav a:hover {
-    color: #fff;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+.HeaderNav a:hover svg {
+    color: #ff5c6a;
+    transform: scale(1.08);
 }
 .HeaderNav a.is-active {
-    color: #fff;
-    background: #ffffff1f;
-    border-bottom: none;
+    color: #ffffff;
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.28) 0%, rgba(160, 5, 15, 0.15) 100%);
+    border: 1px solid rgba(229, 9, 20, 0.5);
+    box-shadow: 0 0 16px rgba(229, 9, 20, 0.35), inset 0 1px 0 rgba(255, 120, 130, 0.25);
 }
 .HeaderNav a.is-active svg {
-    color: #fff;
-    filter: drop-shadow(0 0 8px #ffffff66);
+    color: #ff3b47;
+    filter: drop-shadow(0 0 8px rgba(255, 59, 71, 0.85));
 }
 .HeaderNav .navIcon {
-    padding: 8px 11px;
-    font-size: 0.95rem;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+.HeaderNav .navIcon:hover {
+    color: #ff4d5a;
+    background: rgba(229, 9, 20, 0.15);
+    border-color: rgba(229, 9, 20, 0.35);
+    box-shadow: 0 0 12px rgba(229, 9, 20, 0.25);
+}
+.HeaderNav .navIcon.is-active {
+    color: #ffffff;
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.35) 0%, rgba(160, 5, 15, 0.2) 100%);
+    border: 1px solid rgba(229, 9, 20, 0.55);
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.4);
 }
 .HeaderNav .navDiv {
     width: 1px;
-    align-self: stretch;
-    margin: 6px 4px;
-    background: #ffffff24;
+    height: 18px;
+    margin: 0 3px;
+    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18), transparent);
     flex-shrink: 0;
 }
 @media (max-width: 600px) {
@@ -254,8 +280,8 @@ a {
     .HeaderBrand {
         top: auto;
         left: auto;
-        padding: 4px 8px 3px;
-        border-radius: 10px;
+        padding: 4px 12px 3px;
+        border-radius: 9999px;
     }
     .HeaderBrand .brandWord {
         font-size: 1.25rem;
@@ -276,18 +302,27 @@ a {
         right: auto;
         transform: none;
         -webkit-transform: none;
-        padding: 4px;
-        gap: 1px;
+        padding: 3px 4px;
+        gap: 2px;
         max-width: none;
+        border-radius: 9999px;
     }
     .HeaderNav a span {
         display: none;
     }
     .HeaderNav a {
-        padding: 8px 10px;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
     }
     .HeaderNav a svg {
-        font-size: 1.05rem;
+        font-size: 0.95rem;
+    }
+    .HeaderNav .navDiv {
+        height: 14px;
+        margin: 0 2px;
     }
 }
 .homePage {
