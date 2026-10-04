@@ -10,7 +10,7 @@ const SERVER_KEY = 'streak.server'
 const SERVERS = [
   {
     id: 'vidlink',
-    name: 'VidLink (Netflix UI & Subtitles)',
+    name: 'Server 1 (VidLink)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47&autonext=true`
@@ -18,7 +18,7 @@ const SERVERS = [
   },
   {
     id: 'autoembed',
-    name: 'AutoEmbed (Ultra Clean)',
+    name: 'Server 2 (AutoEmbed)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.autoembed.cc/embed/tv/${id}/${s}/${e}`
@@ -26,7 +26,7 @@ const SERVERS = [
   },
   {
     id: 'vidlove',
-    name: 'VidLove (Fast)',
+    name: 'Server 3 (VidLove)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
@@ -34,7 +34,7 @@ const SERVERS = [
   },
   {
     id: 'smashy',
-    name: 'SmashyStream',
+    name: 'Server 4 (Smashy)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${s}&episode=${e}`
@@ -42,13 +42,13 @@ const SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'VidSrc (Backup)',
+    name: 'Server 5 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
   },
-  { id: 'auto', name: 'Auto (Fastest)' },
+  { id: 'auto', name: 'Auto' },
 ]
 
 function readServer() {
@@ -162,7 +162,7 @@ export default function WatchPlayer({
           subtitles: extraSubs || [],
           module: { name: picked.name },
         })
-        setProgress({ message: `Playing via ${picked.name}`, pct: 100, module: picked.name })
+        setProgress({ message: 'Loading stream…', pct: 100 })
         return
       }
       let stream = null;
@@ -175,14 +175,14 @@ export default function WatchPlayer({
       if (!stream?.url || stream.url.includes('vidsrcme.ru')) {
         // Auto must never do worse than a manual pick: use the first
         // server reachable from this network instead of a fixed host.
-        report({ message: 'Finding a reachable server…', pct: 85 });
+        report({ message: 'Connecting to server…', pct: 85 });
         const fb = await firstReachable();
         if (cancelled) return
         if (!fb) {
           setError('No server is reachable — check your connection, then try again.');
           return;
         }
-        report({ message: `Playing via ${fb.name}`, pct: 90 });
+        report({ message: 'Loading stream…', pct: 90 });
         stream = {
           type: 'iframe',
           url: fb.url(kind, id, season, episode),
@@ -256,10 +256,7 @@ export default function WatchPlayer({
         </button>
         <div className="watchTop">
           <p>{label}</p>
-          <span>
-            {kind === 'tv' && title ? `${title} · ` : ''}
-            {source?.module?.name || ''}
-          </span>
+          {kind === 'tv' && title ? <span>{title}</span> : null}
         </div>
         <label className="watchServer" onClick={(e) => e.stopPropagation()}>
           <span>Server</span>
@@ -295,7 +292,6 @@ export default function WatchPlayer({
             <span style={{ width: `${Math.min(100, progress.pct || 8)}%` }} />
           </div>
           <p>{progress.message || 'Loading…'}</p>
-          {progress.module ? <span>{progress.module}</span> : null}
         </div>
       )}
 
@@ -329,8 +325,7 @@ export default function WatchPlayer({
             id={id}
             season={season}
             episode={episode}
-            onFallback={(serverName, _nextUrl, serverId) => {
-              setProgress((p) => ({ ...p, module: serverName }))
+            onFallback={(_serverName, _nextUrl, serverId) => {
               if (serverId) {
                 setServer(serverId)
                 try {

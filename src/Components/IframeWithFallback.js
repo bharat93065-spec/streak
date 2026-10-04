@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 const FALLBACK_SERVERS = [
   {
     id: 'vidlink',
-    name: 'VidLink (Netflix UI & Subtitles)',
+    name: 'Server 1 (VidLink)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47&autonext=true`
@@ -12,7 +12,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'autoembed',
-    name: 'AutoEmbed (Ultra Clean)',
+    name: 'Server 2 (AutoEmbed)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.autoembed.cc/embed/tv/${id}/${s}/${e}`
@@ -20,7 +20,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidlove',
-    name: 'VidLove (Fast)',
+    name: 'Server 3 (VidLove)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
@@ -28,7 +28,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'smashy',
-    name: 'SmashyStream',
+    name: 'Server 4 (Smashy)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${s}&episode=${e}`
@@ -36,7 +36,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'VidSrc (Backup)',
+    name: 'Server 5 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -98,8 +98,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     }
   }, [src])
 
-  const nextServer = FALLBACK_SERVERS[(serverIdx + 1) % FALLBACK_SERVERS.length]
-
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <iframe
@@ -110,29 +108,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
         allowFullScreen
         style={{ width: '100%', height: '100%', border: 'none' }}
       />
-      <button
-        onClick={tryNext}
-        type="button"
-        style={{
-          position: 'absolute',
-          top: '72px',
-          right: '20px',
-          zIndex: 40,
-          padding: '8px 16px',
-          background: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(8px)',
-          color: '#fff',
-          border: '1px solid rgba(255, 255, 255, 0.25)',
-          borderRadius: '99px',
-          fontSize: '12px',
-          fontWeight: '600',
-          cursor: 'pointer',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
-          transition: 'all 0.2s ease',
-        }}
-      >
-        Switch to {nextServer?.name || 'next server'}
-      </button>
     </div>
   )
 }
