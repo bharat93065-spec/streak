@@ -3,6 +3,22 @@ import { useEffect, useRef, useState } from 'react'
 
 const FALLBACK_SERVERS = [
   {
+    id: 'vidlink',
+    name: 'VidLink (Netflix UI & Subtitles)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47&autonext=true`
+        : `https://vidlink.pro/movie/${id}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47`,
+  },
+  {
+    id: 'autoembed',
+    name: 'AutoEmbed (Ultra Clean)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.autoembed.cc/embed/tv/${id}/${s}/${e}`
+        : `https://player.autoembed.cc/embed/movie/${id}`,
+  },
+  {
     id: 'vidlove',
     name: 'VidLove (Fast)',
     url: (kind, id, s, e) =>
@@ -20,19 +36,11 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'VidSrc',
+    name: 'VidSrc (Backup)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
-  },
-  {
-    id: 'vidlink',
-    name: 'VidLink',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidlink.pro/tv/${id}/${s}/${e}`
-        : `https://vidlink.pro/movie/${id}`,
   },
 ]
 
@@ -47,7 +55,14 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     const idx = FALLBACK_SERVERS.findIndex((s) => {
       try {
         const u = s.url(kind, id, season, episode)
-        return initialSrc && (initialSrc.startsWith(u) || u.startsWith(initialSrc))
+        const baseU = u.split('?')[0]
+        const baseSrc = (initialSrc || '').split('?')[0]
+        return (
+          baseSrc === baseU ||
+          initialSrc?.startsWith(baseU) ||
+          baseU?.startsWith(baseSrc) ||
+          initialSrc?.includes(s.id)
+        )
       } catch {
         return false
       }
@@ -64,7 +79,7 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     const s = FALLBACK_SERVERS[nextIdx]
     const nextUrl = s.url(kind, id, season, episode)
     setSrc(nextUrl)
-    onFallback?.(s.name, nextUrl)
+    onFallback?.(s.name, nextUrl, s.id)
   }
 
   useEffect(() => {
@@ -91,7 +106,7 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
         ref={iframeRef}
         src={src}
         title="stream"
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         allowFullScreen
         style={{ width: '100%', height: '100%', border: 'none' }}
       />

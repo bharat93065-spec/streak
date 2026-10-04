@@ -8,7 +8,22 @@ import IframeWithFallback from './IframeWithFallback'
 const SERVER_KEY = 'streak.server'
 
 const SERVERS = [
-  { id: 'auto', name: 'Auto' },
+  {
+    id: 'vidlink',
+    name: 'VidLink (Netflix UI & Subtitles)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47&autonext=true`
+        : `https://vidlink.pro/movie/${id}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47`,
+  },
+  {
+    id: 'autoembed',
+    name: 'AutoEmbed (Ultra Clean)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.autoembed.cc/embed/tv/${id}/${s}/${e}`
+        : `https://player.autoembed.cc/embed/movie/${id}`,
+  },
   {
     id: 'vidlove',
     name: 'VidLove (Fast)',
@@ -27,30 +42,23 @@ const SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'VidSrc',
+    name: 'VidSrc (Backup)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
   },
-  {
-    id: 'vidlink',
-    name: 'VidLink',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidlink.pro/tv/${id}/${s}/${e}`
-        : `https://vidlink.pro/movie/${id}`,
-  },
+  { id: 'auto', name: 'Auto (Fastest)' },
 ]
 
 function readServer() {
-  if (typeof window === 'undefined') return 'auto'
+  if (typeof window === 'undefined') return 'vidlink'
   try {
-    const v = localStorage.getItem(SERVER_KEY) || 'auto'
-    if (v === 'vidsrc' || v === 'vidsrcme') return 'auto'
-    return SERVERS.some((s) => s.id === v) ? v : 'auto'
+    const v = localStorage.getItem(SERVER_KEY)
+    if (!v || v === 'vidsrc' || v === 'vidsrcme' || v === 'auto') return 'vidlink'
+    return SERVERS.some((s) => s.id === v) ? v : 'vidlink'
   } catch {
-    return 'auto'
+    return 'vidlink'
   }
 }
 
@@ -321,8 +329,16 @@ export default function WatchPlayer({
             id={id}
             season={season}
             episode={episode}
-            onFallback={(serverName) => {
+            onFallback={(serverName, _nextUrl, serverId) => {
               setProgress((p) => ({ ...p, module: serverName }))
+              if (serverId) {
+                setServer(serverId)
+                try {
+                  localStorage.setItem(SERVER_KEY, serverId)
+                } catch {
+                  /* ignore */
+                }
+              }
             }}
             onLoad={() => {}}
           />
