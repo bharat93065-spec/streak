@@ -10,20 +10,20 @@ const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 
 const SERVERS = [
   {
-    id: 'vidrift',
-    name: 'Server 1 (VidRift)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
-        : `https://embed.vidrift.in/embed/movie/${id}`,
-  },
-  {
     id: 'vidy',
-    name: 'Server 2 (Vidy)',
+    name: 'Server 1 (Vidy)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`
         : `https://www.vidy.st/movie/${id}`,
+  },
+  {
+    id: 'vidrift',
+    name: 'Server 2 (VidRift)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
+        : `https://embed.vidrift.in/embed/movie/${id}`,
   },
   {
     id: 'vidsrc',
@@ -37,13 +37,13 @@ const SERVERS = [
 ]
 
 function readServer() {
-  if (typeof window === 'undefined') return 'vidrift'
+  if (typeof window === 'undefined') return 'vidy'
   try {
     const v = localStorage.getItem(SERVER_KEY)
-    if (!v || v === 'vidsrc' || v === 'vidsrcme' || v === 'auto' || v === 'autoembed' || v === 'vidlink' || v === 'vidlove' || v === 'smashy') return 'vidrift'
-    return SERVERS.some((s) => s.id === v) ? v : 'vidrift'
+    if (!v || v === 'vidsrc' || v === 'vidsrcme' || v === 'auto' || v === 'autoembed' || v === 'vidlink' || v === 'vidlove' || v === 'smashy') return 'vidy'
+    return SERVERS.some((s) => s.id === v) ? v : 'vidy'
   } catch {
-    return 'vidrift'
+    return 'vidy'
   }
 }
 
