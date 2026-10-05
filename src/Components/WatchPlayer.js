@@ -10,32 +10,24 @@ const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 
 const SERVERS = [
   {
-    id: 'vidlink',
-    name: 'Server 1 (VidLink)',
+    id: 'vidrift',
+    name: 'Server 1 (VidRift)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47&autonext=true`
-        : `https://vidlink.pro/movie/${id}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47`,
+        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
+        : `https://embed.vidrift.in/embed/movie/${id}`,
   },
   {
-    id: 'vidlove',
-    name: 'Server 2 (VidLove)',
+    id: 'vidy',
+    name: 'Server 2 (Vidy)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
-        : `https://player.vidlove.cc/embed/movie/${id}`,
-  },
-  {
-    id: 'smashy',
-    name: 'Server 3 (Smashy)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${s}&episode=${e}`
-        : `https://embed.smashystream.com/playere.php?tmdb=${id}`,
+        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
+        : `https://www.vidy.st/movie/${id}`,
   },
   {
     id: 'vidsrc',
-    name: 'Server 4 (VidSrc)',
+    name: 'Server 3 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -45,13 +37,13 @@ const SERVERS = [
 ]
 
 function readServer() {
-  if (typeof window === 'undefined') return 'vidlink'
+  if (typeof window === 'undefined') return 'vidrift'
   try {
     const v = localStorage.getItem(SERVER_KEY)
-    if (!v || v === 'vidsrc' || v === 'vidsrcme' || v === 'auto' || v === 'autoembed') return 'vidlink'
-    return SERVERS.some((s) => s.id === v) ? v : 'vidlink'
+    if (!v || v === 'vidsrc' || v === 'vidsrcme' || v === 'auto' || v === 'autoembed' || v === 'vidlink' || v === 'vidlove' || v === 'smashy') return 'vidrift'
+    return SERVERS.some((s) => s.id === v) ? v : 'vidrift'
   } catch {
-    return 'vidlink'
+    return 'vidrift'
   }
 }
 
