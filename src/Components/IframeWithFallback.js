@@ -11,16 +11,8 @@ const FALLBACK_SERVERS = [
         : `https://vidlink.pro/movie/${id}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ff3b47`,
   },
   {
-    id: 'autoembed',
-    name: 'Server 2 (AutoEmbed)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.autoembed.cc/embed/tv/${id}/${s}/${e}`
-        : `https://player.autoembed.cc/embed/movie/${id}`,
-  },
-  {
     id: 'vidlove',
-    name: 'Server 3 (VidLove)',
+    name: 'Server 2 (VidLove)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.vidlove.cc/embed/tv/${id}/${s}/${e}`
@@ -28,7 +20,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'smashy',
-    name: 'Server 4 (Smashy)',
+    name: 'Server 3 (Smashy)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${s}&episode=${e}`
@@ -36,7 +28,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'Server 5 (VidSrc)',
+    name: 'Server 4 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
