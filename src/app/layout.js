@@ -43,8 +43,18 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <link rel="preconnect" href="https://www.vidy.st" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.vidy.st" />
+        <link rel="preconnect" href="https://embed.vidrift.in" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://embed.vidrift.in" />
+        <link rel="preconnect" href="https://relay.vidrift.net" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://relay.vidrift.net" />
+        <link rel="preconnect" href="https://vidsrc.pm" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://vidsrc.pm" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
+        <link rel="preconnect" href="https://api.themoviedb.org" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://api.themoviedb.org" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

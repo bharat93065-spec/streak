@@ -88,6 +88,8 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
         ref={iframeRef}
         src={src}
         title="stream"
+        loading="eager"
+        fetchPriority="high"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         allowFullScreen
         style={{ width: '100%', height: '100%', border: 'none' }}

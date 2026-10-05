@@ -164,10 +164,14 @@ export default function StreamPlayer({
         m3u8(video, src) {
           if (Ctor?.isSupported()) {
             hls = new Ctor({
-              enableWorker: false,
-              maxBufferLength: 30,
-              maxMaxBufferLength: 60,
+              enableWorker: true,
+              lowLatencyMode: false,
+              backBufferLength: 90,
+              maxBufferLength: 60,
+              maxMaxBufferLength: 120,
+              maxBufferSize: 60 * 1000 * 1000,
               fragLoadingMaxRetry: 6,
+              manifestLoadingMaxRetry: 4,
             })
             hls.loadSource(src)
             hls.attachMedia(video)

@@ -225,20 +225,24 @@ export default function WatchPlayer({
       }
       if (picked && picked.id !== 'auto') {
         const url = picked.url(kind, id, curSeason, curEpisode)
-        const extraSubs = await withTimeout(resolveSubtitles(ctx), 8000, 'Subtitles')
-        if (cancelled) return
         setSource({
           type: 'iframe',
           url,
-          subtitles: extraSubs || [],
+          subtitles: [],
           module: { name: picked.name },
         })
         setProgress({ message: 'Loading stream…', pct: 100 })
+        // Load extra external subtitles asynchronously in parallel without blocking video start
+        resolveSubtitles(ctx).then((extraSubs) => {
+          if (!cancelled && extraSubs?.length) {
+            setSource((prev) => (prev ? { ...prev, subtitles: extraSubs } : prev))
+          }
+        }).catch(() => {})
         return
       }
       let stream = null
       try {
-        stream = await withTimeout(resolveStreaming(ctx), 10000, 'Server')
+        stream = await withTimeout(resolveStreaming(ctx), 3500, 'Server')
       } catch {
         stream = null
       }
@@ -259,11 +263,14 @@ export default function WatchPlayer({
           subtitles: [],
         }
       }
-      const extraSubs = await withTimeout(resolveSubtitles(ctx), 8000, 'Subtitles')
       if (cancelled) return
       if (stream?.url) {
-        const subtitles = [...(stream.subtitles || []), ...(extraSubs || [])]
-        setSource({ ...stream, subtitles })
+        setSource(stream)
+        resolveSubtitles(ctx).then((extraSubs) => {
+          if (!cancelled && extraSubs?.length) {
+            setSource((prev) => (prev ? { ...prev, subtitles: [...(prev.subtitles || []), ...extraSubs] } : prev))
+          }
+        }).catch(() => {})
       } else setError('No enabled module returned a stream.')
     }
     run()
