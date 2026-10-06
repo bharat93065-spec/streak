@@ -1015,6 +1015,113 @@ a {
 .browsePage {
     padding: 78px 0 32px;
 }
+/* ---- Category Browse Hero Header (Movies & Shows) ---- */
+.categoryHeroHeader {
+    margin: 8px var(--gutter) 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.categoryHeroTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.categoryHeroTitleBlock {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.categoryHeroIcon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.25) 0%, rgba(20, 20, 26, 0.8) 100%);
+    border: 1px solid rgba(229, 9, 20, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ff4d5a;
+    font-size: 1.25rem;
+    box-shadow: 0 4px 18px rgba(229, 9, 20, 0.2);
+    flex-shrink: 0;
+}
+.categoryHeroTitle {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.15;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.categoryHeroTitle span {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #ff4d5a;
+}
+.categoryHeroSub {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: #888;
+    font-weight: 600;
+}
+.categorySearchBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+    color: #bbb;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.categorySearchBtn:hover,
+.categorySearchBtn.is-active {
+    background: rgba(229, 9, 20, 0.2);
+    border-color: rgba(229, 9, 20, 0.5);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.25);
+}
+.categorySearchBtn svg {
+    font-size: 0.95rem;
+}
+.categorySearchDrawer {
+    margin: 4px 0 10px !important;
+    animation: fadeInScale 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.categoryNavControls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.categoryNavControls .browseSorts {
+    margin: 0 0 4px;
+}
+.categoryNavControls .browseChips {
+    margin: 0;
+    padding: 0;
+}
+
+/* ---- Dedicated Search Hero Header ---- */
+.searchHeroHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
 .browseSearchWrap {
     position: relative;
     margin: 8px var(--gutter) 14px;

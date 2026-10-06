@@ -65,6 +65,8 @@ export default function Explore() {
   const inputRef = useRef(null)
   const cacheRef = useRef(new Map())
 
+  const [showCategorySearch, setShowCategorySearch] = useState(false)
+
   const sorts = SORTS[type]
 
   const queryKey = useMemo(() => `${rawType || ''}|${q}|${sort}|${genre}`, [rawType, q, sort, genre])
@@ -80,12 +82,14 @@ export default function Explore() {
     else router.push(href, { scroll: false })
   }
 
-  // Auto-focus search input on desktop screens
+  const isSearchPage = !rawType || !!q
+
+  // Auto-focus search input only on the dedicated search tab
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth > 768) {
+    if (isSearchPage && typeof window !== 'undefined' && window.innerWidth > 768) {
       inputRef.current?.focus()
     }
-  }, [])
+  }, [isSearchPage])
 
   // Close suggestions on outside click or touch
   useEffect(() => {
@@ -291,83 +295,235 @@ export default function Explore() {
       <Header />
       <main className="browsePage">
 
-        <div className="browseSearchWrap" ref={searchContainerRef}>
-          <form className="browseSearch" onSubmit={onSearch} role="search">
-            <Icon name="search" />
-            <input
-              ref={inputRef}
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value)
-                setSelectedIndex(-1)
-              }}
-              onFocus={() => {
-                if (suggestions.length > 0) setShowSuggestions(true)
-              }}
-              onKeyDown={handleKeyDown}
-              placeholder={
-                rawType === 'tv'
-                  ? 'Search shows (e.g. Stranger Things)...'
-                  : rawType === 'movie'
-                    ? 'Search movies (e.g. Inception)...'
-                    : 'Search movies, shows & more...'
-              }
-              aria-label="Search"
-              autoComplete="off"
-              spellCheck="false"
-            />
-            {isSuggesting && <span className="browseSearchSpinner" aria-hidden="true" />}
-            {draft && (
+        {/* Dedicated Search Tab Layout */}
+        {isSearchPage && (
+          <div className="searchHeroHeader">
+            <div className="browseSearchWrap" ref={searchContainerRef}>
+              <form className="browseSearch" onSubmit={onSearch} role="search">
+                <Icon name="search" />
+                <input
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value)
+                    setSelectedIndex(-1)
+                  }}
+                  onFocus={() => {
+                    if (suggestions.length > 0) setShowSuggestions(true)
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder={
+                    rawType === 'tv'
+                      ? 'Search shows (e.g. Stranger Things)...'
+                      : rawType === 'movie'
+                        ? 'Search movies (e.g. Inception)...'
+                        : 'Search movies, shows & more...'
+                  }
+                  aria-label="Search"
+                  autoComplete="off"
+                  spellCheck="false"
+                />
+                {isSuggesting && <span className="browseSearchSpinner" aria-hidden="true" />}
+                {draft && (
+                  <button
+                    type="button"
+                    className="browseSearchClear"
+                    onClick={clearSearch}
+                    aria-label="Clear"
+                  >
+                    <Icon name="x" />
+                  </button>
+                )}
+              </form>
+
+              {showSuggestions && draft.trim().length >= 2 && (
+                <div className="searchSuggestionsDropdown" role="listbox" aria-label="Search suggestions">
+                  {isSuggesting && suggestions.length === 0 ? (
+                    <div className="searchSuggestionsLoading">
+                      <span className="browseSearchSpinner" aria-hidden="true" />
+                      <span>Searching matching titles...</span>
+                    </div>
+                  ) : suggestions.length === 0 && hasSearchedSuggestions ? (
+                    <div className="searchSuggestionsEmpty">
+                      <span>No matching movies or shows for “{draft}”. Press Enter to search library.</span>
+                    </div>
+                  ) : suggestions.length > 0 ? (
+                    <>
+                      <div className="searchSuggestionsHeader">
+                        <span>Matching suggestions</span>
+                        <span>{suggestions.length} results</span>
+                      </div>
+                      {suggestions.map((item, idx) => {
+                        const isSelected = selectedIndex === idx
+                        return (
+                          <div
+                            key={`${item.type}-${item.id}`}
+                            className={`searchSuggestionItem ${isSelected ? 'is-selected' : ''}`}
+                            onClick={() => selectSuggestion(item)}
+                            onMouseEnter={() => setSelectedIndex(idx)}
+                            role="option"
+                            aria-selected={isSelected}
+                          >
+                            {item.poster ? (
+                              <img
+                                src={item.poster}
+                                alt=""
+                                className="searchSuggestionPoster"
+                                loading="lazy"
+                                width={38}
+                                height={54}
+                              />
+                            ) : (
+                              <div className="searchSuggestionPosterFallback" aria-hidden="true">
+                                <Icon name={item.type === 'tv' ? 'tv' : 'film'} />
+                              </div>
+                            )}
+                            <div className="searchSuggestionInfo">
+                              <span className="searchSuggestionTitle">{item.title}</span>
+                              <div className="searchSuggestionMeta">
+                                <span className={`searchSuggestionBadge ${item.type}`}>
+                                  {item.type === 'tv' ? 'Series' : 'Movie'}
+                                </span>
+                                {item.year && <span className="searchSuggestionYear">{item.year}</span>}
+                                {item.rating && (
+                                  <span className="searchSuggestionRating">
+                                    <Icon name="star" /> {item.rating}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <span className="searchSuggestionAction" aria-hidden="true">
+                              <Icon name="arrow-right" />
+                            </span>
+                          </div>
+                        )
+                      })}
+                      <button
+                        type="button"
+                        className={`searchSuggestionFooter ${selectedIndex === suggestions.length ? 'is-selected' : ''}`}
+                        onClick={onSearch}
+                        onMouseEnter={() => setSelectedIndex(suggestions.length)}
+                      >
+                        <span>
+                          Search all results for “<strong>{draft}</strong>”
+                        </span>
+                        <Icon name="arrow-right" />
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
+            <div className="browseTypePills" role="tablist" aria-label="Filter results">
               <button
                 type="button"
-                className="browseSearchClear"
-                onClick={clearSearch}
-                aria-label="Clear"
+                className={!rawType ? 'is-on' : ''}
+                onClick={() => setFilters({ type: '' })}
               >
-                <Icon name="x" />
+                All
               </button>
-            )}
-          </form>
+              <button
+                type="button"
+                className={rawType === 'movie' ? 'is-on' : ''}
+                onClick={() => setFilters({ type: 'movie' })}
+              >
+                Movies
+              </button>
+              <button
+                type="button"
+                className={rawType === 'tv' ? 'is-on' : ''}
+                onClick={() => setFilters({ type: 'tv' })}
+              >
+                Shows
+              </button>
+            </div>
+          </div>
+        )}
 
-          {showSuggestions && draft.trim().length >= 2 && (
-            <div className="searchSuggestionsDropdown" role="listbox" aria-label="Search suggestions">
-              {isSuggesting && suggestions.length === 0 ? (
-                <div className="searchSuggestionsLoading">
-                  <span className="browseSearchSpinner" aria-hidden="true" />
-                  <span>Searching matching titles...</span>
+        {/* Dedicated Movies & Shows Category Tab Layout */}
+        {!isSearchPage && (
+          <div className="categoryHeroHeader">
+            <div className="categoryHeroTop">
+              <div className="categoryHeroTitleBlock">
+                <div className="categoryHeroIcon">
+                  <Icon name={type === 'tv' ? 'tv' : 'film'} />
                 </div>
-              ) : suggestions.length === 0 && hasSearchedSuggestions ? (
-                <div className="searchSuggestionsEmpty">
-                  <span>No matching movies or shows for “{draft}”. Press Enter to search library.</span>
+                <div>
+                  <h1 className="categoryHeroTitle">
+                    {type === 'tv' ? 'TV Shows' : 'Movies'}
+                    {genreName ? <span> · {genreName}</span> : null}
+                  </h1>
+                  {total > 0 && <p className="categoryHeroSub">{total.toLocaleString()} titles available</p>}
                 </div>
-              ) : suggestions.length > 0 ? (
-                <>
-                  <div className="searchSuggestionsHeader">
-                    <span>Matching suggestions</span>
-                    <span>{suggestions.length} results</span>
-                  </div>
-                  {suggestions.map((item, idx) => {
-                    const isSelected = selectedIndex === idx
-                    return (
+              </div>
+
+              <button
+                type="button"
+                className={`categorySearchBtn ${showCategorySearch ? 'is-active' : ''}`}
+                onClick={() => {
+                  setShowCategorySearch((prev) => !prev)
+                  if (!showCategorySearch) {
+                    setTimeout(() => inputRef.current?.focus(), 80)
+                  }
+                }}
+                aria-label={`Search ${type === 'tv' ? 'shows' : 'movies'}`}
+              >
+                <Icon name="search" />
+                <span>{showCategorySearch ? 'Close' : 'Search'}</span>
+              </button>
+            </div>
+
+            {showCategorySearch && (
+              <div className="browseSearchWrap categorySearchDrawer" ref={searchContainerRef}>
+                <form className="browseSearch" onSubmit={onSearch} role="search">
+                  <Icon name="search" />
+                  <input
+                    ref={inputRef}
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value)
+                      setSelectedIndex(-1)
+                    }}
+                    onFocus={() => {
+                      if (suggestions.length > 0) setShowSuggestions(true)
+                    }}
+                    onKeyDown={handleKeyDown}
+                    placeholder={
+                      type === 'tv'
+                        ? 'Search shows (e.g. Stranger Things)...'
+                        : 'Search movies (e.g. Inception)...'
+                    }
+                    aria-label="Search"
+                    autoComplete="off"
+                    spellCheck="false"
+                  />
+                  {isSuggesting && <span className="browseSearchSpinner" aria-hidden="true" />}
+                  {draft && (
+                    <button
+                      type="button"
+                      className="browseSearchClear"
+                      onClick={clearSearch}
+                      aria-label="Clear"
+                    >
+                      <Icon name="x" />
+                    </button>
+                  )}
+                </form>
+
+                {showSuggestions && draft.trim().length >= 2 && (
+                  <div className="searchSuggestionsDropdown" role="listbox" aria-label="Search suggestions">
+                    {suggestions.map((item, idx) => (
                       <div
                         key={`${item.type}-${item.id}`}
-                        className={`searchSuggestionItem ${isSelected ? 'is-selected' : ''}`}
+                        className={`searchSuggestionItem ${selectedIndex === idx ? 'is-selected' : ''}`}
                         onClick={() => selectSuggestion(item)}
-                        onMouseEnter={() => setSelectedIndex(idx)}
                         role="option"
-                        aria-selected={isSelected}
                       >
                         {item.poster ? (
-                          <img
-                            src={item.poster}
-                            alt=""
-                            className="searchSuggestionPoster"
-                            loading="lazy"
-                            width={38}
-                            height={54}
-                          />
+                          <img src={item.poster} alt="" className="searchSuggestionPoster" width={38} height={54} />
                         ) : (
-                          <div className="searchSuggestionPosterFallback" aria-hidden="true">
+                          <div className="searchSuggestionPosterFallback">
                             <Icon name={item.type === 'tv' ? 'tv' : 'film'} />
                           </div>
                         )}
@@ -378,107 +534,60 @@ export default function Explore() {
                               {item.type === 'tv' ? 'Series' : 'Movie'}
                             </span>
                             {item.year && <span className="searchSuggestionYear">{item.year}</span>}
-                            {item.rating && (
-                              <span className="searchSuggestionRating">
-                                <Icon name="star" /> {item.rating}
-                              </span>
-                            )}
                           </div>
                         </div>
-                        <span className="searchSuggestionAction" aria-hidden="true">
-                          <Icon name="arrow-right" />
-                        </span>
                       </div>
-                    )
-                  })}
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="categoryNavControls">
+              <div className="browseSorts" role="group" aria-label="Sort">
+                {sorts.map((s) => (
                   <button
                     type="button"
-                    className={`searchSuggestionFooter ${selectedIndex === suggestions.length ? 'is-selected' : ''}`}
-                    onClick={onSearch}
-                    onMouseEnter={() => setSelectedIndex(suggestions.length)}
+                    key={s.value}
+                    className={activeSort === s.value ? 'is-on' : ''}
+                    onClick={() => setFilters({ sort: s.value })}
                   >
-                    <span>
-                      Search all results for “<strong>{draft}</strong>”
-                    </span>
-                    <Icon name="arrow-right" />
-                  </button>
-                </>
-              ) : null}
-            </div>
-          )}
-        </div>
-
-        {q && (
-          <div className="browseTypePills" role="tablist" aria-label="Filter results">
-            <button
-              type="button"
-              className={!rawType ? 'is-on' : ''}
-              onClick={() => setFilters({ type: '' })}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              className={rawType === 'movie' ? 'is-on' : ''}
-              onClick={() => setFilters({ type: 'movie' })}
-            >
-              Movies
-            </button>
-            <button
-              type="button"
-              className={rawType === 'tv' ? 'is-on' : ''}
-              onClick={() => setFilters({ type: 'tv' })}
-            >
-              Shows
-            </button>
-          </div>
-        )}
-
-        {!q && (
-          <>
-            <div className="browseSorts" role="group" aria-label="Sort">
-              {sorts.map((s) => (
-                <button
-                  type="button"
-                  key={s.value}
-                  className={activeSort === s.value ? 'is-on' : ''}
-                  onClick={() => setFilters({ sort: s.value })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            {genres.length > 0 && (
-              <div className="browseChips" role="list">
-                <button
-                  type="button"
-                  className={!genre ? 'is-on' : ''}
-                  onClick={() => setFilters({ genre: '' })}
-                >
-                  All
-                </button>
-                {genres.map((g) => (
-                  <button
-                    type="button"
-                    key={g.id}
-                    className={String(genre) === String(g.id) ? 'is-on' : ''}
-                    onClick={() => setFilters({ genre: String(g.id) })}
-                  >
-                    {g.name}
+                    {s.label}
                   </button>
                 ))}
               </div>
-            )}
-          </>
+
+              {genres.length > 0 && (
+                <div className="browseChips" role="list">
+                  <button
+                    type="button"
+                    className={!genre ? 'is-on' : ''}
+                    onClick={() => setFilters({ genre: '' })}
+                  >
+                    All Genres
+                  </button>
+                  {genres.map((g) => (
+                    <button
+                      type="button"
+                      key={g.id}
+                      className={String(genre) === String(g.id) ? 'is-on' : ''}
+                      onClick={() => setFilters({ genre: String(g.id) })}
+                    >
+                      {g.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
-        <div className="browseHead">
-          <h1>
-            {heading}
-            {genreName && !q ? <span> · {genreName}</span> : null}
-          </h1>
-          {total > 0 && <p>{total.toLocaleString()} titles</p>}
-        </div>
+        {isSearchPage && q && (
+          <div className="browseHead">
+            <h1>{heading}</h1>
+            {total > 0 && <p>{total.toLocaleString()} titles</p>}
+          </div>
+        )}
 
         {status === 'error' && <p className="homeError">Could not load this catalog.</p>}
         {status === 'empty' && <p className="browseEmpty">Nothing with a poster for these filters.</p>}
