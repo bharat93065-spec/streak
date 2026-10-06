@@ -192,8 +192,8 @@ export default function Settings() {
           },
         }}
       />
+      <Header />
       <main className="settingsPage">
-        <Header />
 
         <div className="settingsTopBar">
           <button type="button" className="settingsBackBtn" onClick={() => router.back()} aria-label="Go Back">

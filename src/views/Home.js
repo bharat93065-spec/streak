@@ -430,8 +430,8 @@ export default function Home() {
   return (
     <>
       <Loading />
+      <Header />
       <main className="homePage">
-        <Header />
         {error && <p className="homeError">{error}</p>}
 
         {hero && (

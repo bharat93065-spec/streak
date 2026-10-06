@@ -288,8 +288,8 @@ export default function Explore() {
 
   return (
     <>
+      <Header />
       <main className="browsePage">
-        <Header />
 
         <div className="browseSearchWrap" ref={searchContainerRef}>
           <form className="browseSearch" onSubmit={onSearch} role="search">

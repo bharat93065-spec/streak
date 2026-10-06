@@ -72,8 +72,8 @@ export default function List() {
   return (
     <>
       <Loading />
+      <Header />
       <main className="listPage">
-        <Header />
         <div className="listHead">
           <h1>My List</h1>
           {status === 'ok' && <p>{items.length} saved</p>}
