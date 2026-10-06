@@ -15,21 +15,32 @@ const ORIGINAL = 'https://image.tmdb.org/t/p/original'
 const LOGO = 'https://image.tmdb.org/t/p/w300'
 
 const GENRE_RAILS = [
-  { title: 'Action', id: 28, type: 'movie' },
-  { title: 'Horror', id: 27, type: 'movie' },
-  { title: 'Comedy', id: 35, type: 'movie' },
+  { title: 'Action Movies', id: 28, type: 'movie' },
+  { title: 'Horror & Paranormal', id: 27, type: 'movie' },
+  { title: 'Comedy Movies', id: 35, type: 'movie' },
   { title: 'Thriller & Suspense', id: 53, type: 'movie' },
   { title: 'Science Fiction', id: 878, type: 'movie' },
+  { title: 'Action & Adventure Series', id: 10759, type: 'tv' },
   { title: 'Crime & Investigation', id: 80, type: 'tv' },
-  { title: 'Adventure', id: 12, type: 'movie' },
-  { title: 'Animation & Anime', id: 16, type: 'movie' },
-  { title: 'Romance', id: 10749, type: 'movie' },
-  { title: 'Fantasy', id: 14, type: 'movie' },
-  { title: 'Mystery', id: 9648, type: 'movie' },
-  { title: 'Family & Kids', id: 10751, type: 'movie' },
-  { title: 'Drama', id: 18, type: 'movie' },
-  { title: 'Sci-Fi & Fantasy Shows', id: 10765, type: 'tv' },
-  { title: 'Documentaries', id: 99, type: 'tv' },
+  { title: 'Adventure Blockbusters', id: 12, type: 'movie' },
+  { title: 'Animation & Animated Features', id: 16, type: 'movie' },
+  { title: 'Anime & Animated Shows', id: 16, type: 'tv' },
+  { title: 'Romance & Love Stories', id: 10749, type: 'movie' },
+  { title: 'Fantasy & Magical Worlds', id: 14, type: 'movie' },
+  { title: 'Sci-Fi & Fantasy Series', id: 10765, type: 'tv' },
+  { title: 'Mystery & Whodunits', id: 9648, type: 'movie' },
+  { title: 'Mystery & Detective Shows', id: 9648, type: 'tv' },
+  { title: 'Family & Kids Movies', id: 10751, type: 'movie' },
+  { title: 'Kids & Family Shows', id: 10762, type: 'tv' },
+  { title: 'Drama Movies', id: 18, type: 'movie' },
+  { title: 'Drama Series', id: 18, type: 'tv' },
+  { title: 'Comedy Series & Sitcoms', id: 35, type: 'tv' },
+  { title: 'War & Military', id: 10752, type: 'movie' },
+  { title: 'History & Epics', id: 36, type: 'movie' },
+  { title: 'Music & Concert Films', id: 10402, type: 'movie' },
+  { title: 'Westerns', id: 37, type: 'movie' },
+  { title: 'Docuseries & Real Stories', id: 99, type: 'tv' },
+  { title: 'Reality TV & Competitions', id: 10764, type: 'tv' },
 ]
 
 const GENRE_NAMES = {
@@ -37,6 +48,7 @@ const GENRE_NAMES = {
   99: 'Documentary', 18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History',
   27: 'Horror', 10402: 'Music', 9648: 'Mystery', 10749: 'Romance',
   878: 'Sci-Fi', 10770: 'TV Movie', 53: 'Thriller', 10752: 'War', 37: 'Western',
+  10759: 'Action & Adventure', 10762: 'Kids', 10764: 'Reality', 10765: 'Sci-Fi & Fantasy', 10768: 'War & Politics',
 }
 
 function cards(results) {
@@ -330,7 +342,7 @@ export default function Home() {
           show: g.type === 'tv',
           href: `/browse?type=${g.type}&genre=${g.id}`,
           items: cards(genreResponses[i]?.results),
-        }))
+        })).filter((g) => g.items && g.items.length > 0)
       )
     })()
     return () => {
