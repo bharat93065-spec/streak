@@ -10,6 +10,7 @@ import { Toaster, toast } from 'react-hot-toast'
 import WatchPlayer from '../Components/WatchPlayer'
 
 import PersonModal from '../Components/PersonModal'
+import CommandPalette from '../Components/CommandPalette'
 
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
@@ -40,6 +41,7 @@ export default function Title({ kind }) {
   const [error, setError] = useState('')
   const [logo, setLogo] = useState(null)
   const [selectedPersonId, setSelectedPersonId] = useState(null)
+  const [cmdOpen, setCmdOpen] = useState(false)
 
   const path = `/${kind}/${id}`
 
@@ -68,6 +70,22 @@ export default function Title({ kind }) {
       /* ignore */
     }
   }, [])
+
+  // Global key listener for search on title page
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen((v) => !v)
+      } else if (e.key === '/' && !isInput && !cmdOpen) {
+        e.preventDefault()
+        setCmdOpen(true)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [cmdOpen])
 
   useEffect(() => {
     let cancelled = false
@@ -159,9 +177,15 @@ export default function Title({ kind }) {
         <span className="brandDot" aria-hidden="true" />
         <span className="brandTld">IN</span>
       </Link>
-      <Link href="/browse" className="titleBarBtn" aria-label="Search">
+      <button
+        type="button"
+        className="titleBarBtn"
+        onClick={() => setCmdOpen(true)}
+        aria-label="Quick Search (Cmd+K)"
+        title="Quick Search (⌘K)"
+      >
         <Icon name="search" />
-      </Link>
+      </button>
     </div>
   )
 
@@ -382,6 +406,11 @@ export default function Title({ kind }) {
           onClose={() => setSelectedPersonId(null)}
         />
       )}
+
+      <CommandPalette
+        isOpen={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+      />
 
       {player && (
         <div className="Player is-open">

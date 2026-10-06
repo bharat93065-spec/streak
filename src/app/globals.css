@@ -280,6 +280,56 @@ a {
 .HeaderNav .navIcon .navLabel {
     display: none;
 }
+.HeaderNav .navSearchBtn {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 10px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    color: #cbd5e1;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.HeaderNav .navSearchBtn svg {
+    font-size: 0.92rem;
+    color: #ff5c6a;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+.HeaderNav .navSearchBtn .navSearchPlaceholder {
+    color: #9ca3af;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+.HeaderNav .navSearchBtn .navLabel {
+    display: none;
+}
+.HeaderNav .navSearchBtn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(229, 9, 20, 0.45);
+    box-shadow: 0 0 16px rgba(229, 9, 20, 0.25);
+    color: #ffffff;
+}
+.HeaderNav .navSearchBtn:hover svg {
+    color: #ff3b47;
+    transform: scale(1.1);
+}
+.HeaderNav .navSearchBtn:hover .navSearchPlaceholder {
+    color: #ffffff;
+}
+.HeaderNav .navSearchBtn.is-active {
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.35) 0%, rgba(160, 5, 15, 0.2) 100%);
+    border: 1px solid rgba(229, 9, 20, 0.55);
+    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4);
+}
 .HeaderNav .navDiv {
     width: 1px;
     height: 18px;
@@ -365,7 +415,8 @@ a {
                     inset 0 1px 0 rgba(255, 255, 255, 0.15);
         z-index: 1000 !important;
     }
-    .HeaderNav a {
+    .HeaderNav a,
+    .HeaderNav button {
         flex: 1;
         min-width: 0;
         display: flex;
@@ -378,18 +429,24 @@ a {
         height: auto;
         border-radius: 16px;
         border: 1px solid transparent;
+        background: transparent;
         color: #9ca3af;
+        cursor: pointer;
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
     }
-    .HeaderNav a:active {
+    .HeaderNav a:active,
+    .HeaderNav button:active {
         transform: scale(0.94);
     }
-    .HeaderNav a svg {
+    .HeaderNav a svg,
+    .HeaderNav button svg {
         font-size: 1.15rem;
         transition: transform 0.2s ease, color 0.2s ease;
     }
     .HeaderNav a .navLabel,
+    .HeaderNav button .navLabel,
     .HeaderNav .navIcon .navLabel {
         display: block !important;
         font-size: 0.58rem;
@@ -402,6 +459,11 @@ a {
         text-overflow: ellipsis;
         max-width: 100%;
     }
+    .HeaderNav .navSearchBtn .navSearchPlaceholder,
+    .HeaderNav .navSearchBtn .navKbdBadge,
+    .HeaderNav .navKbdBadge {
+        display: none !important;
+    }
     .HeaderNav .navIcon {
         width: auto;
         height: auto;
@@ -411,13 +473,15 @@ a {
     .HeaderNav .navDiv {
         display: none;
     }
-    .HeaderNav a.is-active {
+    .HeaderNav a.is-active,
+    .HeaderNav button.is-active {
         color: #ffffff;
         background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%);
         border: 1px solid rgba(229, 9, 20, 0.55);
         box-shadow: 0 0 12px rgba(229, 9, 20, 0.35), inset 0 1px 0 rgba(255, 120, 130, 0.3);
     }
-    .HeaderNav a.is-active svg {
+    .HeaderNav a.is-active svg,
+    .HeaderNav button.is-active svg {
         color: #ff3b47;
         filter: drop-shadow(0 0 6px #ff3b47);
         transform: scale(1.06);

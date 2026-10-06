@@ -104,10 +104,11 @@ export default function Header(){
                             type="button"
                             aria-label="Search (Cmd+K)"
                             title="Quick Search (⌘K)"
-                            className={`navIcon navSearch ${cmdOpen ? 'is-active' : ''}`}
+                            className={`navSearchBtn ${cmdOpen ? 'is-active' : ''}`}
                             onClick={openSearch}
                         >
                             <Icon name="search" />
+                            <span className="navSearchPlaceholder">Search…</span>
                             <span className="navKbdBadge">⌘K</span>
                             <span className="navLabel">Search</span>
                         </button>
