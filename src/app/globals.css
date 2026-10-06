@@ -6211,7 +6211,7 @@ body:has(:fullscreen) .HeaderNav {
    S-TIER WATCHLIST / MY LIST SUITE
    ========================================================================== */
 .listPage {
-    padding: calc(var(--header-height) + 24px) var(--gutter) 80px;
+    padding: 104px var(--gutter) 80px;
     max-width: 1400px;
     margin: 0 auto;
 }
