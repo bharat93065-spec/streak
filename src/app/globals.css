@@ -12,6 +12,7 @@ html {
     user-zoom: none;
     box-sizing: border-box;
     overflow-x: clip;
+    scroll-behavior: smooth;
 }
 *,
 *::before,
@@ -27,6 +28,23 @@ body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+}
+@keyframes pageFadeIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+.homePage,
+.browsePage,
+.listPage,
+.settingsPage,
+.titlePage {
+    animation: pageFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .browseHead h1,
 .listHead h1,
@@ -586,25 +604,49 @@ a {
     display: inline-flex;
     align-items: center;
     gap: 0.8vh;
-    padding: 1.2vh 2.2vh;
-    border-radius: 0.7vh;
+    padding: 1.2vh 2.4vh;
+    border-radius: 10px;
     background: #fff;
     color: #111;
     font-weight: 800;
     font-size: 0.95rem;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.22s ease,
+                background-color 0.2s ease;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+.homePlay:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.4), 0 0 20px rgba(229, 9, 20, 0.35);
+    background: #ffffff;
+}
+.homePlay:active {
+    transform: scale(0.96);
 }
 .homeGhost {
     display: inline-flex;
     align-items: center;
     gap: 0.8vh;
-    padding: 1.2vh 2vh;
-    border-radius: 0.7vh;
-    background: #ffffff26;
-    backdrop-filter: blur(8px);
+    padding: 1.2vh 2.2vh;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: #fff;
     font-weight: 700;
     font-size: 0.95rem;
-    border: 1px solid #ffffff33;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.2s ease,
+                border-color 0.2s ease;
+}
+.homeGhost:hover {
+    transform: translateY(-2px) scale(1.03);
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.45);
+}
+.homeGhost:active {
+    transform: scale(0.96);
 }
 .homePlay svg,
 .homeGhost svg {
@@ -655,13 +697,13 @@ a {
 .railFloatingNudge {
     position: absolute;
     top: 50%;
-    transform: translateY(-50%);
+    transform: translateY(-50%) translate3d(0, 0, 0);
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: rgba(14, 14, 18, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(14, 14, 18, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.22);
     color: #fff;
     display: flex;
@@ -670,15 +712,32 @@ a {
     cursor: pointer;
     z-index: 15;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-    transition: background 0.15s ease, transform 0.15s cubic-bezier(0.2, 0, 0, 1), border-color 0.15s ease, opacity 0.15s ease;
+    transition: background 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                border-color 0.25s ease,
+                box-shadow 0.28s ease,
+                opacity 0.25s ease;
+    will-change: transform, box-shadow;
+    backface-visibility: hidden;
 }
 .railFloatingNudge svg {
     font-size: 1.15rem;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .railFloatingNudge:hover {
-    background: rgba(0, 0, 0, 0.95);
-    border-color: rgba(255, 255, 255, 0.45);
-    transform: translateY(-50%) scale(1.08);
+    background: rgba(229, 9, 20, 0.9);
+    border-color: rgba(255, 255, 255, 0.6);
+    transform: translateY(-50%) scale(1.12) translate3d(0, 0, 0);
+    box-shadow: 0 8px 26px rgba(229, 9, 20, 0.45);
+}
+.railFloatingNudge:active {
+    transform: translateY(-50%) scale(0.92) translate3d(0, 0, 0);
+}
+.railFloatingLeft:hover svg {
+    transform: translateX(-2px);
+}
+.railFloatingRight:hover svg {
+    transform: translateX(2px);
 }
 .railFloatingLeft {
     left: calc(var(--gutter) + 6px);
@@ -762,9 +821,14 @@ a {
     display: block;
     flex: 0 0 auto;
     line-height: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     transform-origin: center center;
-    transition: transform .2s ease, z-index 0s linear .2s;
+    transform: translate3d(0, 0, 0);
+    -webkit-transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     z-index: 1;
 }
 .movieCard img {
@@ -773,8 +837,9 @@ a {
     height: 207px;
     object-fit: cover;
     background: #161616;
-    border-radius: 8px;
-    box-shadow: 0 10px 24px #00000080;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
 }
 .cardPlay {
     position: absolute;
@@ -782,25 +847,37 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #0006;
-    border-radius: 8px;
+    background: radial-gradient(circle at center, rgba(229, 9, 20, 0.45) 0%, rgba(0, 0, 0, 0.65) 100%);
+    border-radius: 10px;
     opacity: 0;
     color: #fff;
-    font-size: 22px;
-    transition: opacity .18s ease;
+    font-size: 24px;
+    transform: scale(0.85);
+    transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
 }
 @media (hover: hover) {
     .movieCard:hover,
     .movieCard:focus-visible {
-        transform: translateY(-6px) scale(1.04) translateZ(0);
-        backface-visibility: hidden;
+        transform: translate3d(0, -6px, 0) scale(1.04);
         z-index: 6;
-        transition: transform .2s cubic-bezier(0.2, 0, 0, 1), z-index 0s;
     }
+    .movieCard:hover img {
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), 0 0 20px rgba(229, 9, 20, 0.3);
+        filter: brightness(1.05);
+    }
+}
+.movieCard:active {
+    transform: translate3d(0, -2px, 0) scale(0.97);
+    transition-duration: 0.1s;
 }
 .movieCard:hover .cardPlay,
 .movieCard:focus-visible .cardPlay {
     opacity: 1;
+    transform: scale(1);
+}
+.movieCard:hover .cardPlay svg {
+    filter: drop-shadow(0 0 8px #ff3b47);
 }
 .rankedNum {
     position: absolute;
