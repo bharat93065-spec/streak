@@ -938,11 +938,6 @@ a {
     .homeRail.is-ranked .rankedNum {
         min-width: 28px;
         height: 28px;
-        font-size: 0.95rem;
-    }
-    .browseGrid {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
     }
 }
 .browsePage {
@@ -1292,31 +1287,59 @@ a {
 }
 .browseGrid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 14px;
     padding: 0 var(--gutter);
 }
 .browseGrid .movieCard {
     margin: 0;
     width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
 }
 .browseGrid .movieCard:hover,
 .browseGrid .movieCard:focus-visible {
-    transform: none;
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(229, 9, 20, 0.25);
 }
 .browseGrid .movieCard img {
     width: 100%;
     height: auto;
     aspect-ratio: 2 / 3;
     object-fit: cover;
-    border-radius: 4px;
+    border-radius: 8px;
     display: block;
 }
 .browseSkel {
     display: block;
     aspect-ratio: 2 / 3;
-    border-radius: 4px;
+    border-radius: 8px;
     background: #1a1a1a;
+}
+@media (max-width: 600px) {
+    .browseGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+}
+@media (min-width: 601px) and (max-width: 1024px) {
+    .browseGrid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 12px;
+    }
+}
+@media (min-width: 1025px) and (max-width: 1400px) {
+    .browseGrid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 14px;
+    }
+}
+@media (min-width: 1401px) {
+    .browseGrid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 16px;
+    }
 }
 .browseMore {
     display: block;
