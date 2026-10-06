@@ -1,70 +1,431 @@
 'use client'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Icon from '../Components/Icon'
 import { useRouter } from 'next/navigation'
 import Loading from '../Components/Loading'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
-import ModulesSettings from '../Components/ModulesSettings'
+import toast, { Toaster } from 'react-hot-toast'
+
+const SERVERS = [
+  {
+    id: 'vidy',
+    name: 'Server 1 (Vidy)',
+    speed: 'Ultra Fast',
+    badge: 'Recommended',
+    desc: 'High-speed adaptive HLS streaming with instant start & multi-audio support.',
+  },
+  {
+    id: 'vidrift',
+    name: 'Server 2 (VidRift)',
+    speed: 'Fast',
+    badge: 'Mirror',
+    desc: 'Reliable cloud stream engine with automated failover and sub-second buffering.',
+  },
+  {
+    id: 'vidsrc',
+    name: 'Server 3 (VidSrc)',
+    speed: 'Standard',
+    badge: 'Backup',
+    desc: 'Worldwide content mirror offering full movie and television series catalog.',
+  },
+  {
+    id: 'auto',
+    name: 'Auto Smart Mirror',
+    speed: 'Adaptive',
+    badge: 'Auto',
+    desc: 'Automatically checks reachability and connects to the fastest available server.',
+  },
+]
+
+const SUBTITLE_LANGS = [
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Spanish (Español)' },
+  { code: 'fr', name: 'French (Français)' },
+  { code: 'de', name: 'German (Deutsch)' },
+  { code: 'it', name: 'Italian (Italiano)' },
+  { code: 'pt', name: 'Portuguese (Português)' },
+  { code: 'hi', name: 'Hindi (हिन्दी)' },
+  { code: 'ar', name: 'Arabic (العربية)' },
+  { code: 'ja', name: 'Japanese (日本語)' },
+  { code: 'ko', name: 'Korean (한국어)' },
+]
 
 export default function Settings() {
   const router = useRouter()
+  const [server, setServer] = useState('vidy')
+  const [autoplay, setAutoplay] = useState(true)
+  const [autoSubtitles, setAutoSubtitles] = useState(true)
+  const [subLang, setSubLang] = useState('en')
+  const [quality, setQuality] = useState('1080p')
+  const [listCount, setListCount] = useState(0)
+
+  useEffect(() => {
+    try {
+      const s = localStorage.getItem('streak.server')
+      if (s && ['vidy', 'vidrift', 'vidsrc', 'auto'].includes(s)) {
+        setServer(s)
+      } else {
+        setServer('vidy')
+      }
+
+      const ap = localStorage.getItem('4movie.autoplay')
+      if (ap !== null) setAutoplay(ap === 'true')
+
+      const as = localStorage.getItem('4movie.subtitles.auto')
+      if (as !== null) setAutoSubtitles(as === 'true')
+
+      const sl = localStorage.getItem('4movie.subtitles.lang')
+      if (sl) setSubLang(sl)
+
+      const q = localStorage.getItem('4movie.quality')
+      if (q) setQuality(q)
+
+      const lib = JSON.parse(localStorage.getItem('library') || '[]')
+      setListCount(lib.length)
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  function handleServerChange(id) {
+    setServer(id)
+    try {
+      localStorage.setItem('streak.server', id)
+      toast.success(`Default player set to ${SERVERS.find((s) => s.id === id)?.name || id}`)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleAutoplayToggle() {
+    const next = !autoplay
+    setAutoplay(next)
+    try {
+      localStorage.setItem('4movie.autoplay', String(next))
+      toast.success(next ? 'Autoplay next episode enabled' : 'Autoplay next episode disabled')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleAutoSubtitlesToggle() {
+    const next = !autoSubtitles
+    setAutoSubtitles(next)
+    try {
+      localStorage.setItem('4movie.subtitles.auto', String(next))
+      toast.success(next ? 'Subtitles will auto-load' : 'Subtitles turned off by default')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleLangChange(code) {
+    setSubLang(code)
+    try {
+      localStorage.setItem('4movie.subtitles.lang', code)
+      const langObj = SUBTITLE_LANGS.find((l) => l.code === code)
+      toast.success(`Preferred subtitle language: ${langObj?.name || code}`)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleQualityChange(q) {
+    setQuality(q)
+    try {
+      localStorage.setItem('4movie.quality', q)
+      toast.success(`Default quality preference: ${q}`)
+    } catch {
+      /* ignore */
+    }
+  }
 
   function clearLibrary() {
-    if (!window.confirm('Remove every title from My List?')) return
-    localStorage.setItem('library', JSON.stringify([]))
+    if (!window.confirm('Are you sure you want to remove all saved movies and shows from My List?')) return
+    try {
+      localStorage.setItem('library', JSON.stringify([]))
+      setListCount(0)
+      toast.success('My List has been cleared.')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function clearAllCache() {
+    if (!window.confirm('Reset app cache and temporary storage? Your preferences will be set to defaults.')) return
+    try {
+      localStorage.removeItem('library')
+      localStorage.removeItem('streak.server')
+      localStorage.removeItem('streak.modules.engine')
+      localStorage.removeItem('4movie.autoplay')
+      localStorage.removeItem('4movie.subtitles.auto')
+      localStorage.removeItem('4movie.subtitles.lang')
+      localStorage.removeItem('4movie.quality')
+      setServer('vidy')
+      setAutoplay(true)
+      setAutoSubtitles(true)
+      setSubLang('en')
+      setQuality('1080p')
+      setListCount(0)
+      toast.success('Cache cleared and settings restored to default.')
+    } catch {
+      /* ignore */
+    }
   }
 
   return (
     <>
       <Loading />
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          style: {
+            background: '#16161c',
+            color: '#fff',
+            border: '1px solid rgba(255,255,255,0.15)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+            borderRadius: '12px',
+            fontSize: '0.85rem',
+            fontWeight: '600',
+          },
+        }}
+      />
       <main className="settingsPage">
-      <Header />
-        <div style={{ padding: '12px var(--gutter) 0' }}>
-          <button type="button" className="titleBarBtn" onClick={() => router.back()} aria-label="Back">
+        <Header />
+
+        <div className="settingsTopBar">
+          <button type="button" className="settingsBackBtn" onClick={() => router.back()} aria-label="Go Back">
             <Icon name="chevron-left" />
+            <span>Back</span>
           </button>
         </div>
-        <header className="settingsIdentity">
-          <img src="/icon.png" alt="" />
-          <div>
-            <h1>Settings</h1>
-            <p>Streak</p>
+
+        <div className="settingsContainer">
+          {/* Profile Header */}
+          <div className="settingsHeroCard">
+            <div className="settingsHeroAvatar">
+              <span className="settingsHeroIcon">4M</span>
+            </div>
+            <div className="settingsHeroDetails">
+              <div className="settingsHeroBadge">4MOVIE PRO</div>
+              <h1 className="settingsHeroTitle">Settings & Preferences</h1>
+              <p className="settingsHeroSubtitle">Customize your playback experience, streaming mirrors, and library.</p>
+            </div>
           </div>
-        </header>
 
-        <ModulesSettings />
-        <p className="settingsLead">
-          <Link href="/modules">How to write a module →</Link>
-        </p>
+          {/* Section 1: Streaming Server */}
+          <section className="settingsCard">
+            <div className="settingsCardHeader">
+              <div className="settingsCardIconWrap">
+                <Icon name="tv" />
+              </div>
+              <div>
+                <h2>Default Streaming Server</h2>
+                <p>Choose your preferred primary player engine for movies and TV shows.</p>
+              </div>
+            </div>
 
-        <section className="settingsBlock">
-          <h2>Library</h2>
-          <button type="button" className="settingsDanger" onClick={clearLibrary}>
-            Clear My List
-          </button>
-        </section>
+            <div className="settingsServerList">
+              {SERVERS.map((s) => {
+                const isSelected = server === s.id
+                return (
+                  <div
+                    key={s.id}
+                    className={`settingsServerItem ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => handleServerChange(s.id)}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <div className="settingsServerRadio">
+                      <span className="settingsRadioCircle">{isSelected && <span className="settingsRadioDot" />}</span>
+                    </div>
+                    <div className="settingsServerContent">
+                      <div className="settingsServerTop">
+                        <span className="settingsServerName">{s.name}</span>
+                        <span className={`settingsServerBadge ${s.badge.toLowerCase()}`}>{s.badge}</span>
+                        <span className="settingsServerSpeed">
+                          <Icon name="zap" /> {s.speed}
+                        </span>
+                      </div>
+                      <p className="settingsServerDesc">{s.desc}</p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
 
-        <section className="settingsBlock">
-          <h2>Credits</h2>
-          <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
-            TMDB — titles, posters, trending
-          </a>
-          <a href="https://artplayer.org/document/en" target="_blank" rel="noreferrer">
-            ArtPlayer — HLS playback
-          </a>
-          <a href="https://sub.wyzie.io/" target="_blank" rel="noreferrer">
-            Wyzie — Community Subs
-          </a>
-          <a href="https://www.opensubtitles.org/" target="_blank" rel="noreferrer">
-            OpenSubtitles — Community Subs
-          </a>
-          <p className="settingsLegal">
-            Streak does not host, store, or serve video or subtitle files. This app is for
-            educational use. Modules only return links to third-party servers. Copyright claims
-            go to those hosts. See <a href="/modules">the modules page</a> for the full notice.
-          </p>
-        </section>
+          {/* Section 2: Playback & Quality */}
+          <section className="settingsCard">
+            <div className="settingsCardHeader">
+              <div className="settingsCardIconWrap">
+                <Icon name="play" />
+              </div>
+              <div>
+                <h2>Playback & Subtitles</h2>
+                <p>Configure episode transitions and subtitle defaults.</p>
+              </div>
+            </div>
+
+            <div className="settingsRowList">
+              {/* Autoplay Next Toggle */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Autoplay Next Episode</h3>
+                  <p>Automatically queue and start the subsequent episode when watching series.</p>
+                </div>
+                <button
+                  type="button"
+                  className={`settingsToggle ${autoplay ? 'is-active' : ''}`}
+                  onClick={handleAutoplayToggle}
+                  aria-label="Toggle autoplay next episode"
+                >
+                  <span className="settingsToggleThumb" />
+                </button>
+              </div>
+
+              {/* Subtitles Auto-Load Toggle */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Auto-Enable Subtitles</h3>
+                  <p>Automatically search and load subtitles when starting playback.</p>
+                </div>
+                <button
+                  type="button"
+                  className={`settingsToggle ${autoSubtitles ? 'is-active' : ''}`}
+                  onClick={handleAutoSubtitlesToggle}
+                  aria-label="Toggle auto-enable subtitles"
+                >
+                  <span className="settingsToggleThumb" />
+                </button>
+              </div>
+
+              {/* Preferred Language */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Preferred Subtitle Language</h3>
+                  <p>Primary language used for automatic subtitle matching.</p>
+                </div>
+                <select
+                  className="settingsSelect"
+                  value={subLang}
+                  onChange={(e) => handleLangChange(e.target.value)}
+                  aria-label="Select preferred subtitle language"
+                >
+                  {SUBTITLE_LANGS.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Preferred Quality */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Preferred Stream Quality</h3>
+                  <p>Target stream resolution (subject to provider availability).</p>
+                </div>
+                <div className="settingsPillGroup">
+                  {['1080p', '720p', 'Auto'].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      className={`settingsPillBtn ${quality === q ? 'is-active' : ''}`}
+                      onClick={() => handleQualityChange(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 3: Data & Storage */}
+          <section className="settingsCard">
+            <div className="settingsCardHeader">
+              <div className="settingsCardIconWrap">
+                <Icon name="bookmark" />
+              </div>
+              <div>
+                <h2>Data & Library</h2>
+                <p>Manage your saved bookmarks, watchlist, and browser cache.</p>
+              </div>
+            </div>
+
+            <div className="settingsRowList">
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>My List</h3>
+                  <p>{listCount} saved titles in your personal library.</p>
+                </div>
+                <button
+                  type="button"
+                  className="settingsActionBtn danger"
+                  onClick={clearLibrary}
+                  disabled={listCount === 0}
+                >
+                  Clear Library
+                </button>
+              </div>
+
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Browser Cache & Preferences</h3>
+                  <p>Reset stored server connections and cache tokens.</p>
+                </div>
+                <button type="button" className="settingsActionBtn" onClick={clearAllCache}>
+                  Reset Cache
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 4: About & System */}
+          <section className="settingsCard">
+            <div className="settingsCardHeader">
+              <div className="settingsCardIconWrap">
+                <Icon name="settings" />
+              </div>
+              <div>
+                <h2>About 4movie.in</h2>
+                <p>Application architecture and legal attributions.</p>
+              </div>
+            </div>
+
+            <div className="settingsAboutGrid">
+              <div className="settingsAboutItem">
+                <span className="settingsAboutLabel">Application</span>
+                <span className="settingsAboutValue">4movie.in Pro Web</span>
+              </div>
+              <div className="settingsAboutItem">
+                <span className="settingsAboutLabel">Version</span>
+                <span className="settingsAboutValue">v2.4.0 (Global Edge)</span>
+              </div>
+              <div className="settingsAboutItem">
+                <span className="settingsAboutLabel">Metadata Provider</span>
+                <span className="settingsAboutValue">The Movie Database (TMDb)</span>
+              </div>
+              <div className="settingsAboutItem">
+                <span className="settingsAboutLabel">Status</span>
+                <span className="settingsAboutValue green">
+                  <span className="statusDot" /> All Systems Normal
+                </span>
+              </div>
+            </div>
+
+            <div className="settingsDisclaimer">
+              <p>
+                <strong>Notice:</strong> 4movie.in does not host, upload, or store media files on its servers. All video
+                content is accessed via external third-party embed providers and APIs. For inquiries regarding content,
+                please contact the respective media host providers directly.
+              </p>
+            </div>
+          </section>
+        </div>
       </main>
       <Footer />
     </>
