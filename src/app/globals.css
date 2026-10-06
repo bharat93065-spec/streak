@@ -5160,4 +5160,255 @@ body:has(:fullscreen) .HeaderNav {
     border-color: rgba(255, 255, 255, 0.3);
 }
 
+/* ==========================================================================
+   Progressive Web App (PWA) Install Prompt & iOS Guide
+   ========================================================================== */
+.pwaBanner {
+    position: fixed;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 998;
+    width: calc(100% - 24px);
+    max-width: 480px;
+    animation: pwaSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (min-width: 769px) {
+    .pwaBanner {
+        bottom: 24px;
+        left: 24px;
+        transform: none;
+        max-width: 400px;
+    }
+}
+@keyframes pwaSlideUp {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 20px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+@media (min-width: 769px) {
+    @keyframes pwaSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px) scale(0.96);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+}
+.pwaBannerInner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(14, 15, 20, 0.94);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(229, 9, 20, 0.18);
+}
+.pwaAppIcon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ff3b47 0%, #e50914 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(229, 9, 20, 0.5);
+}
+.pwaIconText {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: 0.04em;
+}
+.pwaInfo {
+    flex: 1;
+    min-width: 0;
+}
+.pwaTitle {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #fff;
+}
+.pwaDesc {
+    margin: 2px 0 0;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pwaActionGroup {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.pwaInstallBtn {
+    background: #e50914;
+    border: 1px solid #ff3b47;
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(229, 9, 20, 0.4);
+    transition: all 0.15s ease;
+}
+.pwaInstallBtn:hover {
+    background: #ff2233;
+    transform: scale(1.04);
+}
+.pwaDismissBtn {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    border-radius: 50%;
+    transition: all 0.15s ease;
+}
+.pwaDismissBtn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* iOS Safari Modal */
+.pwaIosOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+}
+.pwaIosModal {
+    width: 100%;
+    max-width: 440px;
+    background: #101117;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+    padding: 22px;
+    animation: cmdPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pwaIosHead {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+    position: relative;
+}
+.pwaIosHead h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+}
+.pwaIosHead p {
+    margin: 3px 0 0;
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+.pwaIosClose {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #94a3b8;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+}
+.pwaIosSteps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 14px;
+}
+.pwaIosStep {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.pwaStepNumber {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(229, 9, 20, 0.25);
+    border: 1px solid rgba(229, 9, 20, 0.5);
+    color: #ff5c6a;
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.pwaStepText {
+    font-size: 0.84rem;
+    color: #cbd5e1;
+    line-height: 1.4;
+}
+.pwaIosSymbol {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    margin: 0 2px;
+}
+.pwaIosDoneBtn {
+    width: 100%;
+    margin-top: 18px;
+    background: #e50914;
+    border: 1px solid #ff3b47;
+    color: #fff;
+    padding: 11px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(229, 9, 20, 0.4);
+    transition: all 0.15s ease;
+}
+.pwaIosDoneBtn:hover {
+    background: #ff2233;
+}
+
+
 

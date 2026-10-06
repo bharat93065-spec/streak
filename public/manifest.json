@@ -1,11 +1,13 @@
 {
   "short_name": "4movie",
-  "name": "4movie – Watch Movies & TV Shows",
+  "name": "4movie – Watch Movies & TV Shows Free",
+  "description": "Unlimited streaming of movies and TV shows in 1080p Full HD with zero ads and multi-audio subtitles.",
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
       "src": "/icon.png",
@@ -15,12 +17,14 @@
     {
       "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any maskable"
     },
     {
       "src": "/icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
     },
     {
       "src": "/apple-touch-icon.png",
@@ -28,8 +32,34 @@
       "sizes": "180x180"
     }
   ],
-  "start_url": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "theme_color": "#000000",
-  "background_color": "#0a0a0c"
+  "background_color": "#0a0a0c",
+  "categories": ["entertainment", "video", "movies", "tv"],
+  "shortcuts": [
+    {
+      "name": "Movies",
+      "short_name": "Movies",
+      "description": "Browse popular and trending movies",
+      "url": "/browse?type=movie",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "TV Shows",
+      "short_name": "Shows",
+      "description": "Browse trending television series",
+      "url": "/browse?type=tv",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "My List",
+      "short_name": "Saved",
+      "description": "View your saved watchlist",
+      "url": "/list",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
 }
