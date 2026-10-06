@@ -16,10 +16,19 @@ const LOGO = 'https://image.tmdb.org/t/p/w300'
 
 const GENRE_RAILS = [
   { title: 'Action', id: 28, type: 'movie' },
+  { title: 'Horror', id: 27, type: 'movie' },
   { title: 'Comedy', id: 35, type: 'movie' },
+  { title: 'Thriller & Suspense', id: 53, type: 'movie' },
   { title: 'Science Fiction', id: 878, type: 'movie' },
-  { title: 'Crime', id: 80, type: 'tv' },
-  { title: 'Animation', id: 16, type: 'movie' },
+  { title: 'Crime & Investigation', id: 80, type: 'tv' },
+  { title: 'Adventure', id: 12, type: 'movie' },
+  { title: 'Animation & Anime', id: 16, type: 'movie' },
+  { title: 'Romance', id: 10749, type: 'movie' },
+  { title: 'Fantasy', id: 14, type: 'movie' },
+  { title: 'Mystery', id: 9648, type: 'movie' },
+  { title: 'Family & Kids', id: 10751, type: 'movie' },
+  { title: 'Drama', id: 18, type: 'movie' },
+  { title: 'Sci-Fi & Fantasy Shows', id: 10765, type: 'tv' },
   { title: 'Documentaries', id: 99, type: 'tv' },
 ]
 
