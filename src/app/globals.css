@@ -5410,5 +5410,394 @@ body:has(:fullscreen) .HeaderNav {
     background: #ff2233;
 }
 
+/* ==========================================================================
+   Top Cast Rail & Person Modal
+   ========================================================================== */
+.castScroll {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 6px var(--gutter) 16px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+}
+.castCard {
+    flex: 0 0 130px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    scroll-snap-align: start;
+    outline: none;
+}
+.castCard:hover {
+    transform: translateY(-4px);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(229, 9, 20, 0.45);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(229, 9, 20, 0.2);
+}
+.castAvatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #1c1c24;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.2s ease;
+}
+.castCard:hover .castAvatar {
+    border-color: #e50914;
+}
+.castAvatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.castDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+}
+.castActorName {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.castCharacterName {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Person Filmography Modal */
+.personOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(40px + env(safe-area-inset-top, 0px)) 16px 24px;
+    animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.personModal {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    max-height: 85vh;
+    background: #0f1016;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 22px;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.95), 0 0 30px rgba(229, 9, 20, 0.15);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: cmdPop 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.personCloseBtn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+.personCloseBtn:hover {
+    background: rgba(229, 9, 20, 0.9);
+}
+.personLoading,
+.personError {
+    padding: 60px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+.personContent {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+}
+.personHeader {
+    display: flex;
+    gap: 20px;
+    padding: 24px 24px 20px;
+    background: linear-gradient(180deg, rgba(229, 9, 20, 0.12) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+@media (max-width: 560px) {
+    .personHeader {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+}
+.personAvatar {
+    width: 110px;
+    height: 140px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #1c1c24;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.personAvatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.personAvatarFallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+}
+.personMeta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.personDeptBadge {
+    display: inline-block;
+    align-self: flex-start;
+    background: rgba(229, 9, 20, 0.2);
+    border: 1px solid rgba(229, 9, 20, 0.4);
+    color: #ff5c6a;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+@media (max-width: 560px) {
+    .personDeptBadge {
+        align-self: center;
+    }
+}
+.personName {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+}
+.personFacts {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: 500;
+}
+@media (max-width: 560px) {
+    .personFacts {
+        justify-content: center;
+    }
+}
+.personBio {
+    margin-top: 6px;
+}
+.personBio p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    line-height: 1.45;
+}
+.personBioToggle {
+    background: none;
+    border: none;
+    color: #e50914;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 0 0;
+    display: inline-block;
+}
+.personBioToggle:hover {
+    text-decoration: underline;
+}
+
+/* Filmography Grid */
+.personFilmography {
+    padding: 20px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.personFilmHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.personFilmTitle {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
+}
+.personFilmFilters {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.personFilterBtn {
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.personFilterBtn:hover {
+    color: #fff;
+}
+.personFilterBtn.is-active {
+    background: #e50914;
+    color: #fff;
+}
+.personCreditsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 14px 10px;
+}
+.personCreditCard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-decoration: none;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+.personCreditCard:hover {
+    transform: translateY(-4px);
+}
+.personCreditPoster {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #1c1c24;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.personCreditPoster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.personCreditPosterFallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4b5563;
+}
+.personCreditOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.personCreditCard:hover .personCreditOverlay {
+    opacity: 1;
+}
+.personCreditPlayIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e50914;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    box-shadow: 0 4px 12px rgba(229, 9, 20, 0.6);
+    transform: scale(0.9);
+    transition: transform 0.2s ease;
+}
+.personCreditCard:hover .personCreditPlayIcon {
+    transform: scale(1.05);
+}
+.personCreditInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.personCreditTitle {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+}
+.personCreditSub {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.personCreditRole {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+
 
 

@@ -9,12 +9,15 @@ import Loading from '../Components/Loading'
 import { Toaster, toast } from 'react-hot-toast'
 import WatchPlayer from '../Components/WatchPlayer'
 
+import PersonModal from '../Components/PersonModal'
+
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w500'
 const STILL = 'https://image.tmdb.org/t/p/w300'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
 const WIDE = 'https://image.tmdb.org/t/p/w1280'
+const PROFILE_SM = 'https://image.tmdb.org/t/p/w185'
 
 function posters(results) {
   return (results || [])
@@ -29,12 +32,14 @@ export default function Title({ kind }) {
   const [info, setInfo] = useState(null)
   const [recom, setRecom] = useState([])
   const [similar, setSimilar] = useState([])
+  const [cast, setCast] = useState([])
   const [season, setSeason] = useState(1)
   const [episodes, setEpisodes] = useState([])
   const [player, setPlayer] = useState(null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [logo, setLogo] = useState(null)
+  const [selectedPersonId, setSelectedPersonId] = useState(null)
 
   const path = `/${kind}/${id}`
 
@@ -71,11 +76,13 @@ export default function Title({ kind }) {
       setInfo(null)
       setLogo(null)
       setSeason(1)
+      setCast([])
       try {
-        const [main, rec, sim] = await Promise.all([
+        const [main, rec, sim, cred] = await Promise.all([
           fetch(`${API}/${kind}/${id}?api_key=${KEY}`),
           fetch(`${API}/${kind}/${id}/recommendations?api_key=${KEY}`),
           fetch(`${API}/${kind}/${id}/similar?api_key=${KEY}`),
+          fetch(`${API}/${kind}/${id}/credits?api_key=${KEY}`),
         ])
         const data = await main.json()
         if (cancelled) return
@@ -84,9 +91,12 @@ export default function Title({ kind }) {
         document.title = `${data.title || data.name} | 4movie`
         const recData = await rec.json()
         const simData = await sim.json()
+        const credData = await cred.json()
         if (cancelled) return
         setRecom(posters(recData.results))
         setSimilar(posters(simData.results))
+        setCast((credData.cast || []).filter((c) => c.profile_path).slice(0, 16))
+
         fetch(`${API}/${kind}/${id}/images?api_key=${KEY}&include_image_language=en,null`)
           .then((r) => r.json())
           .then((img) => {
@@ -275,6 +285,50 @@ export default function Title({ kind }) {
           </section>
         )}
 
+        {/* Top Cast & Crew Rail */}
+        {cast.length > 0 && (
+          <section className="titleBlock">
+            <div className="titleBlockHead">
+              <h2>Top Cast & Crew</h2>
+              <div className="homeRailActs">
+                <button type="button" className="railNudge" onClick={nudge(-1)} aria-label="Scroll Cast left">
+                  <Icon name="chevron-left" />
+                </button>
+                <button type="button" className="railNudge" onClick={nudge(1)} aria-label="Scroll Cast right">
+                  <span className="railNudgeFlip">
+                    <Icon name="chevron-left" />
+                  </span>
+                </button>
+              </div>
+            </div>
+            <div className="trendingScroll castScroll">
+              {cast.map((actor) => (
+                <button
+                  type="button"
+                  key={actor.id}
+                  className="castCard"
+                  onClick={() => setSelectedPersonId(actor.id)}
+                  title={`View filmography for ${actor.name}`}
+                >
+                  <div className="castAvatar">
+                    <img
+                      src={`${PROFILE_SM}${actor.profile_path}`}
+                      alt={actor.name}
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="castDetails">
+                    <span className="castActorName">{actor.name}</span>
+                    {actor.character && (
+                      <span className="castCharacterName">{actor.character}</span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {recom.length > 1 && (
           <section className="titleBlock">
             <div className="titleBlockHead">
@@ -320,6 +374,14 @@ export default function Title({ kind }) {
           </section>
         )}
       </main>
+
+      {/* Person Filmography Modal */}
+      {selectedPersonId && (
+        <PersonModal
+          personId={selectedPersonId}
+          onClose={() => setSelectedPersonId(null)}
+        />
+      )}
 
       {player && (
         <div className="Player is-open">
