@@ -25,6 +25,7 @@ export default function Header(){
         if (href === '/browse?type=tv') return pathname === '/browse' && type === 'tv'
         if (href === '/browse?type=movie') return pathname === '/browse' && type === 'movie'
         if (href === '/list') return pathname === '/list'
+        if (href === '/settings') return pathname === '/settings'
         return false
     }
 
@@ -36,28 +37,28 @@ export default function Header(){
                     <span className="brandDot" aria-hidden="true" />
                     <span className="brandTld">IN</span>
                 </Link>
-                <nav className="HeaderNav">
+                <nav className="HeaderNav" aria-label="Main Navigation">
                     <Link href="/" className={isActive('/') ? 'is-active' : ''}>
                         <Icon name="home" />
-                        <span>Home</span>
+                        <span className="navLabel">Home</span>
                     </Link>
                     <Link href="/browse?type=movie" className={isActive('/browse?type=movie') ? 'is-active' : ''}>
                         <Icon name="film" />
-                        <span>Movies</span>
+                        <span className="navLabel">Movies</span>
                     </Link>
                     <Link href="/browse?type=tv" className={isActive('/browse?type=tv') ? 'is-active' : ''}>
                         <Icon name="tv" />
-                        <span>Shows</span>
+                        <span className="navLabel">Shows</span>
                     </Link>
                     <Link href="/list" className={isActive('/list') ? 'is-active' : ''}>
                         <Icon name="bookmark" />
-                        <span>My List</span>
+                        <span className="navLabel">My List</span>
                     </Link>
                     <span className="navDiv" aria-hidden="true" />
                     <Link
                         href="/browse"
                         aria-label="Search"
-                        className={`navIcon ${pathname === '/browse' && !type ? 'is-active' : ''}`}
+                        className={`navIcon navSearch ${pathname === '/browse' && !type ? 'is-active' : ''}`}
                         onClick={() => {
                             if (pathname === '/browse') {
                                 const el = document.querySelector('.browseSearch input');
@@ -69,9 +70,15 @@ export default function Header(){
                         }}
                     >
                         <Icon name="search" />
+                        <span className="navLabel">Search</span>
                     </Link>
-                    <Link href="/settings" aria-label="Settings" className="navIcon">
+                    <Link
+                        href="/settings"
+                        aria-label="Settings"
+                        className={`navIcon navSettings ${isActive('/settings') ? 'is-active' : ''}`}
+                    >
                         <Icon name="settings" />
+                        <span className="navLabel">Settings</span>
                     </Link>
                 </nav>
             </div>

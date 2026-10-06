@@ -265,6 +265,9 @@ a {
     border: 1px solid rgba(229, 9, 20, 0.55);
     box-shadow: 0 0 14px rgba(229, 9, 20, 0.4);
 }
+.HeaderNav .navIcon .navLabel {
+    display: none;
+}
 .HeaderNav .navDiv {
     width: 1px;
     height: 18px;
@@ -272,57 +275,147 @@ a {
     background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18), transparent);
     flex-shrink: 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+    .Header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 60;
+        pointer-events: none;
+        background-image: none;
+        background-color: transparent;
+        border-bottom: none;
+        box-shadow: none;
+    }
+    .Header.is-scrolled {
+        background-color: transparent;
+        border-bottom: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
     .HeaderInner {
-        padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
-        min-height: 52px;
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+        min-height: auto;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
     }
     .HeaderBrand {
+        pointer-events: auto;
         top: auto;
         left: auto;
-        padding: 4px 12px 3px;
+        padding: 5px 14px 4px;
         border-radius: 9999px;
+        background: rgba(14, 14, 20, 0.85);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
     }
     .HeaderBrand .brandWord {
-        font-size: 1.25rem;
-        letter-spacing: 0.05em;
+        font-size: 1.35rem;
+        letter-spacing: 0.06em;
     }
     .HeaderBrand .brandDot {
-        width: 4px;
-        height: 4px;
-        margin: 0 4px;
+        width: 5px;
+        height: 5px;
+        margin: 0 5px;
     }
     .HeaderBrand .brandTld {
-        font-size: 0.58rem;
-        letter-spacing: 0.08em;
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
     }
     .HeaderNav {
-        position: relative;
-        left: auto;
-        right: auto;
-        transform: none;
-        -webkit-transform: none;
-        padding: 3px 4px;
+        pointer-events: auto;
+        position: fixed;
+        top: auto;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        left: 50%;
+        transform: translate3d(-50%, 0, 0);
+        -webkit-transform: translate3d(-50%, 0, 0);
+        width: calc(100% - 20px);
+        max-width: 440px;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
         gap: 2px;
-        max-width: none;
+        padding: 5px 6px;
+        background: rgba(12, 12, 18, 0.92);
+        backdrop-filter: blur(28px) saturate(200%);
+        -webkit-backdrop-filter: blur(28px) saturate(200%);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 9999px;
-    }
-    .HeaderNav a span {
-        display: none;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8),
+                    0 0 20px rgba(229, 9, 20, 0.15),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        z-index: 90;
     }
     .HeaderNav a {
-        width: 32px;
-        height: 32px;
-        padding: 0;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
-        border-radius: 50%;
+        gap: 3px;
+        padding: 6px 2px;
+        width: auto;
+        height: auto;
+        border-radius: 16px;
+        border: 1px solid transparent;
+        color: #9ca3af;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        text-decoration: none;
+    }
+    .HeaderNav a:active {
+        transform: scale(0.94);
     }
     .HeaderNav a svg {
-        font-size: 0.95rem;
+        font-size: 1.15rem;
+        transition: transform 0.2s ease, color 0.2s ease;
+    }
+    .HeaderNav a .navLabel,
+    .HeaderNav .navIcon .navLabel {
+        display: block !important;
+        font-size: 0.58rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        line-height: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .HeaderNav .navIcon {
+        width: auto;
+        height: auto;
+        border-radius: 16px;
+        padding: 6px 2px;
     }
     .HeaderNav .navDiv {
-        height: 14px;
-        margin: 0 2px;
+        display: none;
+    }
+    .HeaderNav a.is-active {
+        color: #ffffff;
+        background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%);
+        border: 1px solid rgba(229, 9, 20, 0.55);
+        box-shadow: 0 0 12px rgba(229, 9, 20, 0.35), inset 0 1px 0 rgba(255, 120, 130, 0.3);
+    }
+    .HeaderNav a.is-active svg {
+        color: #ff3b47;
+        filter: drop-shadow(0 0 6px #ff3b47);
+        transform: scale(1.06);
+    }
+    .homePage,
+    .browsePage,
+    .listPage,
+    .settingsPage,
+    .modulesGuide {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
     }
 }
 .homePage {
