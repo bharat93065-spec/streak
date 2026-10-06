@@ -189,8 +189,8 @@ export default function Title({ kind }) {
         type="button"
         className="titleBarBtn"
         onClick={() => setCmdOpen(true)}
-        aria-label="Quick Search (Cmd+K)"
-        title="Quick Search (⌘K)"
+        aria-label="Search"
+        title="Search"
       >
         <Icon name="search" />
       </button>
