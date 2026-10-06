@@ -329,22 +329,34 @@ export default function Home() {
     if (!genreReady) return
     let cancelled = false
     const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
+
     ;(async () => {
-      const genreResponses = await Promise.all(
-        GENRE_RAILS.map((g) =>
-          get(`${API}/discover/${g.type}?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+      const CHUNK_SIZE = 4
+      const accumulated = []
+
+      for (let i = 0; i < GENRE_RAILS.length; i += CHUNK_SIZE) {
+        if (cancelled) break
+        const chunk = GENRE_RAILS.slice(i, i + CHUNK_SIZE)
+        const responses = await Promise.all(
+          chunk.map((g) =>
+            get(`${API}/discover/${g.type}?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+          )
         )
-      )
-      if (cancelled) return
-      setGenreRails(
-        GENRE_RAILS.map((g, i) => ({
-          title: g.title,
-          show: g.type === 'tv',
-          href: `/browse?type=${g.type}&genre=${g.id}`,
-          items: cards(genreResponses[i]?.results),
-        })).filter((g) => g.items && g.items.length > 0)
-      )
+        if (cancelled) break
+        const newRails = chunk
+          .map((g, idx) => ({
+            title: g.title,
+            show: g.type === 'tv',
+            href: `/browse?type=${g.type}&genre=${g.id}`,
+            items: cards(responses[idx]?.results),
+          }))
+          .filter((g) => g.items && g.items.length > 0)
+
+        accumulated.push(...newRails)
+        setGenreRails([...accumulated])
+      }
     })()
+
     return () => {
       cancelled = true
     }

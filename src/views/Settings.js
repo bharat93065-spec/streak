@@ -58,8 +58,12 @@ export default function Settings() {
   const [autoplay, setAutoplay] = useState(true)
   const [autoSubtitles, setAutoSubtitles] = useState(true)
   const [subLang, setSubLang] = useState('en')
+  const [subOffset, setSubOffset] = useState('0.0')
   const [quality, setQuality] = useState('1080p')
   const [listCount, setListCount] = useState(0)
+  const [syncCode, setSyncCode] = useState('')
+  const [importInput, setImportInput] = useState('')
+  const [showSyncModal, setShowSyncModal] = useState(false)
 
   useEffect(() => {
     try {
@@ -78,6 +82,9 @@ export default function Settings() {
 
       const sl = localStorage.getItem('4movie.subtitles.lang')
       if (sl) setSubLang(sl)
+
+      const so = localStorage.getItem('4movie.subtitles.offset')
+      if (so) setSubOffset(so)
 
       const q = localStorage.getItem('4movie.quality')
       if (q) setQuality(q)
@@ -132,6 +139,16 @@ export default function Settings() {
     }
   }
 
+  function handleOffsetChange(offset) {
+    setSubOffset(offset)
+    try {
+      localStorage.setItem('4movie.subtitles.offset', offset)
+      toast.success(`Subtitle timing offset set to ${offset}s`)
+    } catch {
+      /* ignore */
+    }
+  }
+
   function handleQualityChange(q) {
     setQuality(q)
     try {
@@ -139,6 +156,55 @@ export default function Settings() {
       toast.success(`Default quality preference: ${q}`)
     } catch {
       /* ignore */
+    }
+  }
+
+  function handleExportSync() {
+    try {
+      const data = {
+        version: 1,
+        date: new Date().toISOString(),
+        library: JSON.parse(localStorage.getItem('library') || '[]'),
+        continueWatching: JSON.parse(localStorage.getItem('continueWatching') || '[]'),
+        server: localStorage.getItem('streak.server') || 'vidy',
+        subLang: localStorage.getItem('4movie.subtitles.lang') || 'en',
+      }
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
+      setSyncCode(encoded)
+      navigator.clipboard?.writeText(encoded)
+      toast.success('Sync Code copied to clipboard! Paste it on your other device.')
+    } catch {
+      toast.error('Failed to generate sync code.')
+    }
+  }
+
+  function handleImportSync() {
+    if (!importInput.trim()) {
+      toast.error('Please paste a valid sync code first.')
+      return
+    }
+    try {
+      const decoded = decodeURIComponent(escape(atob(importInput.trim())))
+      const parsed = JSON.parse(decoded)
+      if (parsed.library && Array.isArray(parsed.library)) {
+        localStorage.setItem('library', JSON.stringify(parsed.library))
+        setListCount(parsed.library.length)
+      }
+      if (parsed.continueWatching && Array.isArray(parsed.continueWatching)) {
+        localStorage.setItem('continueWatching', JSON.stringify(parsed.continueWatching))
+      }
+      if (parsed.server) {
+        localStorage.setItem('streak.server', parsed.server)
+        setServer(parsed.server)
+      }
+      if (parsed.subLang) {
+        localStorage.setItem('4movie.subtitles.lang', parsed.subLang)
+        setSubLang(parsed.subLang)
+      }
+      setImportInput('')
+      toast.success('Data imported successfully! Your watchlist and preferences are synchronized.')
+    } catch (err) {
+      toast.error('Invalid sync code format. Please check and try again.')
     }
   }
 
@@ -157,16 +223,19 @@ export default function Settings() {
     if (!window.confirm('Reset app cache and temporary storage? Your preferences will be set to defaults.')) return
     try {
       localStorage.removeItem('library')
+      localStorage.removeItem('continueWatching')
       localStorage.removeItem('streak.server')
       localStorage.removeItem('streak.modules.engine')
       localStorage.removeItem('4movie.autoplay')
       localStorage.removeItem('4movie.subtitles.auto')
       localStorage.removeItem('4movie.subtitles.lang')
+      localStorage.removeItem('4movie.subtitles.offset')
       localStorage.removeItem('4movie.quality')
       setServer('vidy')
       setAutoplay(true)
       setAutoSubtitles(true)
       setSubLang('en')
+      setSubOffset('0.0')
       setQuality('1080p')
       setListCount(0)
       toast.success('Cache cleared and settings restored to default.')
@@ -322,6 +391,26 @@ export default function Settings() {
                 </select>
               </div>
 
+              {/* Subtitle Offset */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Subtitle Timing Offset</h3>
+                  <p>Default sync offset adjustment to align subtitles with video speech.</p>
+                </div>
+                <div className="settingsPillGroup">
+                  {['-1.0', '-0.5', '0.0', '+0.5', '+1.0', '+2.0'].map((off) => (
+                    <button
+                      key={off}
+                      type="button"
+                      className={`settingsPillBtn ${subOffset === off ? 'is-active' : ''}`}
+                      onClick={() => handleOffsetChange(off)}
+                    >
+                      {off}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Preferred Quality */}
               <div className="settingsRow">
                 <div className="settingsRowText">
@@ -344,19 +433,80 @@ export default function Settings() {
             </div>
           </section>
 
-          {/* Section 3: Data & Storage */}
+          {/* Section 3: Cross-Device Sync & Storage */}
           <section className="settingsCard">
             <div className="settingsCardHeader">
               <div className="settingsCardIconWrap">
                 <Icon name="bookmark" />
               </div>
               <div>
-                <h2>Data & Library</h2>
-                <p>Manage your saved bookmarks, watchlist, and browser cache.</p>
+                <h2>Cross-Device Sync & Data</h2>
+                <p>Transfer your watchlist and continue watching progress across PC, phone, or tablet.</p>
               </div>
             </div>
 
             <div className="settingsRowList">
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Sync Code Generator</h3>
+                  <p>Export your saved titles and settings as a quick transfer code.</p>
+                </div>
+                <button
+                  type="button"
+                  className="settingsActionBtn"
+                  onClick={handleExportSync}
+                >
+                  Generate Sync Code
+                </button>
+              </div>
+
+              {syncCode && (
+                <div style={{ background: 'rgba(255,255,255,0.04)', padding: '12px', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.78rem', color: '#9ca3af', fontWeight: 600 }}>Your Sync Code (Copied)</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(syncCode)
+                        toast.success('Sync Code copied again!')
+                      }}
+                      style={{ background: 'none', border: 'none', color: '#e50914', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      Copy Again
+                    </button>
+                  </div>
+                  <input
+                    readOnly
+                    value={syncCode}
+                    style={{ background: '#101016', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.74rem', width: '100%', fontFamily: 'monospace' }}
+                  />
+                </div>
+              )}
+
+              <div className="settingsRow" style={{ alignItems: 'flex-start' }}>
+                <div className="settingsRowText">
+                  <h3>Import from Another Device</h3>
+                  <p>Paste a sync code from your other device to import watchlist and history.</p>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '10px', maxWidth: '420px' }}>
+                    <input
+                      type="text"
+                      placeholder="Paste Sync Code here…"
+                      value={importInput}
+                      onChange={(e) => setImportInput(e.target.value)}
+                      style={{ flex: 1, background: '#14141c', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '7px 12px', borderRadius: '8px', fontSize: '0.8rem' }}
+                    />
+                    <button
+                      type="button"
+                      className="settingsActionBtn"
+                      onClick={handleImportSync}
+                      style={{ background: '#e50914', color: '#fff', borderColor: '#ff3b47' }}
+                    >
+                      Import
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="settingsRow">
                 <div className="settingsRowText">
                   <h3>My List</h3>
@@ -374,7 +524,7 @@ export default function Settings() {
 
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Browser Cache & Preferences</h3>
+                  <h3>Browser Cache & Storage</h3>
                   <p>Reset stored server connections and cache tokens.</p>
                 </div>
                 <button type="button" className="settingsActionBtn" onClick={clearAllCache}>

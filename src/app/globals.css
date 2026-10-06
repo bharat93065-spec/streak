@@ -1936,6 +1936,18 @@ a {
     inset: 0;
     background: #000;
 }
+/* Completely hide header & mobile bottom dock during video playback & fullscreen */
+body:has(.Player) .Header,
+body:has(.Player) .HeaderNav,
+body:has(.Player.is-open) .Header,
+body:has(.Player.is-open) .HeaderNav,
+:fullscreen .HeaderNav,
+body:has(:fullscreen) .HeaderNav {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+}
 .watchPlayer {
     position: relative;
     width: 100%;
