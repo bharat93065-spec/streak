@@ -168,7 +168,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
         title="stream"
         loading="eager"
         fetchPriority="high"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-pointer-lock allow-downloads"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         allowFullScreen
         style={{ width: '100%', height: '100%', border: 'none' }}
