@@ -24,10 +24,6 @@ export default function Footer({ style, showCaughtUp = true }) {
           4Movies does not host, store, or distribute any media files. All content is sourced from third-party providers.
         </p>
 
-        <a href="mailto:hashkeyalpha@proton.me" className="footerEmail">
-          hashkeyalpha@proton.me
-        </a>
-
         <div className="footerLinks">
           <button type="button" onClick={() => setModal('terms')}>TERMS</button>
           <button type="button" onClick={() => setModal('privacy')}>PRIVACY</button>
