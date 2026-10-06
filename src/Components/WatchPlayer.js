@@ -72,6 +72,10 @@ export default function WatchPlayer({
   const [server, setServer] = useState('auto')
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [isMini, setIsMini] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [sleepTimerMenuOpen, setSleepTimerMenuOpen] = useState(false)
+  const [sleepTimerRemaining, setSleepTimerRemaining] = useState(null) // in seconds
 
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
@@ -84,6 +88,46 @@ export default function WatchPlayer({
   useEffect(() => {
     setServer(readServer())
   }, [])
+
+  // Sleep Timer countdown interval
+  useEffect(() => {
+    if (sleepTimerRemaining === null || sleepTimerRemaining <= 0) return
+    const interval = setInterval(() => {
+      setSleepTimerRemaining((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval)
+          onClose?.()
+          return null
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [sleepTimerRemaining, onClose])
+
+  function setSleepTimer(mins) {
+    if (!mins) {
+      setSleepTimerRemaining(null)
+    } else {
+      setSleepTimerRemaining(mins * 60)
+    }
+    setSleepTimerMenuOpen(false)
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {})
+    } else {
+      document.exitFullscreen?.().catch(() => {})
+    }
+  }
+
+  function formatTimer(secs) {
+    if (!secs) return ''
+    const m = Math.floor(secs / 60)
+    const s = secs % 60
+    return `${m}:${s < 10 ? '0' : ''}${s}`
+  }
 
   useEffect(() => {
     if (season != null) setCurSeason(season)
@@ -232,7 +276,6 @@ export default function WatchPlayer({
           module: { name: picked.name },
         })
         setProgress({ message: 'Loading stream…', pct: 100 })
-        // Load extra external subtitles asynchronously in parallel without blocking video start
         resolveSubtitles(ctx).then((extraSubs) => {
           if (!cancelled && extraSubs?.length) {
             setSource((prev) => (prev ? { ...prev, subtitles: extraSubs } : prev))
@@ -281,14 +324,25 @@ export default function WatchPlayer({
 
   useEffect(() => {
     if (!chrome) return
-    if (drawerOpen || serverMenuOpen) return
+    if (drawerOpen || serverMenuOpen || shortcutsOpen || sleepTimerMenuOpen) return
     const t = setTimeout(() => setChrome(false), 3200)
     return () => clearTimeout(t)
-  }, [chrome, source, drawerOpen, serverMenuOpen])
+  }, [chrome, source, drawerOpen, serverMenuOpen, shortcutsOpen, sleepTimerMenuOpen])
 
   useEffect(() => {
     const onKey = (e) => {
+      const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+      if (isInput) return
+
       if (e.key === 'Escape') {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
+          return
+        }
+        if (sleepTimerMenuOpen) {
+          setSleepTimerMenuOpen(false)
+          return
+        }
         if (drawerOpen) {
           setDrawerOpen(false)
           return
@@ -297,13 +351,37 @@ export default function WatchPlayer({
           setServerMenuOpen(false)
           return
         }
+        if (isMini) {
+          setIsMini(false)
+          return
+        }
         onClose?.()
+      } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault()
+        setShortcutsOpen((v) => !v)
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault()
+        toggleFullscreen()
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault()
+        setIsMini((v) => !v)
+      } else if (e.key === 'e' || e.key === 'E') {
+        if (kind === 'tv') {
+          e.preventDefault()
+          setDrawerOpen((v) => !v)
+        }
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault()
+        setServerMenuOpen((v) => !v)
+      } else if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault()
+        setSleepTimerMenuOpen((v) => !v)
       }
       if ((e.key === 'n' || e.key === 'N') && next && offerNext) onNext?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen])
+  }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen, shortcutsOpen, sleepTimerMenuOpen, isMini, kind])
 
   const onTime = useCallback(
     ({ current, duration }) => {
@@ -329,110 +407,202 @@ export default function WatchPlayer({
 
   return (
     <div
-      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen ? 'is-chrome' : ''}`}
+      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || shortcutsOpen || sleepTimerMenuOpen ? 'is-chrome' : ''} ${isMini ? 'is-mini-mode' : ''}`}
       onMouseMove={() => setChrome(true)}
       onClick={() => {
         setChrome(true)
         if (serverMenuOpen) setServerMenuOpen(false)
+        if (sleepTimerMenuOpen) setSleepTimerMenuOpen(false)
       }}
     >
-      {/* 7movies-style Top Watch Header */}
-      <div className="watchBar" onClick={(e) => e.stopPropagation()}>
-        <div className="watchLeftGroup">
-          <button
-            type="button"
-            className="watchClose"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              onClose?.()
-            }}
-            aria-label="Back"
-            title="Back to details"
-          >
-            <Icon name="chevron-left" size={20} />
-          </button>
-          <div className="watchTop">
-            <p>{title}</p>
-            {kind === 'tv' ? (
-              <span>{label}</span>
-            ) : year ? (
-              <span>{year}</span>
-            ) : null}
-          </div>
-        </div>
-
-        {/* 7movies Center Server Control */}
-        <div className="unified-server-control">
-          <button
-            type="button"
-            className="unified-server-pill"
-            onClick={(e) => {
-              e.stopPropagation()
-              setServerMenuOpen((v) => !v)
-            }}
-            aria-expanded={serverMenuOpen}
-          >
-            <span className="unified-server-dot" />
-            <span>{SERVERS.find((s) => s.id === server)?.name || 'Server'}</span>
-            <Icon name="chevron-down" size={14} />
-          </button>
-          {serverMenuOpen && (
-            <div className="unified-server-menu">
-              {SERVERS.map((s) => {
-                const isSelected = s.id === server
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      pickServer(s.id)
-                      setServerMenuOpen(false)
-                    }}
-                  >
-                    <span>{s.name}</span>
-                    {isSelected && <Icon name="check" size={15} />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* 7movies Right Group: Episodes Drawer Toggle & External Link */}
-        <div className="watchRightGroup">
-          {kind === 'tv' && (
+      {/* Mini-Player Floating Controls Overlay */}
+      {isMini && (
+        <div className="miniPlayerControlsOverlay">
+          <div className="miniPlayerTitle">{title} {kind === 'tv' ? `(S${curSeason}E${curEpisode})` : ''}</div>
+          <div className="miniPlayerBtnGroup">
             <button
               type="button"
-              className={`unified-episodes-toggle-btn ${drawerOpen ? 'is-active' : ''}`}
+              className="miniPlayerBtn"
+              onClick={() => setIsMini(false)}
+              title="Expand to Full Player"
+            >
+              <Icon name="maximize" size={16} />
+            </button>
+            <button
+              type="button"
+              className="miniPlayerBtn close"
+              onClick={onClose}
+              title="Close Stream"
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Top Watch Header */}
+      {!isMini && (
+        <div className="watchBar" onClick={(e) => e.stopPropagation()}>
+          <div className="watchLeftGroup">
+            <button
+              type="button"
+              className="watchClose"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                onClose?.()
+              }}
+              aria-label="Back"
+              title="Back to details (Esc)"
+            >
+              <Icon name="chevron-left" size={20} />
+            </button>
+            <div className="watchTop">
+              <p>{title}</p>
+              {kind === 'tv' ? (
+                <span>{label}</span>
+              ) : year ? (
+                <span>{year}</span>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Center Server Control */}
+          <div className="unified-server-control">
+            <button
+              type="button"
+              className="unified-server-pill"
               onClick={(e) => {
                 e.stopPropagation()
-                setDrawerOpen((v) => !v)
+                setServerMenuOpen((v) => !v)
               }}
-              title="Toggle Episodes Drawer"
+              aria-expanded={serverMenuOpen}
             >
-              <Icon name="grid" size={15} />
-              <span>Episodes</span>
+              <span className="unified-server-dot" />
+              <span>{SERVERS.find((s) => s.id === server)?.name || 'Server'}</span>
+              <Icon name="chevron-down" size={14} />
             </button>
-          )}
-          {source?.url && (
-            <a
-              className="watchOpen"
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              title="Open stream in a new tab"
-            >
-              <Icon name="external-link" size={16} />
-            </a>
-          )}
-        </div>
-      </div>
+            {serverMenuOpen && (
+              <div className="unified-server-menu">
+                {SERVERS.map((s) => {
+                  const isSelected = s.id === server
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        pickServer(s.id)
+                        setServerMenuOpen(false)
+                      }}
+                    >
+                      <span>{s.name}</span>
+                      {isSelected && <Icon name="check" size={15} />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
 
-      {/* 7movies Floating Episodes FAB (Right Edge) for TV */}
-      {kind === 'tv' && !drawerOpen && (
+          {/* Right Group: Sleep Timer, PiP, Shortcuts & Episodes Toggle */}
+          <div className="watchRightGroup">
+            {/* Sleep Timer */}
+            <div className="playerSleepTimerWrapper">
+              <button
+                type="button"
+                className={`playerActionBtn ${sleepTimerRemaining ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setSleepTimerMenuOpen((v) => !v)
+                }}
+                title="Sleep Timer (Z)"
+              >
+                <Icon name="clock" size={16} />
+                {sleepTimerRemaining ? (
+                  <span className="sleepTimerCountdown">{formatTimer(sleepTimerRemaining)}</span>
+                ) : (
+                  <span className="playerBtnLabel">Sleep</span>
+                )}
+              </button>
+
+              {sleepTimerMenuOpen && (
+                <div className="playerSleepMenu" onClick={(e) => e.stopPropagation()}>
+                  <div className="playerMenuTitle">Sleep Timer</div>
+                  {[
+                    { label: 'Off', mins: 0 },
+                    { label: '15 Minutes', mins: 15 },
+                    { label: '30 Minutes', mins: 30 },
+                    { label: '45 Minutes', mins: 45 },
+                    { label: '60 Minutes', mins: 60 },
+                    { label: '90 Minutes', mins: 90 },
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      className="playerMenuItem"
+                      onClick={() => setSleepTimer(opt.mins)}
+                    >
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Picture-in-Picture Mini Mode */}
+            <button
+              type="button"
+              className="playerActionBtn"
+              onClick={() => setIsMini(true)}
+              title="Mini-Player Picture-in-Picture (P)"
+            >
+              <Icon name="minimize" size={16} />
+              <span className="playerBtnLabel">Mini</span>
+            </button>
+
+            {/* Keyboard Shortcuts HUD trigger */}
+            <button
+              type="button"
+              className="playerActionBtn"
+              onClick={() => setShortcutsOpen(true)}
+              title="Keyboard Shortcuts (?)"
+            >
+              <Icon name="help-circle" size={16} />
+            </button>
+
+            {kind === 'tv' && (
+              <button
+                type="button"
+                className={`unified-episodes-toggle-btn ${drawerOpen ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setDrawerOpen((v) => !v)
+                }}
+                title="Toggle Episodes Drawer (E)"
+              >
+                <Icon name="grid" size={15} />
+                <span>Episodes</span>
+              </button>
+            )}
+            {source?.url && (
+              <a
+                className="watchOpen"
+                href={source.url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title="Open stream in a new tab"
+              >
+                <Icon name="external-link" size={16} />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Floating Episodes FAB (Right Edge) for TV */}
+      {!isMini && kind === 'tv' && !drawerOpen && (
         <button
           type="button"
           className="unified-watch-episodes-toggle"
@@ -440,11 +610,74 @@ export default function WatchPlayer({
             e.stopPropagation()
             setDrawerOpen(true)
           }}
-          title="Browse Episodes"
+          title="Browse Episodes (E)"
           aria-label="Browse Episodes"
         >
           <Icon name="grid" size={20} />
         </button>
+      )}
+
+      {/* Keyboard Shortcuts Modal */}
+      {shortcutsOpen && (
+        <div className="shortcutsHudOverlay" onClick={() => setShortcutsOpen(false)}>
+          <div className="shortcutsHudModal" onClick={(e) => e.stopPropagation()}>
+            <div className="shortcutsHudHead">
+              <div className="shortcutsHudTitle">
+                <Icon name="help-circle" />
+                <h3>Keyboard Shortcuts</h3>
+              </div>
+              <button
+                type="button"
+                className="shortcutsHudClose"
+                onClick={() => setShortcutsOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="shortcutsHudGrid">
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Play / Pause</span>
+                <span className="shortcutKey">Space / K</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Toggle Fullscreen</span>
+                <span className="shortcutKey">F</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Picture-in-Picture Mini Mode</span>
+                <span className="shortcutKey">P</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Toggle Mute</span>
+                <span className="shortcutKey">M</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Seek ±10 Seconds</span>
+                <span className="shortcutKey">← / → or J / L</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Volume Up / Down</span>
+                <span className="shortcutKey">↑ / ↓</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Toggle Episodes Drawer</span>
+                <span className="shortcutKey">E</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Switch Streaming Server</span>
+                <span className="shortcutKey">S</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Set Sleep Timer</span>
+                <span className="shortcutKey">Z</span>
+              </div>
+              <div className="shortcutRow">
+                <span className="shortcutDesc">Close Player / Back</span>
+                <span className="shortcutKey">ESC</span>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 7movies In-Player Episodes Drawer */}

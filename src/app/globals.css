@@ -2194,11 +2194,282 @@ body:has(:fullscreen) .HeaderNav {
     transition: all 0.2s ease;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
 }
-.watchOpen:hover {
+.playerActionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 99px;
+    background: rgba(12, 14, 18, 0.75);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f3f0ea;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+    transition: all 0.2s ease;
+}
+.playerActionBtn:hover,
+.playerActionBtn.is-active {
     background: rgba(255, 255, 255, 0.16);
     border-color: rgba(255, 255, 255, 0.35);
-    transform: scale(1.05);
+    transform: scale(1.03);
 }
+.playerActionBtn.is-active {
+    background: rgba(229, 9, 20, 0.25);
+    border-color: rgba(229, 9, 20, 0.5);
+    color: #ff5c6a;
+}
+.sleepTimerCountdown {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #ff5c6a;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+    .playerBtnLabel {
+        display: none;
+    }
+}
+.playerSleepTimerWrapper {
+    position: relative;
+}
+.playerSleepMenu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 170px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(14, 15, 19, 0.96);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    z-index: 60;
+    animation: fadeInScale 0.15s ease-out;
+}
+.playerMenuTitle {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9ca3af;
+    padding: 6px 10px 4px;
+}
+.playerMenuItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+.playerMenuItem:hover {
+    background: rgba(229, 9, 20, 0.18);
+    color: #fff;
+}
+
+/* ==========================================================================
+   Picture-in-Picture Mini Player Mode
+   ========================================================================== */
+.watchPlayer.is-mini-mode,
+.Player.is-mini-mode {
+    position: fixed !important;
+    bottom: 24px !important;
+    right: 24px !important;
+    top: auto !important;
+    left: auto !important;
+    width: 360px !important;
+    height: 202px !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95), 0 0 30px rgba(229, 9, 20, 0.2) !important;
+    overflow: hidden !important;
+    z-index: 99999 !important;
+    animation: miniPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (max-width: 480px) {
+    .watchPlayer.is-mini-mode,
+    .Player.is-mini-mode {
+        width: calc(100vw - 32px) !important;
+        right: 16px !important;
+        bottom: 80px !important;
+        height: calc((100vw - 32px) * 9 / 16) !important;
+    }
+}
+@keyframes miniPop {
+    from {
+        opacity: 0;
+        transform: scale(0.9) translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+.miniPlayerControlsOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+.watchPlayer.is-mini-mode:hover .miniPlayerControlsOverlay {
+    opacity: 1;
+    pointer-events: auto;
+}
+.miniPlayerTitle {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+.miniPlayerBtnGroup {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.miniPlayerBtn {
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.miniPlayerBtn:hover {
+    background: rgba(229, 9, 20, 0.9);
+    border-color: #ff3b47;
+    transform: scale(1.1);
+}
+.miniPlayerBtn.close:hover {
+    background: rgba(239, 68, 68, 0.9);
+}
+
+/* ==========================================================================
+   Keyboard Shortcuts HUD Modal
+   ========================================================================== */
+.shortcutsHudOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.18s ease;
+}
+.shortcutsHudModal {
+    width: 100%;
+    max-width: 480px;
+    background: #0f1015;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.9);
+    padding: 20px 24px;
+    animation: cmdPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.shortcutsHudHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.shortcutsHudTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #ff3b47;
+}
+.shortcutsHudTitle h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+}
+.shortcutsHudClose {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #9ca3af;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all 0.15s ease;
+}
+.shortcutsHudClose:hover {
+    background: rgba(229, 9, 20, 0.8);
+    color: #fff;
+}
+.shortcutsHudGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.shortcutRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.shortcutRow:last-child {
+    border-bottom: none;
+}
+.shortcutDesc {
+    font-size: 0.84rem;
+    color: #cbd5e1;
+    font-weight: 500;
+}
+.shortcutKey {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    font-family: monospace;
+}
+
 /* 7movies Floating Episode Toggle on right edge */
 .unified-watch-episodes-toggle {
     position: absolute;
