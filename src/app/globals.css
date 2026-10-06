@@ -4224,3 +4224,669 @@ body:has(:fullscreen) .HeaderNav {
     line-height: 1.6;
 }
 
+/* ==========================================================================
+   Command Palette & Quick Search (Cmd+K)
+   ========================================================================== */
+.navKbdBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    padding: 1px 4px;
+    margin-left: 4px;
+    color: #cbd5e1;
+    line-height: 1;
+}
+@media (max-width: 768px) {
+    .navKbdBadge {
+        display: none;
+    }
+}
+.navSurpriseBtn {
+    color: #9ca3af;
+    padding: 7px 12px;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.navSurpriseBtn:hover {
+    color: #ffffff;
+    background: rgba(229, 9, 20, 0.18);
+    border-color: rgba(229, 9, 20, 0.4);
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.25);
+}
+.navSurpriseBtn svg {
+    color: #ff5c6a;
+    font-size: 0.95rem;
+}
+@media (max-width: 768px) {
+    .navSurpriseBtn {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 6px;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 0.62rem;
+    }
+    .navSurpriseBtn .navLabel {
+        font-size: 0.62rem;
+        font-weight: 700;
+    }
+}
+
+.cmdPaletteOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: calc(60px + env(safe-area-inset-top, 0px)) 16px 20px;
+    animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cmdPaletteModal {
+    width: 100%;
+    max-width: 640px;
+    background: rgba(14, 14, 20, 0.96);
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 30px rgba(229, 9, 20, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(85vh - env(safe-area-inset-top, 0px));
+    animation: cmdPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes cmdPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.96) translateY(-10px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+.cmdPaletteSearchForm {
+    display: flex;
+    align-items: center;
+    padding: 16px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 12px;
+}
+.cmdPaletteSearchIcon {
+    color: #ff3b47;
+    display: flex;
+    align-items: center;
+    font-size: 1.15rem;
+}
+.cmdPaletteInput {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 1.05rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: #fff;
+}
+.cmdPaletteInput::placeholder {
+    color: #6b7280;
+    font-weight: 500;
+}
+.cmdPaletteClearBtn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #9ca3af;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: all 0.15s ease;
+}
+.cmdPaletteClearBtn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+}
+.cmdPaletteKbdBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #9ca3af;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 3px 7px;
+}
+.cmdPaletteFilters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(0, 0, 0, 0.25);
+    overflow-x: auto;
+}
+.cmdFilterChip {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #9ca3af;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+.cmdFilterChip:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+.cmdFilterChip.is-active {
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.35) 0%, rgba(180, 5, 15, 0.2) 100%);
+    border-color: rgba(229, 9, 20, 0.55);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(229, 9, 20, 0.3);
+}
+.cmdSurpriseChip {
+    margin-left: auto;
+    background: rgba(229, 9, 20, 0.15);
+    border-color: rgba(229, 9, 20, 0.3);
+    color: #ff6b78;
+}
+.cmdSurpriseChip:hover {
+    background: rgba(229, 9, 20, 0.3);
+    color: #fff;
+}
+.cmdPaletteBody {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.cmdPaletteLoading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 36px 0;
+    color: #9ca3af;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+.cmdSpinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-top-color: #e50914;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+.cmdPaletteEmpty {
+    text-align: center;
+    padding: 36px 16px;
+}
+.cmdPaletteEmpty p {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+.cmdPaletteEmpty span {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+.cmdPaletteSection {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.cmdSectionTitle {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 0 6px;
+}
+.cmdSectionTitleWithAction {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 0 6px;
+}
+.cmdClearRecentBtn {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 0.72rem;
+    cursor: pointer;
+    padding: 0;
+    font-weight: 600;
+    text-transform: none;
+}
+.cmdClearRecentBtn:hover {
+    color: #e50914;
+}
+.cmdRecentList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 6px;
+}
+.cmdRecentChip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s ease;
+}
+.cmdRecentChip:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+.cmdRecentRemove {
+    background: none;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 0.74rem;
+    padding: 0;
+}
+.cmdRecentRemove:hover {
+    color: #f87171;
+}
+.cmdItemList {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.cmdItem {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+}
+.cmdItem:hover,
+.cmdItem.is-active {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+.cmdItem.is-active {
+    background: rgba(229, 9, 20, 0.14);
+    border-color: rgba(229, 9, 20, 0.35);
+}
+.cmdItemRank {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    color: #64748b;
+    width: 18px;
+    text-align: center;
+}
+.cmdItemPoster {
+    width: 38px;
+    height: 54px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #1c1c24;
+    flex-shrink: 0;
+}
+.cmdItemPoster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.cmdItemPosterFallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4b5563;
+}
+.cmdItemInfo {
+    flex: 1;
+    min-width: 0;
+}
+.cmdItemTitle {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cmdItemMeta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: 0.74rem;
+    color: #94a3b8;
+}
+.cmdItemTypeBadge {
+    font-size: 0.64rem;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+}
+.cmdItemTypeBadge.movie {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.cmdItemTypeBadge.tv {
+    background: rgba(168, 85, 247, 0.2);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+}
+.cmdItemRating {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.cmdItemRating svg {
+    font-size: 0.75rem;
+}
+.cmdItemAction {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.cmdActionPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.cmdItem.is-active .cmdActionPill {
+    background: #e50914;
+    border-color: #ff3b47;
+    box-shadow: 0 0 10px rgba(229, 9, 20, 0.4);
+}
+.cmdPaletteFooter {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(0, 0, 0, 0.4);
+    font-size: 0.74rem;
+    color: #64748b;
+}
+.cmdFooterHint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.cmdKbd {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    padding: 2px 5px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #cbd5e1;
+    line-height: 1;
+}
+
+/* ==========================================================================
+   Surprise Me (Shuffle) Modal
+   ========================================================================== */
+.surpriseOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.surpriseModal {
+    position: relative;
+    width: 100%;
+    max-width: 580px;
+    background: #0f0f15;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 22px;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.9), 0 0 40px rgba(229, 9, 20, 0.2);
+    overflow: hidden;
+    animation: cmdPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.surpriseCloseBtn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 10;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+}
+.surpriseCloseBtn:hover {
+    background: rgba(229, 9, 20, 0.9);
+}
+.surpriseRollingState {
+    padding: 60px 24px;
+    text-align: center;
+}
+.surpriseDiceAnimation {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #e50914, #ff3b47);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    box-shadow: 0 0 30px rgba(229, 9, 20, 0.6);
+    animation: diceRoll 1s ease-in-out infinite alternate;
+}
+@keyframes diceRoll {
+    0% {
+        transform: rotate(-12deg) scale(0.95);
+    }
+    100% {
+        transform: rotate(12deg) scale(1.1);
+    }
+}
+.surpriseDiceIcon {
+    font-size: 2rem;
+    color: #fff;
+}
+.surpriseRollingTitle {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+}
+.surpriseRollingSubtitle {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    color: #94a3b8;
+}
+.surpriseBackdrop {
+    height: 220px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    padding: 16px 20px;
+}
+.surpriseBadgeRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.surpriseTag {
+    background: rgba(229, 9, 20, 0.85);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+.surpriseTypeBadge {
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+.surpriseDetails {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.surpriseTitle {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+}
+.surpriseMetaRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: #94a3b8;
+}
+.surpriseRating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.surpriseOverview {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+.surpriseActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+}
+.surprisePlayBtn {
+    flex: 1;
+    background: linear-gradient(135deg, #e50914 0%, #b80710 100%);
+    border: 1px solid #ff3b47;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 20px rgba(229, 9, 20, 0.4);
+    transition: all 0.2s ease;
+}
+.surprisePlayBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(229, 9, 20, 0.6);
+}
+.surpriseRollAgainBtn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.surpriseRollAgainBtn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+
