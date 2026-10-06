@@ -38,16 +38,20 @@ export default function RegionalTrendingRail() {
       .then((data) => {
         if (cancelled) return
         const parsed = (data.results || [])
-          .filter((x) => x.poster_path && !x.adult)
-          .slice(0, 16)
-          .map((x) => ({
-            id: x.id,
-            title: x.title || x.name || '',
-            kind: x.media_type === 'tv' || activeRegion === 'kr' || activeRegion === 'jp' ? 'tv' : 'movie',
-            img: `https://image.tmdb.org/t/p/w342${x.poster_path}`,
-            vote: x.vote_average ? String(x.vote_average).slice(0, 3) : '',
-            year: String(x.release_date || x.first_air_date || '').slice(0, 4),
-          }))
+          .filter((x) => (x.poster_path || x.backdrop_path) && !x.adult && x.media_type !== 'person')
+          .slice(0, 18)
+          .map((x) => {
+            const poster = x.poster_path || x.backdrop_path
+            return {
+              id: x.id,
+              title: x.title || x.name || 'Untitled',
+              kind: x.media_type === 'tv' || activeRegion === 'kr' || activeRegion === 'jp' ? 'tv' : 'movie',
+              posterPath: poster,
+              img: `https://image.tmdb.org/t/p/w342${poster}`,
+              vote: x.vote_average ? Number(x.vote_average).toFixed(1) : '',
+              year: String(x.release_date || x.first_air_date || '').slice(0, 4),
+            }
+          })
         cacheRef.current.set(activeRegion, parsed)
         setItems(parsed)
         setLoading(false)
@@ -135,12 +139,18 @@ export default function RegionalTrendingRail() {
               const href = `/${item.kind}/${item.id}`
               return (
                 <article key={`${activeRegion}-${item.id}`} className="regionalCard">
-                  <Link href={href} className="regionalPosterWrap">
+                  <Link href={href} className="regionalPosterWrap" aria-label={`Watch ${item.title}`}>
                     <img
                       src={item.img}
+                      srcSet={`https://image.tmdb.org/t/p/w185${item.posterPath} 185w, https://image.tmdb.org/t/p/w342${item.posterPath} 342w, https://image.tmdb.org/t/p/w500${item.posterPath} 500w`}
+                      sizes="(max-width: 768px) 130px, 160px"
                       alt={item.title}
                       loading="lazy"
+                      decoding="async"
                       className="regionalPosterImg"
+                      onError={(e) => {
+                        e.currentTarget.style.opacity = '0'
+                      }}
                     />
                     <div className="regionalPlayOverlay">
                       <div className="regionalPlayIcon">
@@ -153,10 +163,10 @@ export default function RegionalTrendingRail() {
                       </span>
                     )}
                   </Link>
-                  <Link href={href} className="regionalTitleLink">
+                  <Link href={href} className="regionalTitleLink" title={item.title}>
                     <h3 className="regionalTitle">{item.title}</h3>
                   </Link>
-                  <span className="regionalYear">{item.year}</span>
+                  {item.year ? <span className="regionalYear">{item.year}</span> : null}
                 </article>
               )
             })}

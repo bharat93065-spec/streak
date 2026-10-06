@@ -6889,16 +6889,22 @@ body:has(:fullscreen) .HeaderNav {
 }
 .franchiseCard {
     flex: 0 0 160px;
+    width: 160px;
+    min-width: 160px;
+    max-width: 160px;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    transition: transform 0.25s ease;
+    box-sizing: border-box;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .franchiseCard:hover {
     transform: translateY(-4px);
 }
 .franchisePosterWrap {
     position: relative;
+    width: 100%;
+    height: 240px;
     aspect-ratio: 2 / 3;
     border-radius: 12px;
     overflow: hidden;
@@ -6911,6 +6917,7 @@ body:has(:fullscreen) .HeaderNav {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
     transition: transform 0.3s ease;
 }
 .franchiseCard:hover .franchisePosterImg {
@@ -6956,19 +6963,31 @@ body:has(:fullscreen) .HeaderNav {
 }
 .franchiseTitleLink {
     text-decoration: none;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
 }
 .franchiseTitle {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #f1f5f9;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: block;
+    width: 100%;
 }
 @media (max-width: 768px) {
     .franchiseCard {
         flex: 0 0 130px;
+        width: 130px;
+        min-width: 130px;
+        max-width: 130px;
+    }
+    .franchisePosterWrap {
+        height: 195px;
     }
 }
 
@@ -7030,16 +7049,29 @@ body:has(:fullscreen) .HeaderNav {
 }
 .regionalCard {
     flex: 0 0 160px;
+    width: 160px;
+    min-width: 160px;
+    max-width: 160px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    transition: transform 0.25s ease;
+    gap: 6px;
+    box-sizing: border-box;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .regionalCard:hover {
     transform: translateY(-4px);
 }
+.regionalCard.is-skel {
+    height: 240px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #14141c 25%, #1e1e2a 50%, #14141c 75%);
+    background-size: 200% 100%;
+    animation: skelShimmer 1.5s infinite;
+}
 .regionalPosterWrap {
     position: relative;
+    width: 100%;
+    height: 240px;
     aspect-ratio: 2 / 3;
     border-radius: 12px;
     overflow: hidden;
@@ -7052,6 +7084,7 @@ body:has(:fullscreen) .HeaderNav {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
     transition: transform 0.3s ease;
 }
 .regionalCard:hover .regionalPosterImg {
@@ -7099,23 +7132,36 @@ body:has(:fullscreen) .HeaderNav {
 }
 .regionalTitleLink {
     text-decoration: none;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
 }
 .regionalTitle {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #f1f5f9;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: block;
+    width: 100%;
 }
 .regionalYear {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     color: #94a3b8;
+    display: block;
 }
 @media (max-width: 768px) {
     .regionalCard {
         flex: 0 0 130px;
+        width: 130px;
+        min-width: 130px;
+        max-width: 130px;
+    }
+    .regionalPosterWrap {
+        height: 195px;
     }
 }
 
