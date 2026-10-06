@@ -4,6 +4,7 @@ import { resolveStreaming, resolveSubtitles } from '../modules'
 import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
+import ShareModal from './ShareModal'
 
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
@@ -74,6 +75,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [isMini, setIsMini] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [sleepTimerMenuOpen, setSleepTimerMenuOpen] = useState(false)
   const [sleepTimerRemaining, setSleepTimerRemaining] = useState(null) // in seconds
 
@@ -561,6 +563,17 @@ export default function WatchPlayer({
               <span className="playerBtnLabel">Mini</span>
             </button>
 
+            {/* Beam to Mobile / Share */}
+            <button
+              type="button"
+              className="playerActionBtn"
+              onClick={() => setShareOpen(true)}
+              title="Beam to Phone (QR Code & Share)"
+            >
+              <Icon name="smartphone" size={16} />
+              <span className="playerBtnLabel">Beam</span>
+            </button>
+
             {/* Keyboard Shortcuts HUD trigger */}
             <button
               type="button"
@@ -679,6 +692,19 @@ export default function WatchPlayer({
           </div>
         </div>
       )}
+
+      {/* Share / Beam to Mobile Modal */}
+      <ShareModal
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={title}
+        kind={kind}
+        id={id}
+        season={curSeason}
+        episode={curEpisode}
+        poster={backdrop}
+        year={year}
+      />
 
       {/* 7movies In-Player Episodes Drawer */}
       {kind === 'tv' && drawerOpen && (

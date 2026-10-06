@@ -5862,6 +5862,780 @@ body:has(:fullscreen) .HeaderNav {
     text-overflow: ellipsis;
 }
 
+/* ==========================================================================
+   S-TIER SHARE MODAL & BEAM TO MOBILE (QR CODE)
+   ========================================================================== */
+.shareModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10005;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.2s ease-out;
+}
+.shareModalCard {
+    background: linear-gradient(180deg, rgba(24, 24, 34, 0.98) 0%, rgba(14, 14, 20, 0.98) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 24px rgba(229, 9, 20, 0.2);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 440px;
+    overflow: hidden;
+    animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.shareModalHeader {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.shareModalTitleGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.shareModalBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ff4d5a;
+}
+.shareModalHeader h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 320px;
+}
+.shareModalClose {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #9ca3af;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.shareModalClose:hover {
+    color: #fff;
+    background: rgba(229, 9, 20, 0.25);
+    border-color: rgba(229, 9, 20, 0.5);
+}
+.shareMediaPreview {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.sharePreviewPoster {
+    width: 44px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    flex-shrink: 0;
+}
+.sharePreviewInfo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sharePreviewTitle {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sharePreviewMeta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+.sharePreviewType {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+.sharePreviewVote {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.sharePreviewEp {
+    color: #ff5c6a;
+    font-weight: 700;
+}
+.sharePreviewGenres {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.shareGenreTag {
+    font-size: 0.62rem;
+    color: #94a3b8;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 1px 5px;
+    border-radius: 3px;
+}
+.shareModalTabs {
+    display: flex;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 4px;
+    margin: 14px 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.shareTabBtn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.shareTabBtn.is-active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.shareTabBtn.is-active svg {
+    color: #ff4d5a;
+}
+.shareModalBody {
+    padding: 16px 20px;
+}
+.shareQrView {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+.shareQrBox {
+    background: #14141c;
+    border: 2px solid rgba(229, 9, 20, 0.4);
+    box-shadow: 0 8px 24px rgba(229, 9, 20, 0.18), 0 0 0 4px rgba(255, 255, 255, 0.04);
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.shareQrImage {
+    border-radius: 8px;
+    display: block;
+}
+.shareQrHint {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    max-width: 280px;
+    line-height: 1.4;
+    margin: 0;
+}
+.shareLinkView {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.shareInputRow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.shareUrlInput {
+    flex: 1;
+    min-width: 0;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    font-family: monospace;
+    outline: none;
+}
+.shareCopyBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    background: #e50914;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.shareCopyBtn:hover {
+    background: #b20710;
+    transform: translateY(-1px);
+}
+.shareCopyBtn.is-copied {
+    background: #10b981;
+}
+.shareSocialGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.shareSocialBtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: #cbd5e1;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.shareSocialBtn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    transform: translateY(-2px);
+}
+.shareSocialBtn.is-whatsapp:hover {
+    border-color: #25d366;
+    color: #25d366;
+}
+.shareSocialBtn.is-telegram:hover {
+    border-color: #0088cc;
+    color: #0088cc;
+}
+.shareSocialBtn.is-twitter:hover {
+    border-color: #1da1f2;
+    color: #1da1f2;
+}
+.shareSocialIcon {
+    font-size: 1.15rem;
+}
+.shareModalFooter {
+    padding: 0 20px 16px;
+}
+.shareEpisodeCheckbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    cursor: pointer;
+}
+.shareEpisodeCheckbox input {
+    accent-color: #e50914;
+}
+
+/* ==========================================================================
+   TITLE PAGE SHARE & WATCHLIST UPGRADES
+   ========================================================================== */
+.titleActs .titleShareBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 20px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.titleActs .titleShareBtn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(229, 9, 20, 0.5);
+    box-shadow: 0 0 16px rgba(229, 9, 20, 0.3);
+    transform: translateY(-2px);
+}
+.titleActs .titleList.is-saved {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: #10b981;
+}
+
+/* ==========================================================================
+   S-TIER WATCHLIST / MY LIST SUITE
+   ========================================================================== */
+.listPage {
+    padding: calc(var(--header-height) + 24px) var(--gutter) 80px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+.listHeadContainer {
+    margin-bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.listHeadTop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.listHeadTitles h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #fff;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+}
+.listSubtitle {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    margin: 0;
+}
+.listActionButtons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.listShareBtn,
+.listExportBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.listShareBtn:hover,
+.listExportBtn:hover {
+    color: #fff;
+    background: rgba(229, 9, 20, 0.2);
+    border-color: rgba(229, 9, 20, 0.45);
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.25);
+    transform: translateY(-1px);
+}
+.listControlsBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: rgba(20, 20, 28, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px);
+    border-radius: 16px;
+    padding: 10px 14px;
+}
+.listFilterTabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.listTabChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.listTabChip:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+}
+.listTabChip.is-active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.3) 0%, rgba(160, 5, 15, 0.18) 100%);
+    border-color: rgba(229, 9, 20, 0.5);
+    box-shadow: 0 0 12px rgba(229, 9, 20, 0.3);
+}
+.listTabChip.is-fav.is-active {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.25) 0%, rgba(217, 119, 6, 0.15) 100%);
+    border-color: rgba(251, 191, 36, 0.5);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+}
+.listTabBadge {
+    font-size: 0.65rem;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 1px 5px;
+    border-radius: 9999px;
+    line-height: 1;
+}
+.listFilterInputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.listSearchInputWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 6px 10px;
+    width: 180px;
+    transition: width 0.2s ease, border-color 0.2s ease;
+}
+.listSearchInputWrap:focus-within {
+    width: 220px;
+    border-color: rgba(229, 9, 20, 0.5);
+    box-shadow: 0 0 12px rgba(229, 9, 20, 0.25);
+}
+.listSearchInputWrap svg {
+    color: #64748b;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.listSearchInputWrap input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 0.78rem;
+    width: 100%;
+}
+.listSearchClear {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    font-size: 0.8rem;
+}
+.listSortSelectWrap select {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 6px 12px;
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+}
+.listSortSelectWrap select:focus {
+    border-color: rgba(229, 9, 20, 0.5);
+}
+.listEmptyState {
+    text-align: center;
+    padding: 64px 20px;
+    max-width: 480px;
+    margin: 40px auto;
+}
+.listEmptyIcon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(229, 9, 20, 0.15);
+    border: 1px solid rgba(229, 9, 20, 0.35);
+    color: #ff4d5a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin: 0 auto 20px;
+    box-shadow: 0 0 24px rgba(229, 9, 20, 0.2);
+}
+.listEmptyState h2 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 8px;
+}
+.listEmptyState p {
+    color: #94a3b8;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0 0 24px;
+}
+.listEmptyActions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+.listExploreBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 9999px;
+    background: #e50914;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.listExploreBtn:hover {
+    background: #b20710;
+    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4);
+    transform: translateY(-2px);
+}
+.listExploreBtn.is-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.listExploreBtn.is-secondary:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+.listGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 20px 16px;
+}
+.listCard {
+    display: flex;
+    flex-direction: column;
+    background: rgba(20, 20, 28, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+}
+.listCard:hover {
+    transform: translateY(-4px);
+    border-color: rgba(229, 9, 20, 0.45);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.7), 0 0 16px rgba(229, 9, 20, 0.2);
+}
+.listPosterWrap {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    background: #14141c;
+}
+.listPosterWrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+.listCard:hover .listPosterWrap img {
+    transform: scale(1.04);
+}
+.listQuickBadges {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+}
+.listFavStarBtn {
+    pointer-events: auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.listFavStarBtn:hover,
+.listFavStarBtn.is-fav {
+    color: #fbbf24;
+    background: rgba(0, 0, 0, 0.85);
+    border-color: rgba(251, 191, 36, 0.6);
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+}
+.listTypeTag {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+.listCardMeta {
+    padding: 10px 12px 6px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.listCardTitleLink {
+    text-decoration: none;
+}
+.listCardTitle {
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.listCardSubMeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: #94a3b8;
+}
+.listVoteScore {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.listCardActions {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px 10px;
+    gap: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.listPlayAction {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(229, 9, 20, 0.2);
+    border: 1px solid rgba(229, 9, 20, 0.4);
+    color: #ff4d5a;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.listPlayAction:hover {
+    background: #e50914;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(229, 9, 20, 0.4);
+}
+.listRemoveAction {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    padding: 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+.listRemoveAction:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.15);
+}
+.listFilterEmpty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+.listResetFilterBtn {
+    margin-top: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.listResetFilterBtn:hover {
+    background: rgba(229, 9, 20, 0.25);
+    border-color: rgba(229, 9, 20, 0.5);
+}
+@media (max-width: 768px) {
+    .listGrid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    .listControlsBar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .listFilterInputs {
+        justify-content: space-between;
+    }
+    .listSearchInputWrap {
+        flex: 1;
+        width: auto !important;
+    }
+}
+
+
 
 
 

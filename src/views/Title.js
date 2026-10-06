@@ -11,6 +11,7 @@ import WatchPlayer from '../Components/WatchPlayer'
 
 import PersonModal from '../Components/PersonModal'
 import CommandPalette from '../Components/CommandPalette'
+import ShareModal from '../Components/ShareModal'
 
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
@@ -42,6 +43,7 @@ export default function Title({ kind }) {
   const [logo, setLogo] = useState(null)
   const [selectedPersonId, setSelectedPersonId] = useState(null)
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
 
   const path = `/${kind}/${id}`
 
@@ -159,12 +161,18 @@ export default function Title({ kind }) {
     }
   }, [isTv, id, season, info])
 
-  function saveToLibrary() {
+  function toggleLibrary() {
     const lib = JSON.parse(localStorage.getItem('library') || '[]')
-    if (lib.includes(path)) return
-    localStorage.setItem('library', JSON.stringify([...lib, path]))
-    setSaved(true)
-    toast.success('Added to My List', { position: 'bottom-center' })
+    if (lib.includes(path)) {
+      const next = lib.filter((x) => x !== path)
+      localStorage.setItem('library', JSON.stringify(next))
+      setSaved(false)
+      toast('Removed from My List', { icon: '🗑️', position: 'bottom-center' })
+    } else {
+      localStorage.setItem('library', JSON.stringify([...lib, path]))
+      setSaved(true)
+      toast.success('Added to My List', { position: 'bottom-center' })
+    }
   }
 
   const bar = (
@@ -262,8 +270,22 @@ export default function Title({ kind }) {
                     <Icon name="play" /> Play
                   </button>
                 )}
-                <button type="button" className="titleList" disabled={saved} onClick={saveToLibrary}>
-                  <Icon name="bookmark" /> {saved ? 'Saved' : 'List'}
+                <button
+                  type="button"
+                  className={`titleList ${saved ? 'is-saved' : ''}`}
+                  onClick={toggleLibrary}
+                  aria-label={saved ? 'Remove from My List' : 'Add to My List'}
+                >
+                  <Icon name={saved ? 'check' : 'bookmark'} /> {saved ? 'In Watchlist' : 'Add to List'}
+                </button>
+                <button
+                  type="button"
+                  className="titleShareBtn"
+                  onClick={() => setShareOpen(true)}
+                  aria-label="Share & Beam to Phone"
+                  title="Share & Beam to Phone"
+                >
+                  <Icon name="share" /> Share
                 </button>
               </div>
             </div>
@@ -410,6 +432,20 @@ export default function Title({ kind }) {
       <CommandPalette
         isOpen={cmdOpen}
         onClose={() => setCmdOpen(false)}
+      />
+
+      <ShareModal
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={title}
+        kind={kind}
+        id={id}
+        season={isTv ? season : null}
+        episode={isTv && episodes.length > 0 ? episodes[0]?.n || 1 : null}
+        poster={info?.poster_path}
+        year={year}
+        vote={vote}
+        genres={info?.genres}
       />
 
       {player && (
