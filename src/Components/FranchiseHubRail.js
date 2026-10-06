@@ -86,25 +86,38 @@ export default function FranchiseHubRail() {
 
           return (
             <article key={`${activeId}-${item.id}`} className="franchiseCard">
-              <Link href={href} className="franchisePosterWrap">
+              <Link href={href} className="franchisePosterWrap" aria-label={`Watch ${item.title}`}>
                 <img
                   src={imgUrl}
+                  srcSet={`https://image.tmdb.org/t/p/w185${item.img} 185w, https://image.tmdb.org/t/p/w342${item.img} 342w, https://image.tmdb.org/t/p/w500${item.img} 500w`}
+                  sizes="(max-width: 768px) 130px, 160px"
                   alt={item.title}
                   loading="lazy"
+                  decoding="async"
                   className="franchisePosterImg"
+                  onError={(e) => {
+                    e.currentTarget.style.opacity = '0'
+                  }}
                 />
                 <div className="franchisePlayOverlay">
                   <div className="franchisePlayIcon">
                     <Icon name="play" size={16} />
                   </div>
                 </div>
-                <span className="franchiseTypeTag">
-                  {item.kind === 'tv' ? 'Series' : 'Movie'}
-                </span>
+                {item.vote ? (
+                  <span className="franchiseVoteBadge">
+                    <Icon name="star" size={11} /> {item.vote}
+                  </span>
+                ) : (
+                  <span className="franchiseTypeTag">
+                    {item.kind === 'tv' ? 'Series' : 'Movie'}
+                  </span>
+                )}
               </Link>
-              <Link href={href} className="franchiseTitleLink">
+              <Link href={href} className="franchiseTitleLink" title={item.title}>
                 <h3 className="franchiseTitle">{item.title}</h3>
               </Link>
+              {item.year ? <span className="franchiseYear">{item.year}</span> : null}
             </article>
           )
         })}

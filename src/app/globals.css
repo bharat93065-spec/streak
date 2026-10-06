@@ -6976,8 +6976,28 @@ body:has(:fullscreen) .HeaderNav {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: block;
     width: 100%;
+}
+.franchiseVoteBadge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fbbf24;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+.franchiseYear {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    display: block;
 }
 @media (max-width: 768px) {
     .franchiseCard {
