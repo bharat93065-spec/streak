@@ -5,6 +5,8 @@ import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import ShareModal from './ShareModal'
+import SubtitleSettingsModal from './SubtitleSettingsModal'
+import { saveContinueWatching } from '../lib/continueWatching'
 
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
@@ -76,6 +78,7 @@ export default function WatchPlayer({
   const [isMini, setIsMini] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [subModalOpen, setSubModalOpen] = useState(false)
   const [sleepTimerMenuOpen, setSleepTimerMenuOpen] = useState(false)
   const [sleepTimerRemaining, setSleepTimerRemaining] = useState(null) // in seconds
 
@@ -385,8 +388,31 @@ export default function WatchPlayer({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen, shortcutsOpen, sleepTimerMenuOpen, isMini, kind])
 
+  useEffect(() => {
+    if (id && kind && title) {
+      saveContinueWatching({
+        id,
+        kind,
+        title,
+        backdrop,
+        season: curSeason,
+        episode: curEpisode,
+      })
+    }
+  }, [id, kind, title, backdrop, curSeason, curEpisode])
+
   const onTime = useCallback(
     ({ current, duration }) => {
+      saveContinueWatching({
+        id,
+        kind,
+        title,
+        backdrop,
+        season: curSeason,
+        episode: curEpisode,
+        current,
+        duration,
+      })
       if (!next || !duration || duration < 20) return
       const remain = duration - current
       const tail = Math.min(30, Math.max(15, duration * 0.045))
@@ -395,7 +421,7 @@ export default function WatchPlayer({
         listed && duration > listed + 20 && current >= Math.max(0, listed - 10)
       setOfferNext(remain <= tail || inCredits)
     },
-    [next, runtime]
+    [next, runtime, id, kind, title, backdrop, curSeason, curEpisode]
   )
 
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
@@ -574,6 +600,17 @@ export default function WatchPlayer({
               <span className="playerBtnLabel">Beam</span>
             </button>
 
+            {/* Subtitle Customizer & Timing Calibrator */}
+            <button
+              type="button"
+              className={`playerActionBtn ${subModalOpen ? 'is-active' : ''}`}
+              onClick={() => setSubModalOpen(true)}
+              title="Subtitle Settings & Sync (C)"
+            >
+              <Icon name="settings" size={16} />
+              <span className="playerBtnLabel">Subs</span>
+            </button>
+
             {/* Keyboard Shortcuts HUD trigger */}
             <button
               type="button"
@@ -704,6 +741,12 @@ export default function WatchPlayer({
         episode={curEpisode}
         poster={backdrop}
         year={year}
+      />
+
+      {/* Subtitle Settings & Timing Calibrator Modal */}
+      <SubtitleSettingsModal
+        isOpen={subModalOpen}
+        onClose={() => setSubModalOpen(false)}
       />
 
       {/* 7movies In-Player Episodes Drawer */}

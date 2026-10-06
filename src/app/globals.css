@@ -6635,7 +6635,644 @@ body:has(:fullscreen) .HeaderNav {
     }
 }
 
+/* ==========================================================================
+   S-TIER CONTINUE WATCHING RAIL
+   ========================================================================== */
+.continueWatchingRail {
+    margin-bottom: 40px;
+}
+.continueRailTitleGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.continueRailBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #ff4d5a;
+}
+.continueScroll {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 6px 0 16px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+.continueCard {
+    flex: 0 0 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.continueCard:hover {
+    transform: translateY(-4px);
+}
+.continueThumbWrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14141c;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+    display: block;
+    text-decoration: none;
+}
+.continueThumbImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+.continueCard:hover .continueThumbImg {
+    transform: scale(1.05);
+}
+.continueThumbFallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4b5563;
+    background: linear-gradient(135deg, #181824 0%, #0d0d12 100%);
+}
+.continuePlayOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.continueCard:hover .continuePlayOverlay {
+    opacity: 1;
+}
+.continuePlayCircle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(229, 9, 20, 0.9);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 20px rgba(229, 9, 20, 0.8);
+    transform: scale(0.9);
+    transition: transform 0.2s ease;
+}
+.continueCard:hover .continuePlayCircle {
+    transform: scale(1.08);
+}
+.continueTopBadges {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.continueEpBadge,
+.continueMovieBadge {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 4px;
+}
+.continueRemoveBtn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.continueRemoveBtn:hover {
+    background: rgba(239, 68, 68, 0.9);
+    color: #fff;
+    transform: scale(1.1);
+}
+.continueProgressTrack {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.2);
+}
+.continueProgressBar {
+    height: 100%;
+    background: #e50914;
+    box-shadow: 0 0 8px #ff3b47;
+    transition: width 0.3s ease;
+}
+.continueMeta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+.continueTitleLink {
+    text-decoration: none;
+    flex: 1;
+    min-width: 0;
+}
+.continueTitle {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.continueTimeLabel {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    white-space: nowrap;
+    font-weight: 500;
+}
+@media (max-width: 768px) {
+    .continueCard {
+        flex: 0 0 200px;
+    }
+}
 
+/* ==========================================================================
+   S-TIER FRANCHISE HUB RAIL
+   ========================================================================== */
+.franchiseRail {
+    margin-bottom: 44px;
+}
+.franchiseHeadLeft {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.franchiseEyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #38bdf8;
+}
+.franchiseTagline {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin: 0;
+}
+.franchiseSelectorBar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 0 14px;
+    -webkit-overflow-scrolling: touch;
+}
+.franchiseChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.franchiseChip:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+.franchiseChip.is-active {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+    border-color: var(--brand-color, #e50914);
+    color: #fff;
+    box-shadow: 0 0 16px var(--brand-color, rgba(229, 9, 20, 0.3));
+}
+.franchiseChipDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand-color, #e50914);
+}
+.franchiseCard {
+    flex: 0 0 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.25s ease;
+}
+.franchiseCard:hover {
+    transform: translateY(-4px);
+}
+.franchisePosterWrap {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14141c;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    display: block;
+}
+.franchisePosterImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+.franchiseCard:hover .franchisePosterImg {
+    transform: scale(1.05);
+}
+.franchisePlayOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.franchiseCard:hover .franchisePlayOverlay {
+    opacity: 1;
+}
+.franchisePlayIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #e50914;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.8);
+}
+.franchiseTypeTag {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    font-size: 0.58rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 3px;
+}
+.franchiseTitleLink {
+    text-decoration: none;
+}
+.franchiseTitle {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 768px) {
+    .franchiseCard {
+        flex: 0 0 130px;
+    }
+}
 
+/* ==========================================================================
+   S-TIER REGIONAL TRENDING RAIL
+   ========================================================================== */
+.regionalRail {
+    margin-bottom: 44px;
+}
+.regionalHeadLeft {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.regionalEyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #4ade80;
+}
+.regionalSelectorBar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 0 14px;
+    -webkit-overflow-scrolling: touch;
+}
+.regionalChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.regionalChip:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+.regionalChip.is-active {
+    background: linear-gradient(135deg, rgba(74, 222, 128, 0.25) 0%, rgba(34, 197, 94, 0.12) 100%);
+    border-color: rgba(74, 222, 128, 0.5);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(74, 222, 128, 0.25);
+}
+.regionalChipFlag {
+    font-size: 0.95rem;
+}
+.regionalCard {
+    flex: 0 0 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: transform 0.25s ease;
+}
+.regionalCard:hover {
+    transform: translateY(-4px);
+}
+.regionalPosterWrap {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14141c;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    display: block;
+}
+.regionalPosterImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+.regionalCard:hover .regionalPosterImg {
+    transform: scale(1.05);
+}
+.regionalPlayOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.regionalCard:hover .regionalPlayOverlay {
+    opacity: 1;
+}
+.regionalPlayIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #e50914;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.8);
+}
+.regionalVoteBadge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fbbf24;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+.regionalTitleLink {
+    text-decoration: none;
+}
+.regionalTitle {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.regionalYear {
+    font-size: 0.7rem;
+    color: #94a3b8;
+}
+@media (max-width: 768px) {
+    .regionalCard {
+        flex: 0 0 130px;
+    }
+}
 
+/* ==========================================================================
+   SUBTITLE CUSTOMIZER MODAL
+   ========================================================================== */
+.subSettingsModal {
+    max-width: 460px;
+}
+.subPreviewBox {
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 24px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+}
+.subPreviewText {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-weight: 600;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    transition: all 0.2s ease;
+}
+.subSettingsContent {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.subSettingGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.subSettingLabel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+.subOffsetBadge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #ff4d5a;
+    background: rgba(229, 9, 20, 0.15);
+    border: 1px solid rgba(229, 9, 20, 0.3);
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+.subOffsetControls {
+    display: flex;
+    gap: 6px;
+}
+.subOffsetBtn {
+    flex: 1;
+    padding: 8px 4px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.subOffsetBtn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+.subOffsetBtn.is-reset {
+    background: rgba(229, 9, 20, 0.2);
+    border-color: rgba(229, 9, 20, 0.4);
+    color: #ff4d5a;
+}
+.subOptionsRow {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.subOptionChip {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #9ca3af;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+.subOptionChip:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+.subOptionChip.is-active {
+    background: rgba(229, 9, 20, 0.25);
+    border-color: rgba(229, 9, 20, 0.55);
+    color: #fff;
+}
+.subColorChip {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #9ca3af;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.subColorChip:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+.subColorChip.is-active {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--chip-color, #fff);
+    color: #fff;
+}
+.subColorDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--chip-color, #fff);
+}
 
+/* ==========================================================================
+   NETFLIX MATCH PERCENTAGE BADGE
+   ========================================================================== */
+.cardMatchBadge {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #4ade80;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    padding: 2px 6px;
+    border-radius: 4px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+.movieCard:hover .cardMatchBadge {
+    opacity: 1;
+    transform: translateY(0);
+}

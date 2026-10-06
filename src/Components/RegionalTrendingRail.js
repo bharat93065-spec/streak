@@ -1,0 +1,166 @@
+'use client'
+import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
+import Icon from './Icon'
+
+const API = '/api/tmdb'
+const KEY = '84120436235fe71398e95a662f44db8b'
+
+const REGIONS = [
+  { id: 'global', name: 'Global Hits', flag: '🌐', endpoint: `/trending/all/day?api_key=${KEY}` },
+  { id: 'us', name: 'Hollywood (US)', flag: '🇺🇸', endpoint: `/discover/movie?api_key=${KEY}&with_origin_country=US&sort_by=popularity.desc` },
+  { id: 'in', name: 'Bollywood (India)', flag: '🇮🇳', endpoint: `/discover/movie?api_key=${KEY}&with_original_language=hi&sort_by=popularity.desc` },
+  { id: 'kr', name: 'K-Drama & Korea', flag: '🇰🇷', endpoint: `/discover/tv?api_key=${KEY}&with_original_language=ko&sort_by=popularity.desc` },
+  { id: 'jp', name: 'Anime & Japan', flag: '🇯🇵', endpoint: `/discover/tv?api_key=${KEY}&with_original_language=ja&with_genres=16&sort_by=popularity.desc` },
+  { id: 'gb', name: 'British & UK', flag: '🇬🇧', endpoint: `/discover/movie?api_key=${KEY}&with_origin_country=GB&sort_by=popularity.desc` },
+]
+
+export default function RegionalTrendingRail() {
+  const [activeRegion, setActiveRegion] = useState(REGIONS[0].id)
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const cacheRef = useRef(new Map())
+  const scrollRef = useRef(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const region = REGIONS.find((r) => r.id === activeRegion) || REGIONS[0]
+
+    if (cacheRef.current.has(activeRegion)) {
+      setItems(cacheRef.current.get(activeRegion))
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    fetch(`${API}${region.endpoint}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return
+        const parsed = (data.results || [])
+          .filter((x) => x.poster_path && !x.adult)
+          .slice(0, 16)
+          .map((x) => ({
+            id: x.id,
+            title: x.title || x.name || '',
+            kind: x.media_type === 'tv' || activeRegion === 'kr' || activeRegion === 'jp' ? 'tv' : 'movie',
+            img: `https://image.tmdb.org/t/p/w342${x.poster_path}`,
+            vote: x.vote_average ? String(x.vote_average).slice(0, 3) : '',
+            year: String(x.release_date || x.first_air_date || '').slice(0, 4),
+          }))
+        cacheRef.current.set(activeRegion, parsed)
+        setItems(parsed)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeRegion])
+
+  const nudge = (dir) => () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({
+        left: dir * Math.max(300, scrollRef.current.clientWidth * 0.75),
+        behavior: 'smooth',
+      })
+    }
+  }
+
+  const curReg = REGIONS.find((r) => r.id === activeRegion) || REGIONS[0]
+
+  return (
+    <section className="homeRail regionalRail">
+      <div className="homeRailHead">
+        <div className="regionalHeadLeft">
+          <span className="regionalEyebrow">
+            <Icon name="sparkles" />
+            <span>Worldwide Trending</span>
+          </span>
+          <h2>{curReg.flag} {curReg.name}</h2>
+        </div>
+
+        <div className="homeRailActs">
+          <button
+            type="button"
+            className="railNudge"
+            onClick={nudge(-1)}
+            aria-label="Scroll Regional left"
+          >
+            <Icon name="chevron-left" />
+          </button>
+          <button
+            type="button"
+            className="railNudge"
+            onClick={nudge(1)}
+            aria-label="Scroll Regional right"
+          >
+            <span className="railNudgeFlip">
+              <Icon name="chevron-left" />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Region Selector Chips */}
+      <div className="regionalSelectorBar" role="tablist">
+        {REGIONS.map((r) => {
+          const isSelected = r.id === activeRegion
+          return (
+            <button
+              key={r.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              className={`regionalChip ${isSelected ? 'is-active' : ''}`}
+              onClick={() => setActiveRegion(r.id)}
+            >
+              <span className="regionalChipFlag">{r.flag}</span>
+              <span className="regionalChipName">{r.name.split(' (')[0]}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Regional Items Scroll Rail */}
+      <div className="trendingScroll regionalScroll" ref={scrollRef}>
+        {loading && items.length === 0
+          ? Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="regionalCard is-skel" />
+            ))
+          : items.map((item) => {
+              const href = `/${item.kind}/${item.id}`
+              return (
+                <article key={`${activeRegion}-${item.id}`} className="regionalCard">
+                  <Link href={href} className="regionalPosterWrap">
+                    <img
+                      src={item.img}
+                      alt={item.title}
+                      loading="lazy"
+                      className="regionalPosterImg"
+                    />
+                    <div className="regionalPlayOverlay">
+                      <div className="regionalPlayIcon">
+                        <Icon name="play" size={16} />
+                      </div>
+                    </div>
+                    {item.vote && (
+                      <span className="regionalVoteBadge">
+                        <Icon name="star" size={11} /> {item.vote}
+                      </span>
+                    )}
+                  </Link>
+                  <Link href={href} className="regionalTitleLink">
+                    <h3 className="regionalTitle">{item.title}</h3>
+                  </Link>
+                  <span className="regionalYear">{item.year}</span>
+                </article>
+              )
+            })}
+      </div>
+    </section>
+  )
+}

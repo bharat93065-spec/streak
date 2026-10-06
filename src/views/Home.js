@@ -6,6 +6,9 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import Loading from '../Components/Loading'
+import ContinueWatchingRail from '../Components/ContinueWatchingRail'
+import FranchiseHubRail from '../Components/FranchiseHubRail'
+import RegionalTrendingRail from '../Components/RegionalTrendingRail'
 
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
@@ -545,14 +548,16 @@ export default function Home() {
           </section>
         )}
 
-        <Rail title="Continue watching" items={continueWatching} large />
+        <ContinueWatchingRail />
         <Rail title="Top 10" items={top10} ranked skeleton />
+        <RegionalTrendingRail />
         <Rail
           title="In theaters"
           href="/browse?type=movie&sort=popularity.desc"
           items={trending}
           skeleton
         />
+        <FranchiseHubRail />
         <Rail title="My List" href="/list" items={myList} />
         <Rail title="Top rated movies" href="/browse?type=movie&sort=vote_average.desc" items={popular} skeleton />
         <Rail title="Trending shows" href="/browse?type=tv" items={latest} show skeleton />

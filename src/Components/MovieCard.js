@@ -1,11 +1,14 @@
 'use client'
-import React from 'react'
+import React, { useMemo } from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
+import { computeMatchScore } from '../lib/matchScore'
 
-function Card({ img, id, show, rank, title, landscape = false }) {
+function Card({ img, id, show, rank, title, vote, landscape = false }) {
   if (!img || /null/.test(String(img))) return null
   const label = title ? `Watch ${title}` : 'Open title'
+
+  const matchPct = useMemo(() => computeMatchScore(vote || 7.5, [], id), [vote, id])
 
   if (landscape) {
     return (
@@ -26,6 +29,7 @@ function Card({ img, id, show, rank, title, landscape = false }) {
         />
         <div className="cardBackdropScrim" aria-hidden="true" />
         {title && <span className="cardBackdropTitle">{title}</span>}
+        <span className="cardMatchBadge">{matchPct}% Match</span>
         <span className="cardPlay" aria-hidden="true">
           <Icon name="play" />
         </span>
@@ -35,7 +39,11 @@ function Card({ img, id, show, rank, title, landscape = false }) {
   }
 
   return (
-    <Link href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`} className="movieCard" aria-label={label}>
+    <Link
+      href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
+      className="movieCard"
+      aria-label={label}
+    >
       <img
         src={`https://image.tmdb.org/t/p/w342${img}`}
         srcSet={`https://image.tmdb.org/t/p/w185${img} 185w, https://image.tmdb.org/t/p/w342${img} 342w, https://image.tmdb.org/t/p/w500${img} 500w`}
@@ -46,6 +54,7 @@ function Card({ img, id, show, rank, title, landscape = false }) {
         loading="lazy"
         decoding="async"
       />
+      <span className="cardMatchBadge">{matchPct}% Match</span>
       <span className="cardPlay" aria-hidden="true">
         <Icon name="play" />
       </span>
