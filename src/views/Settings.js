@@ -10,18 +10,18 @@ import toast, { Toaster } from 'react-hot-toast'
 
 const SERVERS = [
   {
-    id: 'vidy',
-    name: 'Server 1 (Vidy)',
+    id: 'vidrift',
+    name: 'Server 1 (VidRift)',
     speed: 'Ultra Fast',
     badge: 'Recommended',
-    desc: 'High-speed adaptive HLS streaming with instant start & multi-audio support.',
+    desc: 'High-speed adaptive cloud stream engine with instant start across PC, Mac & Mobile.',
   },
   {
-    id: 'vidrift',
-    name: 'Server 2 (VidRift)',
+    id: 'vidy',
+    name: 'Server 2 (Vidy)',
     speed: 'Fast',
     badge: 'Mirror',
-    desc: 'Reliable cloud stream engine with automated failover and sub-second buffering.',
+    desc: 'Alternative high-speed adaptive HLS streaming mirror with multi-audio support.',
   },
   {
     id: 'vidsrc',
@@ -54,7 +54,7 @@ const SUBTITLE_LANGS = [
 
 export default function Settings() {
   const router = useRouter()
-  const [server, setServer] = useState('vidy')
+  const [server, setServer] = useState('vidrift')
   const [autoplay, setAutoplay] = useState(true)
   const [autoSubtitles, setAutoSubtitles] = useState(true)
   const [subLang, setSubLang] = useState('en')
@@ -68,10 +68,10 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['vidy', 'vidrift', 'vidsrc', 'auto'].includes(s)) {
+      if (s && ['vidrift', 'vidy', 'vidsrc', 'auto'].includes(s) && s !== 'vidy') {
         setServer(s)
       } else {
-        setServer('vidy')
+        setServer('vidrift')
       }
 
       const ap = localStorage.getItem('4movie.autoplay')

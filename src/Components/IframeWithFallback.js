@@ -3,20 +3,20 @@ import { useEffect, useRef, useState } from 'react'
 
 const FALLBACK_SERVERS = [
   {
-    id: 'vidy',
-    name: 'Server 1 (Vidy)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
-        : `https://www.vidy.st/movie/${id}`,
-  },
-  {
     id: 'vidrift',
-    name: 'Server 2 (VidRift)',
+    name: 'Server 1 (VidRift)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
         : `https://embed.vidrift.in/embed/movie/${id}`,
+  },
+  {
+    id: 'vidy',
+    name: 'Server 2 (Vidy)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
+        : `https://www.vidy.st/movie/${id}`,
   },
   {
     id: 'vidsrc',
@@ -74,11 +74,11 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     const iframe = iframeRef.current
     if (!iframe) return
 
-    // Set 8s timeout to flag slow server
+    // Set 6s timeout to flag slow server
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     timeoutRef.current = setTimeout(() => {
       setIsSlow(true)
-    }, 8000)
+    }, 6000)
 
     const handleLoad = () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
