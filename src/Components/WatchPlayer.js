@@ -180,6 +180,33 @@ export default function WatchPlayer({
     }))
   }
 
+  function handleStreamError(err) {
+    console.warn('StreamPlayer reported fatal error, attempting recovery:', err)
+    if (availableTracks.length > 1 && selectedTrack) {
+      const otherTracks = availableTracks.filter((t) => t.url !== selectedTrack.url)
+      if (otherTracks.length > 0) {
+        const nextTrack = otherTracks[0]
+        setSelectedTrack(nextTrack)
+        setSource({
+          type: 'hls',
+          url: nextTrack.url,
+          subtitles: nextTrack.subtitles || [],
+          module: { name: nextTrack.name },
+        })
+        return
+      }
+    }
+    const fallback = SERVERS.find((s) => s.id === 'vidrift') || SERVERS[1]
+    if (fallback?.url) {
+      setSource({
+        type: 'iframe',
+        url: fallback.url(kind, id, curSeason, curEpisode),
+        subtitles: [],
+        module: { name: fallback.name },
+      })
+    }
+  }
+
   function handleEpisodeClick(s, e) {
     setCurSeason(s)
     setCurEpisode(e)
@@ -728,6 +755,7 @@ export default function WatchPlayer({
             onNext={onNext}
             onEnded={() => next && onNext?.()}
             onTime={onTime}
+            onError={handleStreamError}
           />
         ) : (
           <IframeWithFallback

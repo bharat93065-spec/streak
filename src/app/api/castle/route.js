@@ -256,7 +256,7 @@ export async function GET(request) {
         const vEnc = await vRes.text();
         const vJson = await decrypt(cryptoKey, fullKey, vEnc);
         const videoUrl = vJson?.data?.videoUrl;
-        if (!videoUrl) return null;
+        if (!videoUrl || videoUrl.includes("preview") || videoUrl.includes("_preview_")) return null;
 
         const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
         const quality = resMatch ? `${resMatch[1]}p` : "720p";
@@ -314,7 +314,7 @@ export async function GET(request) {
           const vEnc = await vRes.text();
           const vJson = await decrypt(cryptoKey, fullKey, vEnc);
           const videoUrl = vJson?.data?.videoUrl;
-          if (videoUrl) {
+          if (videoUrl && !videoUrl.includes("preview") && !videoUrl.includes("_preview_")) {
             const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
             const quality = resMatch ? `${resMatch[1]}p` : "720p";
             const proxiedUrl = workerUrl

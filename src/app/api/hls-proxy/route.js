@@ -5,12 +5,20 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 function proxyUrl(abs) {
+  if (abs.startsWith('/api/hls-proxy')) return abs;
   return `/api/hls-proxy?url=${encodeURIComponent(abs)}`;
 }
 
 function rewriteUri(raw, base) {
   try {
-    return proxyUrl(new URL(raw, base).href);
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return raw;
+    const u = new URL(trimmed, base);
+    // Inherit auth tokens if the segment URL has none but parent playlist does
+    if (!u.search && base.search) {
+      u.search = base.search;
+    }
+    return proxyUrl(u.href);
   } catch {
     return raw;
   }
@@ -37,9 +45,9 @@ function rewritePlaylist(text, sourceUrl) {
 async function fetchUpstream(url, extra = {}) {
   const origin = new URL(url).origin;
   const referers = [
+    "",
     extra.referer,
     `${origin}/`,
-    "",
     "https://cloudorchestranova.com/",
     "https://vidsrc.pm/",
   ].filter((r, idx, arr) => (r === "" ? true : Boolean(r)) && arr.indexOf(r) === idx);
@@ -107,8 +115,9 @@ export async function GET(request) {
     });
   }
 
-  const isPlaylist = parsed.pathname.endsWith(".m3u8") || target.includes(".m3u8");
-  const isVtt = parsed.pathname.endsWith(".vtt") || target.includes(".vtt");
+  const ct = upstream.headers.get("content-type") || "";
+  const isPlaylist = parsed.pathname.endsWith(".m3u8") || target.includes(".m3u8") || ct.includes("mpegurl");
+  const isVtt = parsed.pathname.endsWith(".vtt") || target.includes(".vtt") || ct.includes("text/vtt");
   const isSrt = parsed.pathname.endsWith(".srt") || target.includes(".srt");
 
   const headers = {

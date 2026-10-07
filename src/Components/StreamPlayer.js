@@ -75,6 +75,7 @@ export default function StreamPlayer({
   onNext,
   onEnded,
   onTime,
+  onError,
 }) {
   const el = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
@@ -187,20 +188,22 @@ export default function StreamPlayer({
             hls = new Ctor({
               enableWorker: true,
               lowLatencyMode: false,
-              backBufferLength: 30,
-              maxBufferLength: 30,
-              maxMaxBufferLength: 60,
-              maxBufferSize: 30 * 1000 * 1000,
-              maxBufferHole: 0.5,
-              maxBufferHoleWalkRatio: 0.5,
-              highBufferWatchdogPeriod: 3,
-              nudgeOffset: 0.1,
-              nudgeMaxRetry: 5,
+              backBufferLength: 60,
+              maxBufferLength: 60,
+              maxMaxBufferLength: 120,
+              maxBufferSize: 60 * 1000 * 1000,
+              maxBufferHole: 0.8,
+              maxSeekHole: 2,
+              highBufferWatchdogPeriod: 2,
+              nudgeOffset: 0.2,
+              nudgeMaxRetry: 10,
+              maxFragLookUpTolerance: 0.25,
               startFragPrefetch: true,
-              fragLoadingTimeOut: 15000,
-              manifestLoadingTimeOut: 10000,
-              fragLoadingMaxRetry: 4,
-              manifestLoadingMaxRetry: 3,
+              fragLoadingTimeOut: 20000,
+              manifestLoadingTimeOut: 12000,
+              fragLoadingMaxRetry: 6,
+              fragLoadingRetryDelay: 500,
+              manifestLoadingMaxRetry: 4,
             })
             hls.loadSource(src)
             hls.attachMedia(video)
@@ -264,18 +267,28 @@ export default function StreamPlayer({
               if (dead || !data?.fatal) return
               if (data.type === Ctor.ErrorTypes.MEDIA_ERROR) {
                 mediaErrorCount++
-                if (mediaErrorCount <= 2) {
+                if (mediaErrorCount === 1) {
+                  hls.recoverMediaError()
+                } else if (mediaErrorCount === 2) {
+                  try {
+                    hls.swapAudioCodec()
+                  } catch {}
                   hls.recoverMediaError()
                 } else {
                   hls.destroy()
+                  onError?.(data)
                 }
               } else if (data.type === Ctor.ErrorTypes.NETWORK_ERROR) {
                 networkErrorCount++
-                if (networkErrorCount <= 3) {
-                  setTimeout(() => { if (!dead && hls) hls.startLoad() }, 1000)
+                if (networkErrorCount <= 4) {
+                  setTimeout(() => { if (!dead && hls) hls.startLoad() }, 800)
                 } else {
                   hls.destroy()
+                  onError?.(data)
                 }
+              } else {
+                hls.destroy()
+                onError?.(data)
               }
             })
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
