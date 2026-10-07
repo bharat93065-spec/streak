@@ -222,12 +222,20 @@ export default function StreamPlayer({
               hls = new Ctor({
                 enableWorker: true,
                 lowLatencyMode: false,
-                backBufferLength: 90,
-                maxBufferLength: 60,
-                maxMaxBufferLength: 120,
-                maxBufferSize: 60 * 1000 * 1000,
-                fragLoadingMaxRetry: 6,
-                manifestLoadingMaxRetry: 4,
+                backBufferLength: 30,
+                maxBufferLength: 30,
+                maxMaxBufferLength: 60,
+                maxBufferSize: 30 * 1000 * 1000,
+                maxBufferHole: 0.5,
+                maxBufferHoleWalkRatio: 0.5,
+                highBufferWatchdogPeriod: 3,
+                nudgeOffset: 0.1,
+                nudgeMaxRetry: 5,
+                startFragPrefetch: true,
+                fragLoadingTimeOut: 15000,
+                manifestLoadingTimeOut: 10000,
+                fragLoadingMaxRetry: 4,
+                manifestLoadingMaxRetry: 3,
               })
               hls.loadSource(src)
               hls.attachMedia(video)
@@ -300,10 +308,15 @@ export default function StreamPlayer({
       art.on('ready', () => {
         if (defaultSubUrl) art.subtitle.show = true
       })
+      let lastReportedSec = -1
       art.on('video:timeupdate', () => {
         if (!art.duration) return
         lastTimeRef.current = art.currentTime
-        onTime?.({ current: art.currentTime, duration: art.duration })
+        const sec = Math.floor(art.currentTime)
+        if (sec !== lastReportedSec) {
+          lastReportedSec = sec
+          onTime?.({ current: art.currentTime, duration: art.duration })
+        }
       })
       art.on('video:ended', () => onEnded?.())
     }

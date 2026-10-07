@@ -3,6 +3,10 @@
 const STORAGE_KEY = 'streak:continue-watching'
 const MAX_ITEMS = 20
 
+let lastSaveTime = 0
+let pendingSaveTimer = null
+let pendingItem = null
+
 export function getContinueWatching() {
   if (typeof window === 'undefined') return []
   try {
@@ -15,8 +19,10 @@ export function getContinueWatching() {
   }
 }
 
-export function saveContinueWatching(item) {
-  if (typeof window === 'undefined' || !item?.id || !item?.kind) return
+function flushSave() {
+  if (!pendingItem || typeof window === 'undefined') return
+  const item = pendingItem
+  pendingItem = null
   try {
     const list = getContinueWatching()
     const key = `${item.kind}:${item.id}`
@@ -49,9 +55,35 @@ export function saveContinueWatching(item) {
   }
 }
 
+export function saveContinueWatching(item, immediate = false) {
+  if (typeof window === 'undefined' || !item?.id || !item?.kind) return
+  pendingItem = item
+  const now = Date.now()
+
+  if (immediate || now - lastSaveTime > 5000) {
+    lastSaveTime = now
+    if (pendingSaveTimer) {
+      clearTimeout(pendingSaveTimer)
+      pendingSaveTimer = null
+    }
+    flushSave()
+  } else if (!pendingSaveTimer) {
+    pendingSaveTimer = setTimeout(() => {
+      lastSaveTime = Date.now()
+      pendingSaveTimer = null
+      flushSave()
+    }, 5000)
+  }
+}
+
 export function removeContinueWatching(kind, id) {
   if (typeof window === 'undefined') return
   try {
+    if (pendingSaveTimer) {
+      clearTimeout(pendingSaveTimer)
+      pendingSaveTimer = null
+    }
+    pendingItem = null
     const list = getContinueWatching()
     const nextList = list.filter((x) => !(x.kind === kind && String(x.id) === String(id)))
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextList))

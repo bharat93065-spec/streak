@@ -492,7 +492,10 @@ export default function WatchPlayer({
       const listed = runtime > 0 ? runtime * 60 : 0
       const inCredits =
         listed && duration > listed + 20 && current >= Math.max(0, listed - 10)
-      setOfferNext(remain <= tail || inCredits)
+      setOfferNext((prev) => {
+        const nextVal = Boolean(remain <= tail || inCredits)
+        return prev === nextVal ? prev : nextVal
+      })
     },
     [next, runtime, id, kind, title, backdrop, curSeason, curEpisode]
   )

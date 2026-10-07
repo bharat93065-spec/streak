@@ -35,47 +35,39 @@ function rewritePlaylist(text, sourceUrl) {
 }
 
 async function fetchUpstream(url, extra = {}) {
+  const origin = new URL(url).origin;
   const referers = [
     extra.referer,
+    `${origin}/`,
+    "",
     "https://cloudorchestranova.com/",
     "https://vidsrc.pm/",
-    "https://vidsrcme.ru/",
-    `${new URL(url).origin}/`,
-  ].filter(Boolean);
+  ].filter((r, idx, arr) => (r === "" ? true : Boolean(r)) && arr.indexOf(r) === idx);
 
   let last = null;
-  const seen = new Set();
   for (const referer of referers) {
-    if (seen.has(referer)) continue;
-    seen.add(referer);
     const headers = {
       "User-Agent": UA,
-      Referer: referer,
-      Origin: referer.replace(/\/$/, ""),
       Accept: "*/*",
     };
+    if (referer) {
+      headers.Referer = referer;
+      headers.Origin = referer.replace(/\/$/, "");
+    }
     if (extra.range) headers.Range = extra.range;
-    last = await fetch(url, { headers, redirect: "follow", cache: "no-store" });
-    if (last.ok || last.status === 206) return last;
+
+    try {
+      last = await fetch(url, {
+        headers,
+        redirect: "follow",
+        cf: { cacheTtl: 86400, cacheEverything: true },
+      });
+      if (last.ok || last.status === 206) return last;
+    } catch {
+      /* continue */
+    }
   }
   return last;
-}
-
-function sniffMime(bytes, ct, path = "") {
-  if (bytes[0] === 0x47) return "video/mp2t";
-  let box = "";
-  if (bytes.length > 8) {
-    box = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
-  }
-  if (box === "ftyp" || box === "moof" || box === "sidx" || box === "styp") {
-    return "video/mp4";
-  }
-  if (/\.(jpg|jpeg|png|webp)($|\?)/i.test(path)) {
-    return "video/mp2t";
-  }
-  if (bytes.length === 16) return "application/octet-stream";
-  if (ct && !ct.includes("text/html") && !ct.includes("application/json")) return ct;
-  return "application/octet-stream";
 }
 
 export async function GET(request) {
@@ -115,39 +107,42 @@ export async function GET(request) {
     });
   }
 
-  const ct = (upstream.headers.get("content-type") || "").toLowerCase();
-  const buf = new Uint8Array(await upstream.arrayBuffer());
-  const peek = new TextDecoder().decode(buf.subarray(0, 16));
-  const isPlaylist = peek.startsWith("#EXTM3U");
-  const isVtt = peek.startsWith("WEBVTT") || parsed.pathname.endsWith(".vtt");
-  const isSrt = parsed.pathname.endsWith(".srt");
+  const isPlaylist = parsed.pathname.endsWith(".m3u8") || target.includes(".m3u8");
+  const isVtt = parsed.pathname.endsWith(".vtt") || target.includes(".vtt");
+  const isSrt = parsed.pathname.endsWith(".srt") || target.includes(".srt");
 
   const headers = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
-    "Cache-Control": "no-store",
     "Accept-Ranges": "bytes",
   };
 
   if (isPlaylist) {
+    const text = await upstream.text();
     headers["Content-Type"] = "application/vnd.apple.mpegurl";
-    return new Response(rewritePlaylist(new TextDecoder().decode(buf), parsed.href), { headers });
+    headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+    return new Response(rewritePlaylist(text, parsed.href), { headers });
   }
 
   if (isVtt || isSrt) {
     headers["Content-Type"] = isSrt ? "application/x-subrip" : "text/vtt; charset=utf-8";
-    return new Response(buf, { headers });
+    headers["Cache-Control"] = "public, max-age=86400, s-maxage=604800";
+    return new Response(upstream.body, { headers });
   }
 
-  const mime = sniffMime(buf, ct, parsed.pathname);
-  headers["Content-Type"] = mime;
-  headers["Content-Length"] = String(buf.length);
+  // Media segment: stream directly to player with edge caching
+  const isMp4 = parsed.pathname.endsWith(".mp4") || target.includes(".mp4");
+  headers["Content-Type"] = isMp4 ? "video/mp4" : "video/mp2t";
+  headers["Cache-Control"] = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
+
+  const cl = upstream.headers.get("content-length");
+  if (cl) headers["Content-Length"] = cl;
 
   if (upstream.status === 206) {
     const cr = upstream.headers.get("content-range");
     if (cr) headers["Content-Range"] = cr;
-    return new Response(buf, { status: 206, headers });
+    return new Response(upstream.body, { status: 206, headers });
   }
 
-  return new Response(buf, { headers });
+  return new Response(upstream.body, { headers });
 }
