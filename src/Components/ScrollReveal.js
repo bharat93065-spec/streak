@@ -23,17 +23,20 @@ function attachRowDrag(el) {
     pointerId = e.pointerId
     startX = e.clientX
     scrollLeft = el.scrollLeft
-    try {
-      el.setPointerCapture(e.pointerId)
-    } catch {}
+    // Do NOT call setPointerCapture here: capturing pointer on pointerdown redirects
+    // pointerup and click events to the row element, preventing child links and cards
+    // from ever receiving click events on desktop PC/Mac.
   })
 
   el.addEventListener('pointermove', (e) => {
     if (!isDown || e.pointerId !== pointerId) return
     const dx = e.clientX - startX
-    if (!hasMoved && Math.abs(dx) > 5) {
+    if (!hasMoved && Math.abs(dx) > 6) {
       hasMoved = true
       el.classList.add('row-drag')
+      try {
+        el.setPointerCapture(pointerId)
+      } catch {}
     }
     if (hasMoved) {
       el.scrollLeft = scrollLeft - dx
@@ -44,17 +47,20 @@ function attachRowDrag(el) {
     if (!isDown) return
     if (pointerId != null) {
       try {
-        el.releasePointerCapture(pointerId)
+        if (el.hasPointerCapture?.(pointerId)) {
+          el.releasePointerCapture(pointerId)
+        }
       } catch {}
     }
+    const didMove = hasMoved
     isDown = false
     pointerId = null
     el.classList.remove('row-drag')
-    if (hasMoved) {
+    if (didMove) {
       el.dataset.ate = '1'
       setTimeout(() => {
         el.dataset.ate = ''
-      }, 100)
+      }, 150)
     }
   }
 

@@ -883,6 +883,7 @@ a {
     position: relative;
     display: block;
     flex: 0 0 auto;
+    cursor: pointer;
     line-height: 0;
     border-radius: 10px;
     transform-origin: center center;

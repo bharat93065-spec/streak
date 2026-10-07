@@ -11,20 +11,20 @@ const FALLBACK_SERVERS = [
         : `https://embed.vidrift.in/embed/movie/${id}`,
   },
   {
-    id: 'vidy',
-    name: 'Server 2 (Vidy)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
-        : `https://www.vidy.st/movie/${id}`,
-  },
-  {
     id: 'vidsrc',
-    name: 'Server 3 (VidSrc)',
+    name: 'Server 2 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
+  },
+  {
+    id: 'vidy',
+    name: 'Server 3 (Vidy)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
+        : `https://www.vidy.st/movie/${id}`,
   },
 ]
 

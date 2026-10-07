@@ -17,18 +17,18 @@ const SERVERS = [
     desc: 'High-speed adaptive cloud stream engine with instant start across PC, Mac & Mobile.',
   },
   {
+    id: 'vidsrc',
+    name: 'Server 2 (VidSrc)',
+    speed: 'Fast',
+    badge: 'Backup',
+    desc: 'Worldwide content mirror offering full movie and television series catalog with clean SSL.',
+  },
+  {
     id: 'vidy',
-    name: 'Server 2 (Vidy)',
+    name: 'Server 3 (Vidy)',
     speed: 'Fast',
     badge: 'Mirror',
     desc: 'Alternative high-speed adaptive HLS streaming mirror with multi-audio support.',
-  },
-  {
-    id: 'vidsrc',
-    name: 'Server 3 (VidSrc)',
-    speed: 'Standard',
-    badge: 'Backup',
-    desc: 'Worldwide content mirror offering full movie and television series catalog.',
   },
   {
     id: 'auto',
