@@ -14,8 +14,14 @@ const TMDB_API_KEY = "84120436235fe71398e95a662f44db8b";
 // In-memory Edge cache
 let cachedKey = null;
 const streamCache = new Map();
-const CACHE_TTL_HIT = 12 * 3600 * 1000;
-const CACHE_TTL_MISS = 5 * 60 * 1000;
+const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours (Castle signed auth_key expires in ~3 hours)
+const CACHE_TTL_MISS = 30 * 1000; // 30 seconds
+
+function safeJsonParse(jsonStr) {
+  // Preserve 64-bit snowflake integer precision without rounding
+  const safeStr = jsonStr.replace(/:\s*(-?\d{15,})/g, ':"$1"');
+  return JSON.parse(safeStr);
+}
 
 async function getSecurityKey() {
   if (cachedKey && Date.now() < cachedKey.expiresAt) {
@@ -45,7 +51,7 @@ async function getSecurityKey() {
 async function decrypt(cryptoKey, iv, encText) {
   const cipherBytes = Uint8Array.from(atob(encText.trim()), (c) => c.charCodeAt(0));
   const decryptedBuf = await crypto.subtle.decrypt({ name: "AES-CBC", iv: iv }, cryptoKey, cipherBytes);
-  return JSON.parse(new TextDecoder().decode(decryptedBuf));
+  return safeJsonParse(new TextDecoder().decode(decryptedBuf));
 }
 
 export async function GET(request) {
@@ -65,7 +71,9 @@ export async function GET(request) {
       {
         headers: {
           "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400",
+          "Cache-Control": cached.streams.length
+            ? "public, max-age=900, s-maxage=7200, stale-while-revalidate=1800"
+            : "no-store",
         },
       }
     );
@@ -126,7 +134,7 @@ export async function GET(request) {
     const { cryptoKey, fullKey } = await getSecurityKey();
     const query = year ? `${title} ${year}` : title;
     const searchUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(query)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
-    const searchRes = await fetch(searchUrl, {
+    let searchRes = await fetch(searchUrl, {
       headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
       signal: AbortSignal.timeout(6000),
     });
@@ -135,19 +143,41 @@ export async function GET(request) {
       return Response.json({ ok: false, streams: [] });
     }
 
-    const searchEnc = await searchRes.text();
-    const searchData = await decrypt(cryptoKey, fullKey, searchEnc);
-    const rows = searchData?.data?.rows || [];
+    let searchData = await decrypt(cryptoKey, fullKey, await searchRes.text());
+    let rows = searchData?.data?.rows || [];
+
+    // Fallback: If search with year returned 0 results, retry with clean title
+    if (!rows.length && year) {
+      const retryUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(title)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
+      const retryRes = await fetch(retryUrl, {
+        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (retryRes.ok) {
+        searchData = await decrypt(cryptoKey, fullKey, await retryRes.text());
+        rows = searchData?.data?.rows || [];
+      }
+    }
+
     if (!rows.length) {
       streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return Response.json({ ok: false, streams: [] });
     }
 
     const normTitle = title.toLowerCase().replace(/[^a-z0-9]/g, "");
-    let matched = rows.find((r) => {
+    const expectedType = type === "tv" ? 1 : 2;
+    const typeMatched = rows.filter((r) => r.movieType === expectedType);
+    const pool = typeMatched.length > 0 ? typeMatched : rows;
+
+    const exact = pool.find((r) => {
+      const rTitle = (r.title || r.name || r.enTitle || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return rTitle === normTitle;
+    });
+
+    let matched = exact || pool.find((r) => {
       const rTitle = (r.title || r.name || r.enTitle || "").toLowerCase().replace(/[^a-z0-9]/g, "");
       return rTitle.includes(normTitle) || normTitle.includes(rTitle);
-    }) || rows[0];
+    }) || pool[0] || rows[0];
 
     const movieId = String(matched.id || matched.redirectIdStr);
     const detailUrl = `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${movieId}&packageName=${PACKAGE_NAME}`;
@@ -253,9 +283,25 @@ export async function GET(request) {
           }
         );
         if (!vRes.ok) return null;
-        const vEnc = await vRes.text();
-        const vJson = await decrypt(cryptoKey, fullKey, vEnc);
-        const videoUrl = vJson?.data?.videoUrl;
+        let vEnc = await vRes.text();
+        let vJson = await decrypt(cryptoKey, fullKey, vEnc);
+        let videoUrl = vJson?.data?.videoUrl;
+        if (!videoUrl) {
+          payload.resolution = "1";
+          const rRes = await fetch(
+            `${BASE_URL}/film-api/v2.0.1/movie/getVideo2?clientType=${CLIENT_TYPE}&packageName=${PACKAGE_NAME}&channel=${CHANNEL}&lang=${LANG}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Linux; Android 13)" },
+              body: JSON.stringify(payload),
+              signal: AbortSignal.timeout(4000),
+            }
+          );
+          if (rRes.ok) {
+            vJson = await decrypt(cryptoKey, fullKey, await rRes.text());
+            videoUrl = vJson?.data?.videoUrl;
+          }
+        }
         if (!videoUrl || videoUrl.includes("preview") || videoUrl.includes("_preview_")) return null;
 
         const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
@@ -344,7 +390,7 @@ export async function GET(request) {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Cache-Control": streams.length
-            ? "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400"
+            ? "public, max-age=900, s-maxage=7200, stale-while-revalidate=1800"
             : "no-store",
         },
       }
