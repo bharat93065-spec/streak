@@ -9,8 +9,13 @@ const PACKAGE_NAME = "com.external.castle";
 const APK_SIGN_KEY = "ED0955EB04E67A1D9F3305B95454FED485261475";
 const SUFFIX = "T!BgJB";
 const LANG_PRIORITY = ["hi", "en", "ta", "te", "ml", "kn", "bn", "mr", "pa", "es", "ja", "ko"];
+const TMDB_API_KEY = "84120436235fe71398e95a662f44db8b";
 
+// In-memory Edge cache
 let cachedKey = null;
+const streamCache = new Map();
+const CACHE_TTL_HIT = 12 * 3600 * 1000;
+const CACHE_TTL_MISS = 5 * 60 * 1000;
 
 async function getSecurityKey() {
   if (cachedKey && Date.now() < cachedKey.expiresAt) {
@@ -52,6 +57,20 @@ export async function GET(request) {
   const season = Number(searchParams.get("season")) || 1;
   const episode = Number(searchParams.get("episode")) || 1;
 
+  const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
+  const cached = streamCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < (cached.streams.length ? CACHE_TTL_HIT : CACHE_TTL_MISS)) {
+    return Response.json(
+      { ok: true, streams: cached.streams },
+      {
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400",
+        },
+      }
+    );
+  }
+
   // 1. If an external worker is configured, try querying it first
   const workerUrl = (process.env.WORKER_STREAM_PROXY_URL || "").replace(/\/+$/, "");
   const workerKey = process.env.WORKER_API_KEY || "";
@@ -68,13 +87,17 @@ export async function GET(request) {
 
       const wRes = await fetch(`${workerUrl}/castle?${p.toString()}`, {
         headers: workerKey ? { "X-API-Key": workerKey } : {},
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(6000),
       });
       if (wRes.ok) {
         const wJson = await wRes.json();
         if (wJson?.ok && Array.isArray(wJson.streams) && wJson.streams.length > 0) {
+          streamCache.set(cacheKey, { at: Date.now(), streams: wJson.streams });
           return Response.json(wJson, {
-            headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" },
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Cache-Control": "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400",
+            },
           });
         }
       }
@@ -84,9 +107,8 @@ export async function GET(request) {
   // 2. Fetch TMDB details if title or year are missing
   if ((!title || !year) && tmdbId) {
     try {
-      const tmdbApiKey = "439c478a771f35c05022f9feabcca01c";
-      const tmdbUrl = `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${tmdbApiKey}`;
-      const tmdbRes = await fetch(tmdbUrl, { signal: AbortSignal.timeout(5000) });
+      const tmdbUrl = `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}`;
+      const tmdbRes = await fetch(tmdbUrl, { signal: AbortSignal.timeout(4000) });
       if (tmdbRes.ok) {
         const data = await tmdbRes.json();
         title = title || data.title || data.name || data.original_title || data.original_name;
@@ -106,9 +128,10 @@ export async function GET(request) {
     const searchUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(query)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
     const searchRes = await fetch(searchUrl, {
       headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!searchRes.ok) {
+      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return Response.json({ ok: false, streams: [] });
     }
 
@@ -116,6 +139,7 @@ export async function GET(request) {
     const searchData = await decrypt(cryptoKey, fullKey, searchEnc);
     const rows = searchData?.data?.rows || [];
     if (!rows.length) {
+      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return Response.json({ ok: false, streams: [] });
     }
 
@@ -129,9 +153,10 @@ export async function GET(request) {
     const detailUrl = `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${movieId}&packageName=${PACKAGE_NAME}`;
     const detailRes = await fetch(detailUrl, {
       headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!detailRes.ok) {
+      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return Response.json({ ok: false, streams: [] });
     }
 
@@ -151,7 +176,7 @@ export async function GET(request) {
           `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${targetMovieId}&packageName=${PACKAGE_NAME}`,
           {
             headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(6000),
           }
         );
         if (sRes.ok) {
@@ -166,15 +191,18 @@ export async function GET(request) {
     }
 
     if (!targetEpisode) {
+      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return Response.json({ ok: false, streams: [] });
     }
 
     const episodeId = String(targetEpisode.id);
     const rawTracks = targetEpisode.tracks || [];
+
+    // Proxy subtitles through /api/hls-proxy so they have CORS headers and Edge cache
     const subtitles = (targetEpisode.subtitles || []).map((sub) => ({
       lang: sub.abbreviate || "en",
       label: sub.title || sub.languageName || "English",
-      url: sub.url,
+      url: `/api/hls-proxy?url=${encodeURIComponent(sub.url)}`,
     }));
 
     const deduplicatedTracks = [];
@@ -233,7 +261,6 @@ export async function GET(request) {
         const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
         const quality = resMatch ? `${resMatch[1]}p` : "720p";
 
-        // Route through proxy so segments are accessible with CORS & valid TLS
         const proxiedUrl = workerUrl
           ? `${workerUrl}/hls-proxy?url=${encodeURIComponent(videoUrl)}`
           : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}`;
@@ -254,12 +281,9 @@ export async function GET(request) {
     };
 
     if (selectedTracks.length > 0) {
-      for (let i = 0; i < selectedTracks.length; i += 3) {
-        const batch = selectedTracks.slice(i, i + 3);
-        const batchResults = await Promise.all(batch.map(fetchTrack));
-        for (const it of batchResults) {
-          if (it) streams.push(it);
-        }
+      const allResults = await Promise.all(selectedTracks.map(fetchTrack));
+      for (const it of allResults) {
+        if (it) streams.push(it);
       }
     }
 
@@ -283,7 +307,7 @@ export async function GET(request) {
             method: "POST",
             headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Linux; Android 13)" },
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(6000),
           }
         );
         if (vRes.ok) {
@@ -312,12 +336,16 @@ export async function GET(request) {
       } catch {}
     }
 
+    streamCache.set(cacheKey, { at: Date.now(), streams });
+
     return Response.json(
       { ok: true, streams },
       {
         headers: {
           "Access-Control-Allow-Origin": "*",
-          "Cache-Control": streams.length ? "public, max-age=1800" : "no-store",
+          "Cache-Control": streams.length
+            ? "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400"
+            : "no-store",
         },
       }
     );

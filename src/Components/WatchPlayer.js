@@ -77,7 +77,7 @@ export default function WatchPlayer({
   const [error, setError] = useState('')
   const [chrome, setChrome] = useState(true)
   const [offerNext, setOfferNext] = useState(false)
-  const [server, setServer] = useState('auto')
+  const [server, setServer] = useState(() => readServer())
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
   const [availableTracks, setAvailableTracks] = useState([])
   const [selectedTrack, setSelectedTrack] = useState(null)
@@ -97,10 +97,6 @@ export default function WatchPlayer({
     initialSeasons?.filter((s) => s.season_number > 0) || []
   )
   const [episodesMap, setEpisodesMap] = useState({})
-
-  useEffect(() => {
-    setServer(readServer())
-  }, [])
 
   // Sleep Timer countdown interval
   useEffect(() => {
@@ -1013,7 +1009,6 @@ export default function WatchPlayer({
             episode={curEpisode}
             onFallback={(_serverName, _nextUrl, serverId) => {
               if (serverId) {
-                setServer(serverId)
                 try {
                   localStorage.setItem(SERVER_KEY, serverId)
                 } catch {
