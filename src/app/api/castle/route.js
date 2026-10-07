@@ -17,6 +17,55 @@ const streamCache = new Map();
 const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours (Castle signed auth_key expires in ~3 hours)
 const CACHE_TTL_MISS = 30 * 1000; // 30 seconds
 
+function scoreCandidate(candidate, title, year, type) {
+  const cTitle = (candidate.title || candidate.name || candidate.enTitle || "").trim();
+  const normC = cTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normQ = title.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  if (!normC) return -999;
+  if (normC === normQ) return 1000;
+
+  let score = 0;
+  const expectedType = type === "tv" ? 1 : 2;
+  if (candidate.movieType === expectedType) score += 60;
+  else if (candidate.movieType) score -= 40;
+
+  // Year check
+  const cYear = String(candidate.releaseDate || candidate.year || candidate.firstAirDate || "").slice(0, 4);
+  if (year && cYear) {
+    if (cYear === String(year)) score += 50;
+    else score -= 30;
+  }
+
+  // Number / sequel consistency
+  const qNums = (title.match(/\b\d+\b/g) || []).join("");
+  const cNums = (cTitle.match(/\b\d+\b/g) || []).join("");
+  if (qNums && cNums) {
+    if (qNums === cNums) score += 40;
+    else score -= 80;
+  } else if (qNums && !cNums) {
+    score -= 60;
+  } else if (!qNums && cNums) {
+    score -= 30;
+  }
+
+  // Token overlap
+  const qTokens = title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const cTokens = cTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const qSet = new Set(qTokens);
+  const cSet = new Set(cTokens);
+  let matchedTokens = 0;
+  for (const t of qSet) {
+    if (cSet.has(t)) matchedTokens++;
+  }
+  const tokenRecall = qSet.size ? matchedTokens / qSet.size : 0;
+  score += Math.round(tokenRecall * 100);
+
+  if (normC.startsWith(normQ)) score += 30;
+
+  return score;
+}
+
 function safeJsonParse(jsonStr) {
   // Preserve 64-bit snowflake integer precision without rounding
   const safeStr = jsonStr.replace(/:\s*(-?\d{15,})/g, ':"$1"');
@@ -132,11 +181,12 @@ export async function GET(request) {
 
   try {
     const { cryptoKey, fullKey } = await getSecurityKey();
-    const query = year ? `${title} ${year}` : title;
+    const cleanTitle = title.replace(/[:\-&_]/g, " ").replace(/\s+/g, " ").trim();
+    const query = cleanTitle || title;
     const searchUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(query)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
     let searchRes = await fetch(searchUrl, {
       headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(5000),
     });
     if (!searchRes.ok) {
       streamCache.set(cacheKey, { at: Date.now(), streams: [] });
@@ -146,12 +196,13 @@ export async function GET(request) {
     let searchData = await decrypt(cryptoKey, fullKey, await searchRes.text());
     let rows = searchData?.data?.rows || [];
 
-    // Fallback: If search with year returned 0 results, retry with clean title
-    if (!rows.length && year) {
-      const retryUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(title)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
+    // Fallback: If clean title returned 0 results, retry with original title or title+year
+    if (!rows.length) {
+      const altQuery = year ? `${cleanTitle} ${year}` : title;
+      const retryUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(altQuery)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
       const retryRes = await fetch(retryUrl, {
         headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(5000),
       });
       if (retryRes.ok) {
         searchData = await decrypt(cryptoKey, fullKey, await retryRes.text());
@@ -164,20 +215,16 @@ export async function GET(request) {
       return Response.json({ ok: false, streams: [] });
     }
 
-    const normTitle = title.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const expectedType = type === "tv" ? 1 : 2;
-    const typeMatched = rows.filter((r) => r.movieType === expectedType);
-    const pool = typeMatched.length > 0 ? typeMatched : rows;
+    // Rank candidates using scoreCandidate to find the most accurate match
+    rows.sort((a, b) => scoreCandidate(b, title, year, type) - scoreCandidate(a, title, year, type));
+    const matched = rows[0];
+    const bestScore = scoreCandidate(matched, title, year, type);
 
-    const exact = pool.find((r) => {
-      const rTitle = (r.title || r.name || r.enTitle || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      return rTitle === normTitle;
-    });
-
-    let matched = exact || pool.find((r) => {
-      const rTitle = (r.title || r.name || r.enTitle || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      return rTitle.includes(normTitle) || normTitle.includes(rTitle);
-    }) || pool[0] || rows[0];
+    // If best match score is too low, avoid picking a completely unrelated title
+    if (bestScore < 10) {
+      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+      return Response.json({ ok: false, streams: [] });
+    }
 
     const movieId = String(matched.id || matched.redirectIdStr);
     const detailUrl = `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${movieId}&packageName=${PACKAGE_NAME}`;

@@ -185,28 +185,60 @@ export default function StreamPlayer({
       customType: {
         m3u8(video, src) {
           if (Ctor?.isSupported()) {
+            const resumePos = lastTimeRef.current || initialTime || 0
             hls = new Ctor({
               enableWorker: true,
               lowLatencyMode: false,
-              backBufferLength: 60,
+              startPosition: resumePos > 2 ? resumePos : -1,
+              stretchShortVideoTrack: true,
+              maxAudioFramesDrift: 4,
+              maxBufferHole: 0.5,
+              maxSeekHole: 2,
+              highBufferWatchdogPeriod: 2,
+              nudgeOnVideoHole: true,
+              nudgeOffset: 0.05,
+              nudgeMaxRetry: 5,
+              maxFragLookUpTolerance: 0.25,
+              startFragPrefetch: true,
+              backBufferLength: 45,
               maxBufferLength: 60,
               maxMaxBufferLength: 120,
               maxBufferSize: 60 * 1000 * 1000,
-              maxBufferHole: 0.8,
-              maxSeekHole: 2,
-              highBufferWatchdogPeriod: 2,
-              nudgeOffset: 0.2,
-              nudgeMaxRetry: 10,
-              maxFragLookUpTolerance: 0.25,
-              startFragPrefetch: true,
-              fragLoadingTimeOut: 20000,
-              manifestLoadingTimeOut: 12000,
-              fragLoadingMaxRetry: 6,
-              fragLoadingRetryDelay: 500,
+              fragLoadingTimeOut: 15000,
+              manifestLoadingTimeOut: 10000,
+              fragLoadingMaxRetry: 5,
+              fragLoadingRetryDelay: 300,
               manifestLoadingMaxRetry: 4,
+              appendErrorMaxRetry: 5,
+              forceKeyFrameOnDiscontinuity: true,
             })
             hls.loadSource(src)
             hls.attachMedia(video)
+
+            // Smooth bridge for initial PTS offset gap (Castle MPEG-TS segments start around ~0.1s)
+            hls.on(Ctor.Events.BUFFER_APPENDED, () => {
+              if (dead || !video) return
+              if (video.currentTime === 0 && video.buffered.length > 0) {
+                const start = video.buffered.start(0)
+                if (start > 0.02 && start < 1.0) {
+                  video.currentTime = start
+                }
+              }
+            })
+
+            // Fast smooth stall / hole recovery without freezing
+            const onWaitingOrStalled = () => {
+              if (dead || !video || video.paused) return
+              for (let i = 0; i < video.buffered.length; i++) {
+                const start = video.buffered.start(i)
+                if (video.currentTime < start && start - video.currentTime < 0.6) {
+                  video.currentTime = start + 0.02
+                  break
+                }
+              }
+            }
+            video.addEventListener('waiting', onWaitingOrStalled)
+            video.addEventListener('stalled', onWaitingOrStalled)
 
             hls.on(Ctor.Events.MANIFEST_PARSED, () => {
               if (dead) return
@@ -237,7 +269,7 @@ export default function StreamPlayer({
 
               // Restore playback position on track switch or continue watching
               const resumeTime = lastTimeRef.current || initialTime || 0
-              if (resumeTime > 2) {
+              if (resumeTime > 2 && Math.abs(video.currentTime - resumeTime) > 2) {
                 video.currentTime = resumeTime
                 art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
               }

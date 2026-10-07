@@ -285,7 +285,7 @@ export default function WatchPlayer({
           })
           if (title) q.set('title', title)
           if (year) q.set('year', String(year))
-          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(14000) })
+          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(9000) })
           if (res.ok) {
             const data = await res.json()
             if (data?.ok && Array.isArray(data.streams)) {

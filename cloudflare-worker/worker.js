@@ -51,6 +51,55 @@ async function getSecurityKey() {
   return cachedKey;
 }
 
+function scoreCandidate(candidate, title, year, type) {
+  const cTitle = (candidate.title || candidate.name || candidate.enTitle || "").trim();
+  const normC = cTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normQ = title.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  if (!normC) return -999;
+  if (normC === normQ) return 1000;
+
+  let score = 0;
+  const expectedType = type === "tv" ? 1 : 2;
+  if (candidate.movieType === expectedType) score += 60;
+  else if (candidate.movieType) score -= 40;
+
+  // Year check
+  const cYear = String(candidate.releaseDate || candidate.year || candidate.firstAirDate || "").slice(0, 4);
+  if (year && cYear) {
+    if (cYear === String(year)) score += 50;
+    else score -= 30;
+  }
+
+  // Number / sequel consistency
+  const qNums = (title.match(/\b\d+\b/g) || []).join("");
+  const cNums = (cTitle.match(/\b\d+\b/g) || []).join("");
+  if (qNums && cNums) {
+    if (qNums === cNums) score += 40;
+    else score -= 80;
+  } else if (qNums && !cNums) {
+    score -= 60;
+  } else if (!qNums && cNums) {
+    score -= 30;
+  }
+
+  // Token overlap
+  const qTokens = title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const cTokens = cTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const qSet = new Set(qTokens);
+  const cSet = new Set(cTokens);
+  let matchedTokens = 0;
+  for (const t of qSet) {
+    if (cSet.has(t)) matchedTokens++;
+  }
+  const tokenRecall = qSet.size ? matchedTokens / qSet.size : 0;
+  score += Math.round(tokenRecall * 100);
+
+  if (normC.startsWith(normQ)) score += 30;
+
+  return score;
+}
+
 async function decrypt(cryptoKey, iv, encText) {
   const cipherBytes = Uint8Array.from(atob(encText.trim()), (c) => c.charCodeAt(0));
   const decryptedBuf = await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, cryptoKey, cipherBytes);
@@ -181,11 +230,14 @@ export default {
           });
         }
 
-        const normTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '');
-        let matched = rows.find((r) => {
-          const rTitle = (r.title || r.name || r.enTitle || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          return rTitle.includes(normTitle) || normTitle.includes(rTitle);
-        }) || rows[0];
+        rows.sort((a, b) => scoreCandidate(b, title, year, type) - scoreCandidate(a, title, year, type));
+        const matched = rows[0];
+        const bestScore = scoreCandidate(matched, title, year, type);
+        if (bestScore < 10) {
+          return new Response(JSON.stringify({ ok: false, streams: [] }), {
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          });
+        }
 
         const movieId = String(matched.id || matched.redirectIdStr);
         const detailUrl = `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${movieId}&packageName=${PACKAGE_NAME}`;
@@ -290,7 +342,7 @@ export default {
             if (!vRes.ok) return null;
             const vJson = await decrypt(cryptoKey, fullKey, await vRes.text());
             const videoUrl = vJson?.data?.videoUrl;
-            if (!videoUrl) return null;
+            if (!videoUrl || videoUrl.includes("preview") || videoUrl.includes("_preview_")) return null;
 
             const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
             const quality = resMatch ? `${resMatch[1]}p` : '720p';
