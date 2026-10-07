@@ -4,8 +4,6 @@ import { resolveStreaming, resolveSubtitles } from '../modules'
 import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
-import ShareModal from './ShareModal'
-import SubtitleSettingsModal from './SubtitleSettingsModal'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 
 const SERVER_KEY = 'streak.server'
@@ -83,13 +81,6 @@ export default function WatchPlayer({
   const [selectedTrack, setSelectedTrack] = useState(null)
   const [audioMenuOpen, setAudioMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [isMini, setIsMini] = useState(false)
-  const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [shareOpen, setShareOpen] = useState(false)
-  const [subModalOpen, setSubModalOpen] = useState(false)
-  const [sleepTimerMenuOpen, setSleepTimerMenuOpen] = useState(false)
-  const [sleepTimerRemaining, setSleepTimerRemaining] = useState(null) // in seconds
-
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
   const [curEpisode, setCurEpisode] = useState(episode || 1)
@@ -98,44 +89,12 @@ export default function WatchPlayer({
   )
   const [episodesMap, setEpisodesMap] = useState({})
 
-  // Sleep Timer countdown interval
-  useEffect(() => {
-    if (sleepTimerRemaining === null || sleepTimerRemaining <= 0) return
-    const interval = setInterval(() => {
-      setSleepTimerRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval)
-          onClose?.()
-          return null
-        }
-        return prev - 1
-      })
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [sleepTimerRemaining, onClose])
-
-  function setSleepTimer(mins) {
-    if (!mins) {
-      setSleepTimerRemaining(null)
-    } else {
-      setSleepTimerRemaining(mins * 60)
-    }
-    setSleepTimerMenuOpen(false)
-  }
-
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {})
     } else {
       document.exitFullscreen?.().catch(() => {})
     }
-  }
-
-  function formatTimer(secs) {
-    if (!secs) return ''
-    const m = Math.floor(secs / 60)
-    const s = secs % 60
-    return `${m}:${s < 10 ? '0' : ''}${s}`
   }
 
   useEffect(() => {
@@ -398,10 +357,10 @@ export default function WatchPlayer({
 
   useEffect(() => {
     if (!chrome) return
-    if (drawerOpen || serverMenuOpen || shortcutsOpen || sleepTimerMenuOpen) return
+    if (drawerOpen || serverMenuOpen) return
     const t = setTimeout(() => setChrome(false), 3200)
     return () => clearTimeout(t)
-  }, [chrome, source, drawerOpen, serverMenuOpen, shortcutsOpen, sleepTimerMenuOpen])
+  }, [chrome, source, drawerOpen, serverMenuOpen])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -409,14 +368,6 @@ export default function WatchPlayer({
       if (isInput) return
 
       if (e.key === 'Escape') {
-        if (shortcutsOpen) {
-          setShortcutsOpen(false)
-          return
-        }
-        if (sleepTimerMenuOpen) {
-          setSleepTimerMenuOpen(false)
-          return
-        }
         if (drawerOpen) {
           setDrawerOpen(false)
           return
@@ -425,20 +376,10 @@ export default function WatchPlayer({
           setServerMenuOpen(false)
           return
         }
-        if (isMini) {
-          setIsMini(false)
-          return
-        }
         onClose?.()
-      } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
-        e.preventDefault()
-        setShortcutsOpen((v) => !v)
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault()
         toggleFullscreen()
-      } else if (e.key === 'p' || e.key === 'P') {
-        e.preventDefault()
-        setIsMini((v) => !v)
       } else if (e.key === 'e' || e.key === 'E') {
         if (kind === 'tv') {
           e.preventDefault()
@@ -447,15 +388,12 @@ export default function WatchPlayer({
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault()
         setServerMenuOpen((v) => !v)
-      } else if (e.key === 'z' || e.key === 'Z') {
-        e.preventDefault()
-        setSleepTimerMenuOpen((v) => !v)
       }
       if ((e.key === 'n' || e.key === 'N') && next && offerNext) onNext?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen, shortcutsOpen, sleepTimerMenuOpen, isMini, kind])
+  }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen, kind])
 
   useEffect(() => {
     if (id && kind && title) {
@@ -523,42 +461,15 @@ export default function WatchPlayer({
 
   return (
     <div
-      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || shortcutsOpen || sleepTimerMenuOpen ? 'is-chrome' : ''} ${isMini ? 'is-mini-mode' : ''}`}
+      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen ? 'is-chrome' : ''}`}
       onMouseMove={() => setChrome(true)}
       onClick={() => {
         setChrome(true)
         if (serverMenuOpen) setServerMenuOpen(false)
-        if (sleepTimerMenuOpen) setSleepTimerMenuOpen(false)
       }}
     >
-      {/* Mini-Player Floating Controls Overlay */}
-      {isMini && (
-        <div className="miniPlayerControlsOverlay">
-          <div className="miniPlayerTitle">{title} {kind === 'tv' ? `(S${curSeason}E${curEpisode})` : ''}</div>
-          <div className="miniPlayerBtnGroup">
-            <button
-              type="button"
-              className="miniPlayerBtn"
-              onClick={() => setIsMini(false)}
-              title="Expand to Full Player"
-            >
-              <Icon name="maximize" size={16} />
-            </button>
-            <button
-              type="button"
-              className="miniPlayerBtn close"
-              onClick={onClose}
-              title="Close Stream"
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Top Watch Header */}
-      {!isMini && (
-        <div className="watchBar" onClick={(e) => e.stopPropagation()}>
+      <div className="watchBar" onClick={(e) => e.stopPropagation()}>
           <div className="watchLeftGroup">
             <button
               type="button"
@@ -660,94 +571,8 @@ export default function WatchPlayer({
             )}
           </div>
 
-          {/* Right Group: Sleep Timer, PiP, Shortcuts & Episodes Toggle */}
+          {/* Right Group: Episodes Toggle (for TV) & Open Link */}
           <div className="watchRightGroup">
-            {/* Sleep Timer */}
-            <div className="playerSleepTimerWrapper">
-              <button
-                type="button"
-                className={`playerActionBtn ${sleepTimerRemaining ? 'is-active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setSleepTimerMenuOpen((v) => !v)
-                }}
-                title="Sleep Timer (Z)"
-              >
-                <Icon name="clock" size={16} />
-                {sleepTimerRemaining ? (
-                  <span className="sleepTimerCountdown">{formatTimer(sleepTimerRemaining)}</span>
-                ) : (
-                  <span className="playerBtnLabel">Sleep</span>
-                )}
-              </button>
-
-              {sleepTimerMenuOpen && (
-                <div className="playerSleepMenu" onClick={(e) => e.stopPropagation()}>
-                  <div className="playerMenuTitle">Sleep Timer</div>
-                  {[
-                    { label: 'Off', mins: 0 },
-                    { label: '15 Minutes', mins: 15 },
-                    { label: '30 Minutes', mins: 30 },
-                    { label: '45 Minutes', mins: 45 },
-                    { label: '60 Minutes', mins: 60 },
-                    { label: '90 Minutes', mins: 90 },
-                  ].map((opt) => (
-                    <button
-                      key={opt.label}
-                      type="button"
-                      className="playerMenuItem"
-                      onClick={() => setSleepTimer(opt.mins)}
-                    >
-                      <span>{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Picture-in-Picture Mini Mode */}
-            <button
-              type="button"
-              className="playerActionBtn"
-              onClick={() => setIsMini(true)}
-              title="Mini-Player Picture-in-Picture (P)"
-            >
-              <Icon name="minimize" size={16} />
-              <span className="playerBtnLabel">Mini</span>
-            </button>
-
-            {/* Beam to Mobile / Share */}
-            <button
-              type="button"
-              className="playerActionBtn"
-              onClick={() => setShareOpen(true)}
-              title="Beam to Phone (QR Code & Share)"
-            >
-              <Icon name="smartphone" size={16} />
-              <span className="playerBtnLabel">Beam</span>
-            </button>
-
-            {/* Subtitle Customizer & Timing Calibrator */}
-            <button
-              type="button"
-              className={`playerActionBtn ${subModalOpen ? 'is-active' : ''}`}
-              onClick={() => setSubModalOpen(true)}
-              title="Subtitle Settings & Sync (C)"
-            >
-              <Icon name="settings" size={16} />
-              <span className="playerBtnLabel">Subs</span>
-            </button>
-
-            {/* Keyboard Shortcuts HUD trigger */}
-            <button
-              type="button"
-              className="playerActionBtn"
-              onClick={() => setShortcutsOpen(true)}
-              title="Keyboard Shortcuts (?)"
-            >
-              <Icon name="help-circle" size={16} />
-            </button>
-
             {kind === 'tv' && (
               <button
                 type="button"
@@ -776,10 +601,9 @@ export default function WatchPlayer({
             )}
           </div>
         </div>
-      )}
 
       {/* Floating Episodes FAB (Right Edge) for TV */}
-      {!isMini && kind === 'tv' && !drawerOpen && (
+      {kind === 'tv' && !drawerOpen && (
         <button
           type="button"
           className="unified-watch-episodes-toggle"
@@ -793,88 +617,6 @@ export default function WatchPlayer({
           <Icon name="grid" size={20} />
         </button>
       )}
-
-      {/* Keyboard Shortcuts Modal */}
-      {shortcutsOpen && (
-        <div className="shortcutsHudOverlay" onClick={() => setShortcutsOpen(false)}>
-          <div className="shortcutsHudModal" onClick={(e) => e.stopPropagation()}>
-            <div className="shortcutsHudHead">
-              <div className="shortcutsHudTitle">
-                <Icon name="help-circle" />
-                <h3>Keyboard Shortcuts</h3>
-              </div>
-              <button
-                type="button"
-                className="shortcutsHudClose"
-                onClick={() => setShortcutsOpen(false)}
-              >
-                ✕
-              </button>
-            </div>
-            <div className="shortcutsHudGrid">
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Play / Pause</span>
-                <span className="shortcutKey">Space / K</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Toggle Fullscreen</span>
-                <span className="shortcutKey">F</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Picture-in-Picture Mini Mode</span>
-                <span className="shortcutKey">P</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Toggle Mute</span>
-                <span className="shortcutKey">M</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Seek ±10 Seconds</span>
-                <span className="shortcutKey">← / → or J / L</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Volume Up / Down</span>
-                <span className="shortcutKey">↑ / ↓</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Toggle Episodes Drawer</span>
-                <span className="shortcutKey">E</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Switch Streaming Server</span>
-                <span className="shortcutKey">S</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Set Sleep Timer</span>
-                <span className="shortcutKey">Z</span>
-              </div>
-              <div className="shortcutRow">
-                <span className="shortcutDesc">Close Player / Back</span>
-                <span className="shortcutKey">ESC</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Share / Beam to Mobile Modal */}
-      <ShareModal
-        isOpen={shareOpen}
-        onClose={() => setShareOpen(false)}
-        title={title}
-        kind={kind}
-        id={id}
-        season={curSeason}
-        episode={curEpisode}
-        poster={backdrop}
-        year={year}
-      />
-
-      {/* Subtitle Settings & Timing Calibrator Modal */}
-      <SubtitleSettingsModal
-        isOpen={subModalOpen}
-        onClose={() => setSubModalOpen(false)}
-      />
 
       {/* 7movies In-Player Episodes Drawer */}
       {kind === 'tv' && drawerOpen && (
