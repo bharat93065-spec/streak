@@ -571,7 +571,7 @@ export default function WatchPlayer({
             )}
           </div>
 
-          {/* Right Group: Episodes Toggle (for TV) & Open Link */}
+          {/* Right Group: Episodes Toggle (for TV) */}
           <div className="watchRightGroup">
             {kind === 'tv' && (
               <button
@@ -586,18 +586,6 @@ export default function WatchPlayer({
                 <Icon name="grid" size={15} />
                 <span>Episodes</span>
               </button>
-            )}
-            {source?.url && (
-              <a
-                className="watchOpen"
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                title="Open stream in a new tab"
-              >
-                <Icon name="external-link" size={16} />
-              </a>
             )}
           </div>
         </div>
