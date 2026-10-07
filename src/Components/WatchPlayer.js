@@ -13,8 +13,13 @@ const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 
 const SERVERS = [
   {
+    id: 'castle',
+    name: 'Server 1 (Castle - Multi-Audio)',
+    isDirect: true,
+  },
+  {
     id: 'vidrift',
-    name: 'Server 1 (VidRift)',
+    name: 'Server 2 (VidRift)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
@@ -22,7 +27,7 @@ const SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'Server 2 (VidSrc)',
+    name: 'Server 3 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -30,7 +35,7 @@ const SERVERS = [
   },
   {
     id: 'vidy',
-    name: 'Server 3 (Vidy)',
+    name: 'Server 4 (Vidy)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`
@@ -40,13 +45,13 @@ const SERVERS = [
 ]
 
 function readServer() {
-  if (typeof window === 'undefined') return 'vidrift'
+  if (typeof window === 'undefined') return 'castle'
   try {
     const v = localStorage.getItem(SERVER_KEY)
-    if (!v || v === 'vidy' || v === 'vidsrcme' || v === 'autoembed' || v === 'vidlink' || v === 'vidlove' || v === 'smashy') return 'vidrift'
-    return SERVERS.some((s) => s.id === v) ? v : 'vidrift'
+    if (!v || v === 'vidsrcme' || v === 'autoembed' || v === 'vidlink' || v === 'vidlove' || v === 'smashy') return 'castle'
+    return SERVERS.some((s) => s.id === v) ? v : 'castle'
   } catch {
-    return 'vidrift'
+    return 'castle'
   }
 }
 
@@ -74,6 +79,9 @@ export default function WatchPlayer({
   const [offerNext, setOfferNext] = useState(false)
   const [server, setServer] = useState('auto')
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
+  const [availableTracks, setAvailableTracks] = useState([])
+  const [selectedTrack, setSelectedTrack] = useState(null)
+  const [audioMenuOpen, setAudioMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [isMini, setIsMini] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -206,6 +214,17 @@ export default function WatchPlayer({
     }
   }
 
+  function handleSelectTrack(track) {
+    setSelectedTrack(track)
+    setAudioMenuOpen(false)
+    setSource((prev) => ({
+      type: 'hls',
+      url: track.url,
+      subtitles: track.subtitles || prev?.subtitles || [],
+      module: { name: track.name },
+    }))
+  }
+
   function handleEpisodeClick(s, e) {
     setCurSeason(s)
     setCurEpisode(e)
@@ -272,7 +291,61 @@ export default function WatchPlayer({
         }
         return null
       }
-      if (picked && picked.id !== 'auto') {
+      if (picked && picked.id === 'castle') {
+        report({ message: 'Resolving Castle multi-audio stream…', pct: 35 })
+        let streams = []
+        try {
+          const q = new URLSearchParams({
+            tmdb: String(id),
+            type: kind,
+            season: String(curSeason),
+            episode: String(curEpisode),
+          })
+          if (title) q.set('title', title)
+          if (year) q.set('year', String(year))
+          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(9000) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams)) {
+              streams = data.streams
+            }
+          }
+        } catch (e) {
+          console.warn('Castle stream fetch failed:', e)
+        }
+        if (cancelled) return
+        if (streams.length > 0) {
+          const primary = streams[0]
+          setAvailableTracks(streams)
+          setSelectedTrack(primary)
+          setSource({
+            type: 'hls',
+            url: primary.url,
+            subtitles: primary.subtitles || [],
+            module: { name: primary.name },
+          })
+          setProgress({ message: 'Stream ready!', pct: 100 })
+          return
+        }
+        // Fallback to Server 2 (VidRift) if Castle has no stream for this title
+        const fallback = SERVERS.find((s) => s.id === 'vidrift') || SERVERS[1]
+        if (fallback?.url) {
+          report({ message: 'Switching to mirror server…', pct: 85 })
+          setAvailableTracks([])
+          setSelectedTrack(null)
+          setSource({
+            type: 'iframe',
+            url: fallback.url(kind, id, curSeason, curEpisode),
+            subtitles: [],
+            module: { name: fallback.name },
+          })
+          setProgress({ message: 'Loading stream…', pct: 100 })
+          return
+        }
+      }
+      if (picked && picked.id !== 'auto' && picked.url) {
+        setAvailableTracks([])
+        setSelectedTrack(null)
         const url = picked.url(kind, id, curSeason, curEpisode)
         setSource({
           type: 'iframe',
@@ -529,6 +602,45 @@ export default function WatchPlayer({
                     </button>
                   )
                 })}
+              </div>
+            )}
+
+            {/* Audio Track Selector for multi-audio streams */}
+            {availableTracks.length > 1 && (
+              <div style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="unified-server-pill"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setAudioMenuOpen((v) => !v)
+                  }}
+                  aria-expanded={audioMenuOpen}
+                  title="Audio Language"
+                  style={{ gap: '6px' }}
+                >
+                  <Icon name="globe" size={14} />
+                  <span>{selectedTrack?.languageName || 'Audio'}</span>
+                  <Icon name="chevron-down" size={14} />
+                </button>
+                {audioMenuOpen && (
+                  <div className="unified-server-menu">
+                    {availableTracks.map((tr) => {
+                      const isSelected = selectedTrack?.url === tr.url
+                      return (
+                        <button
+                          key={tr.name + tr.url}
+                          type="button"
+                          className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
+                          onClick={() => handleSelectTrack(tr)}
+                        >
+                          <span>{tr.languageName || tr.name}</span>
+                          {isSelected && <Icon name="check" size={15} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

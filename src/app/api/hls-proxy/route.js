@@ -61,7 +61,7 @@ async function fetchUpstream(url, extra = {}) {
   return last;
 }
 
-function sniffMime(bytes, ct) {
+function sniffMime(bytes, ct, path = "") {
   if (bytes[0] === 0x47) return "video/mp2t";
   let box = "";
   if (bytes.length > 8) {
@@ -69,6 +69,9 @@ function sniffMime(bytes, ct) {
   }
   if (box === "ftyp" || box === "moof" || box === "sidx" || box === "styp") {
     return "video/mp4";
+  }
+  if (/\.(jpg|jpeg|png|webp)($|\?)/i.test(path)) {
+    return "video/mp2t";
   }
   if (bytes.length === 16) return "application/octet-stream";
   if (ct && !ct.includes("text/html") && !ct.includes("application/json")) return ct;
@@ -136,7 +139,7 @@ export async function GET(request) {
     return new Response(buf, { headers });
   }
 
-  const mime = sniffMime(buf, ct);
+  const mime = sniffMime(buf, ct, parsed.pathname);
   headers["Content-Type"] = mime;
   headers["Content-Length"] = String(buf.length);
 

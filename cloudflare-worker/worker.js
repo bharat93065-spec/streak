@@ -1,0 +1,449 @@
+/**
+ * Streak Stream Proxy - Cloudflare Worker
+ * 
+ * Features:
+ *  1. /castle    - Resolves multi-language HLS streams from Castle API (AES-CBC encrypted).
+ *  2. /hls-proxy - Rewrites M3U8 playlists & proxies video segments with CORS & edge caching.
+ */
+
+const BASE_URL = 'https://api.hlowb.com';
+const CHANNEL = 'IndiaA';
+const CLIENT_TYPE = '1';
+const LANG = 'en-US';
+const PACKAGE_NAME = 'com.external.castle';
+const APK_SIGN_KEY = 'ED0955EB04E67A1D9F3305B95454FED485261475';
+const SUFFIX = 'T!BgJB';
+const LANG_PRIORITY = ['hi', 'en', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa', 'es', 'ja', 'ko'];
+
+// In-memory worker caches
+let cachedKey = null;
+const streamCache = new Map(); // key -> { at, streams }
+const CACHE_TTL_WIN = 12 * 3600 * 1000; // 12 hours
+const CACHE_TTL_MISS = 15 * 60 * 1000;  // 15 minutes
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': '*',
+};
+
+async function getSecurityKey() {
+  if (cachedKey && Date.now() < cachedKey.expiresAt) {
+    return cachedKey;
+  }
+  const url = `${BASE_URL}/v0.1/system/getSecurityKey/1?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)' },
+  });
+  if (!res.ok) throw new Error(`Castle security key HTTP ${res.status}`);
+  const json = await res.json();
+  const b64Key = json?.data;
+  if (!b64Key) throw new Error('No security key in response');
+
+  const rawKeyBytes = Uint8Array.from(atob(b64Key), (c) => c.charCodeAt(0));
+  const suffixBytes = new TextEncoder().encode(SUFFIX);
+  const fullKey = new Uint8Array(16);
+  fullKey.set(rawKeyBytes.subarray(0, 16));
+  fullKey.set(suffixBytes.subarray(0, 16 - rawKeyBytes.length), rawKeyBytes.length);
+
+  const cryptoKey = await crypto.subtle.importKey('raw', fullKey, { name: 'AES-CBC' }, false, ['decrypt']);
+  cachedKey = { cryptoKey, fullKey, expiresAt: Date.now() + 6 * 3600 * 1000 };
+  return cachedKey;
+}
+
+async function decrypt(cryptoKey, iv, encText) {
+  const cipherBytes = Uint8Array.from(atob(encText.trim()), (c) => c.charCodeAt(0));
+  const decryptedBuf = await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, cryptoKey, cipherBytes);
+  return JSON.parse(new TextDecoder().decode(decryptedBuf));
+}
+
+function sniffMime(bytes, ct, path = '') {
+  if (bytes[0] === 0x47) return 'video/mp2t';
+  let box = '';
+  if (bytes.length > 8) {
+    box = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+  }
+  if (box === 'ftyp' || box === 'moof' || box === 'sidx' || box === 'styp') {
+    return 'video/mp4';
+  }
+  if (/\.(jpg|jpeg|png|webp)($|\?)/i.test(path)) {
+    return 'video/mp2t';
+  }
+  if (bytes.length === 16) return 'application/octet-stream';
+  if (ct && !ct.includes('text/html') && !ct.includes('application/json')) return ct;
+  return 'application/octet-stream';
+}
+
+function rewritePlaylist(text, sourceUrl, workerOrigin) {
+  const base = new URL(sourceUrl);
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line) return line;
+      if (line.startsWith('#')) {
+        return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
+          const val = d || s || u;
+          const q = d != null ? '"' : s != null ? "'" : '';
+          try {
+            const abs = new URL(val, base).href;
+            return `URI=${q}${workerOrigin}/hls-proxy?url=${encodeURIComponent(abs)}${q}`;
+          } catch {
+            return full;
+          }
+        });
+      }
+      try {
+        const abs = new URL(line, base).href;
+        return `${workerOrigin}/hls-proxy?url=${encodeURIComponent(abs)}`;
+      } catch {
+        return line;
+      }
+    })
+    .join('\n');
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: CORS_HEADERS });
+    }
+
+    // Optional API Key protection
+    if (env.WORKER_API_KEY) {
+      const authHeader = request.headers.get('X-API-Key') || url.searchParams.get('key');
+      if (authHeader !== env.WORKER_API_KEY && url.pathname.startsWith('/castle')) {
+        return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    // Route 1: Castle Stream Resolution
+    if (url.pathname === '/castle' || url.pathname === '/api/castle') {
+      const tmdbId = url.searchParams.get('tmdb') || url.searchParams.get('id');
+      const type = url.searchParams.get('type') === 'tv' ? 'tv' : 'movie';
+      let title = url.searchParams.get('title');
+      let year = url.searchParams.get('year');
+      const season = Number(url.searchParams.get('season')) || 1;
+      const episode = Number(url.searchParams.get('episode')) || 1;
+
+      const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
+      const cached = streamCache.get(cacheKey);
+      if (cached && Date.now() - cached.at < (cached.streams.length ? CACHE_TTL_WIN : CACHE_TTL_MISS)) {
+        return new Response(JSON.stringify({ ok: true, streams: cached.streams }), {
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        });
+      }
+
+      if ((!title || !year) && tmdbId) {
+        try {
+          const tmdbRes = await fetch(
+            `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=439c478a771f35c05022f9feabcca01c`,
+            { signal: AbortSignal.timeout(5000) }
+          );
+          if (tmdbRes.ok) {
+            const data = await tmdbRes.json();
+            title = title || data.title || data.name || data.original_title || data.original_name;
+            const d = data.release_date || data.first_air_date;
+            if (d && !year) year = d.slice(0, 4);
+          }
+        } catch {}
+      }
+
+      if (!title) {
+        return new Response(JSON.stringify({ ok: false, error: 'Missing title or tmdbId' }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        });
+      }
+
+      try {
+        const { cryptoKey, fullKey } = await getSecurityKey();
+        const query = year ? `${title} ${year}` : title;
+        const searchUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(query)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
+        const searchRes = await fetch(searchUrl, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)', packageName: PACKAGE_NAME },
+        });
+        if (!searchRes.ok) {
+          return new Response(JSON.stringify({ ok: false, streams: [] }), {
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          });
+        }
+
+        const searchData = await decrypt(cryptoKey, fullKey, await searchRes.text());
+        const rows = searchData?.data?.rows || [];
+        if (!rows.length) {
+          return new Response(JSON.stringify({ ok: false, streams: [] }), {
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          });
+        }
+
+        const normTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '');
+        let matched = rows.find((r) => {
+          const rTitle = (r.title || r.name || r.enTitle || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          return rTitle.includes(normTitle) || normTitle.includes(rTitle);
+        }) || rows[0];
+
+        const movieId = String(matched.id || matched.redirectIdStr);
+        const detailUrl = `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${movieId}&packageName=${PACKAGE_NAME}`;
+        const detailRes = await fetch(detailUrl, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)', packageName: PACKAGE_NAME },
+        });
+        if (!detailRes.ok) {
+          return new Response(JSON.stringify({ ok: false, streams: [] }), {
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          });
+        }
+
+        const detailData = await decrypt(cryptoKey, fullKey, await detailRes.text());
+        let targetMovieId = movieId;
+        let targetEpisode = null;
+
+        if (type === 'tv') {
+          const seasons = detailData?.data?.seasons || [];
+          const matchedSeason = seasons.find((s) => Number(s.number || s.season) === Number(season)) || seasons[0];
+          let seasonDetails = detailData?.data;
+
+          const seasonMovieId = matchedSeason?.movieId || matchedSeason?.id;
+          if (seasonMovieId && String(seasonMovieId) !== movieId) {
+            targetMovieId = String(seasonMovieId);
+            const sRes = await fetch(
+              `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${targetMovieId}&packageName=${PACKAGE_NAME}`,
+              {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)', packageName: PACKAGE_NAME },
+              }
+            );
+            if (sRes.ok) {
+              seasonDetails = (await decrypt(cryptoKey, fullKey, await sRes.text()))?.data;
+            }
+          }
+
+          const episodes = seasonDetails?.episodes || [];
+          targetEpisode = episodes.find((ep) => Number(ep.number) === Number(episode)) || episodes[Number(episode) - 1] || episodes[0];
+        } else {
+          targetEpisode = detailData?.data?.episodes?.[0];
+        }
+
+        if (!targetEpisode) {
+          return new Response(JSON.stringify({ ok: false, streams: [] }), {
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          });
+        }
+
+        const episodeId = String(targetEpisode.id);
+        const rawTracks = targetEpisode.tracks || [];
+        const subtitles = (targetEpisode.subtitles || []).map((sub) => ({
+          lang: sub.abbreviate || 'en',
+          label: sub.title || sub.languageName || 'English',
+          url: sub.url,
+        }));
+
+        const deduplicatedTracks = [];
+        const seenLangs = new Set();
+        for (const track of rawTracks) {
+          const langKey = (track.abbreviate || track.languageName || 'und').toLowerCase();
+          if (!seenLangs.has(langKey)) {
+            seenLangs.add(langKey);
+            deduplicatedTracks.push(track);
+          }
+        }
+
+        deduplicatedTracks.sort((a, b) => {
+          const codeA = (a.abbreviate || '').toLowerCase();
+          const codeB = (b.abbreviate || '').toLowerCase();
+          const idxA = LANG_PRIORITY.indexOf(codeA);
+          const idxB = LANG_PRIORITY.indexOf(codeB);
+          return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+        });
+
+        const selectedTracks = deduplicatedTracks.slice(0, 6);
+        const streams = [];
+
+        const fetchTrack = async (track) => {
+          const langName = track.languageName || 'Original';
+          const langCode = track.abbreviate || 'und';
+          const payload = {
+            mode: '1',
+            appMarket: 'GuanWang',
+            clientType: CLIENT_TYPE,
+            woolUser: 'false',
+            apkSignKey: APK_SIGN_KEY,
+            androidVersion: '13',
+            movieId: targetMovieId,
+            episodeId,
+            languageId: String(track.languageId),
+            resolution: '2',
+          };
+
+          try {
+            const vRes = await fetch(
+              `${BASE_URL}/film-api/v2.0.1/movie/getVideo2?clientType=${CLIENT_TYPE}&packageName=${PACKAGE_NAME}&channel=${CHANNEL}&lang=${LANG}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)' },
+                body: JSON.stringify(payload),
+              }
+            );
+            if (!vRes.ok) return null;
+            const vJson = await decrypt(cryptoKey, fullKey, await vRes.text());
+            const videoUrl = vJson?.data?.videoUrl;
+            if (!videoUrl) return null;
+
+            const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
+            const quality = resMatch ? `${resMatch[1]}p` : '720p';
+
+            return {
+              name: `Castle [${langName}] · ${quality}`,
+              language: langCode,
+              languageName: langName,
+              quality,
+              url: `${url.origin}/hls-proxy?url=${encodeURIComponent(videoUrl)}`,
+              rawUrl: videoUrl,
+              type: 'hls',
+              subtitles,
+            };
+          } catch {
+            return null;
+          }
+        };
+
+        if (selectedTracks.length > 0) {
+          for (let i = 0; i < selectedTracks.length; i += 3) {
+            const batch = selectedTracks.slice(i, i + 3);
+            const batchResults = await Promise.all(batch.map(fetchTrack));
+            for (const it of batchResults) {
+              if (it) streams.push(it);
+            }
+          }
+        }
+
+        if (streams.length === 0) {
+          const payload = {
+            mode: '1',
+            appMarket: 'GuanWang',
+            clientType: CLIENT_TYPE,
+            woolUser: 'false',
+            apkSignKey: APK_SIGN_KEY,
+            androidVersion: '13',
+            movieId: targetMovieId,
+            episodeId,
+            resolution: '2',
+          };
+          try {
+            const vRes = await fetch(
+              `${BASE_URL}/film-api/v2.0.1/movie/getVideo2?clientType=${CLIENT_TYPE}&packageName=${PACKAGE_NAME}&channel=${CHANNEL}&lang=${LANG}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)' },
+                body: JSON.stringify(payload),
+              }
+            );
+            if (vRes.ok) {
+              const vJson = await decrypt(cryptoKey, fullKey, await vRes.text());
+              const videoUrl = vJson?.data?.videoUrl;
+              if (videoUrl) {
+                const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
+                const quality = resMatch ? `${resMatch[1]}p` : '720p';
+                streams.push({
+                  name: `Castle [Shared] · ${quality}`,
+                  language: 'und',
+                  languageName: 'Shared',
+                  quality,
+                  url: `${url.origin}/hls-proxy?url=${encodeURIComponent(videoUrl)}`,
+                  rawUrl: videoUrl,
+                  type: 'hls',
+                  subtitles,
+                });
+              }
+            }
+          } catch {}
+        }
+
+        streamCache.set(cacheKey, { at: Date.now(), streams });
+        return new Response(JSON.stringify({ ok: true, streams }), {
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ ok: false, error: err?.message || 'Internal error' }), {
+          status: 500,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    // Route 2: HLS Streaming Proxy
+    if (url.pathname === '/hls-proxy' || url.pathname === '/api/hls-proxy') {
+      const target = url.searchParams.get('url');
+      if (!target) return new Response('Missing url parameter', { status: 400, headers: CORS_HEADERS });
+
+      let parsed;
+      try {
+        parsed = new URL(target);
+      } catch {
+        return new Response('Invalid url', { status: 400, headers: CORS_HEADERS });
+      }
+
+      const upstreamHeaders = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Referer: `${parsed.origin}/`,
+        Origin: parsed.origin,
+        Accept: '*/*',
+      };
+      const range = request.headers.get('Range');
+      if (range) upstreamHeaders.Range = range;
+
+      const upstream = await fetch(parsed.href, {
+        headers: upstreamHeaders,
+        cf: { cacheTtl: 86400, cacheEverything: true },
+      });
+
+      if (!upstream.ok && upstream.status !== 206) {
+        return new Response(`Upstream error ${upstream.status}`, { status: upstream.status, headers: CORS_HEADERS });
+      }
+
+      const ct = (upstream.headers.get('content-type') || '').toLowerCase();
+      const buf = new Uint8Array(await upstream.arrayBuffer());
+      const peek = new TextDecoder().decode(buf.subarray(0, 16));
+      const isPlaylist = peek.startsWith('#EXTM3U');
+      const isVtt = peek.startsWith('WEBVTT') || parsed.pathname.endsWith('.vtt');
+
+      const respHeaders = {
+        ...CORS_HEADERS,
+        'Cache-Control': 'public, max-age=86400',
+        'Accept-Ranges': 'bytes',
+      };
+
+      if (isPlaylist) {
+        respHeaders['Content-Type'] = 'application/vnd.apple.mpegurl';
+        respHeaders['Cache-Control'] = 'no-cache';
+        const rewritten = rewritePlaylist(new TextDecoder().decode(buf), parsed.href, url.origin);
+        return new Response(rewritten, { headers: respHeaders });
+      }
+
+      if (isVtt) {
+        respHeaders['Content-Type'] = 'text/vtt; charset=utf-8';
+        return new Response(buf, { headers: respHeaders });
+      }
+
+      const mime = sniffMime(buf, ct, parsed.pathname);
+      respHeaders['Content-Type'] = mime;
+      respHeaders['Content-Length'] = String(buf.length);
+
+      if (upstream.status === 206) {
+        const cr = upstream.headers.get('content-range');
+        if (cr) respHeaders['Content-Range'] = cr;
+        return new Response(buf, { status: 206, headers: respHeaders });
+      }
+
+      return new Response(buf, { headers: respHeaders });
+    }
+
+    return new Response('Streak Stream Proxy is active.', {
+      status: 200,
+      headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain' },
+    });
+  },
+};

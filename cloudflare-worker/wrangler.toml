@@ -1,0 +1,8 @@
+name = "streak-stream-proxy"
+main = "worker.js"
+compatibility_date = "2024-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Optional: set a secret key if you want to protect your proxy from unauthorized external domains
+# WORKER_API_KEY = "your-secret-api-key"
