@@ -23,7 +23,7 @@ async function loadSub(url) {
     const directUrl = url.startsWith('/api/hls-proxy') || url.startsWith('http://localhost')
       ? url
       : `/api/hls-proxy?url=${encodeURIComponent(url)}`
-    const r = await fetch(directUrl, { signal: AbortSignal.timeout(3000) })
+    const r = await fetch(directUrl, { signal: AbortSignal.timeout(6000) })
     if (r.ok) {
       const text = await r.text()
       const vtt = srtToVtt(text)
@@ -264,7 +264,15 @@ export default function StreamPlayer({
             let mediaErrorCount = 0
             let networkErrorCount = 0
             hls.on(Ctor.Events.ERROR, (_e, data) => {
-              if (dead || !data?.fatal) return
+              if (dead) return
+              if (!data?.fatal) {
+                if (data.details === Ctor.ErrorDetails.BUFFER_STALLED_ERROR) {
+                  if (video && video.paused && !art.isPause) {
+                    video.play().catch(() => {})
+                  }
+                }
+                return
+              }
               if (data.type === Ctor.ErrorTypes.MEDIA_ERROR) {
                 mediaErrorCount++
                 if (mediaErrorCount === 1) {
@@ -293,6 +301,22 @@ export default function StreamPlayer({
             })
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = src
+            const onMeta = () => {
+              if (dead) return
+              const resumeTime = lastTimeRef.current || initialTime || 0
+              if (resumeTime > 2) {
+                video.currentTime = resumeTime
+                art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
+              }
+              const p = video.play()
+              if (p !== undefined) {
+                p.catch(() => {
+                  video.muted = true
+                  video.play().catch(() => {})
+                })
+              }
+            }
+            video.addEventListener('loadedmetadata', onMeta, { once: true })
           } else {
             art.notice.show = 'HLS is not supported'
           }

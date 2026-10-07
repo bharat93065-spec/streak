@@ -285,7 +285,7 @@ export default function WatchPlayer({
           })
           if (title) q.set('title', title)
           if (year) q.set('year', String(year))
-          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(9000) })
+          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(14000) })
           if (res.ok) {
             const data = await res.json()
             if (data?.ok && Array.isArray(data.streams)) {
@@ -744,6 +744,7 @@ export default function WatchPlayer({
         /\.m3u8(\?|$)/i.test(source.url) ||
         source.url.includes('/api/hls-proxy') ? (
           <StreamPlayer
+            key={`${kind}-${id}-${curSeason}-${curEpisode}`}
             url={source.url}
             title={label}
             subtitles={source.subtitles}

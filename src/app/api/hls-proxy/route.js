@@ -5,7 +5,8 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 function proxyUrl(abs) {
-  if (abs.startsWith('/api/hls-proxy')) return abs;
+  if (!abs) return abs;
+  if (abs.startsWith('/api/hls-proxy') || abs.includes('/api/hls-proxy?')) return abs;
   return `/api/hls-proxy?url=${encodeURIComponent(abs)}`;
 }
 
@@ -13,6 +14,9 @@ function rewriteUri(raw, base) {
   try {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return raw;
+    if (trimmed.startsWith('/api/hls-proxy') || trimmed.includes('/api/hls-proxy?')) {
+      return trimmed;
+    }
     const u = new URL(trimmed, base);
     // Inherit auth tokens if the segment URL has none but parent playlist does
     if (!u.search && base.search) {
@@ -68,6 +72,7 @@ async function fetchUpstream(url, extra = {}) {
       last = await fetch(url, {
         headers,
         redirect: "follow",
+        signal: AbortSignal.timeout(12000),
         cf: { cacheTtl: 86400, cacheEverything: true },
       });
       if (last.ok || last.status === 206) return last;
@@ -144,12 +149,11 @@ export async function GET(request) {
   headers["Content-Type"] = isMp4 ? "video/mp4" : "video/mp2t";
   headers["Cache-Control"] = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
-  const cl = upstream.headers.get("content-length");
-  if (cl) headers["Content-Length"] = cl;
-
   if (upstream.status === 206) {
     const cr = upstream.headers.get("content-range");
     if (cr) headers["Content-Range"] = cr;
+    const cl = upstream.headers.get("content-length");
+    if (cl) headers["Content-Length"] = cl;
     return new Response(upstream.body, { status: 206, headers });
   }
 

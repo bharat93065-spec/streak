@@ -86,15 +86,17 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
       onLoad?.()
     }
 
-    iframe.addEventListener('load', handleLoad)
-    iframe.addEventListener('error', () => {
+    const handleError = () => {
       setTimeout(tryNext, 500)
-    })
+    }
+
+    iframe.addEventListener('load', handleLoad)
+    iframe.addEventListener('error', handleError)
 
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
       iframe.removeEventListener('load', handleLoad)
-      iframe.removeEventListener('error', tryNext)
+      iframe.removeEventListener('error', handleError)
     }
   }, [src])
 
