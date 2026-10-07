@@ -67,158 +67,245 @@ function trackLabel(s, i) {
   return s.label || s.lang || `Caption ${i + 1}`
 }
 
+function formatSecs(secs) {
+  if (!secs) return '0:00'
+  const m = Math.floor(secs / 60)
+  const s = Math.floor(secs % 60)
+  return `${m}:${s < 10 ? '0' : ''}${s}`
+}
+
 export default function StreamPlayer({
   url,
   title,
   subtitles = [],
+  tracks = [],
+  currentTrack,
+  onSelectTrack,
+  initialTime = 0,
   next,
   onNext,
   onEnded,
   onTime,
 }) {
   const el = useRef(null)
+  const lastTimeRef = useRef(0)
+  const lastTitleRef = useRef(title)
+
+  // If title changes (new movie/episode), reset playback position
+  if (lastTitleRef.current !== title) {
+    lastTitleRef.current = title
+    lastTimeRef.current = initialTime || 0
+  }
 
   useEffect(() => {
     if (!el.current || !url) return
     const Ctor = HlsCtor()
-    let hls
-    let art
+    let hls = null
+    let art = null
     let dead = false
     const blobs = []
 
     async function boot() {
-      const raw = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
-      const tracks = []
-      for (let i = 0; i < raw.length; i++) {
-        if (dead) return
-        const href = await loadSub(raw[i].url)
-        if (href && href.startsWith('blob:')) blobs.push(href)
-        tracks.push({ html: trackLabel(raw[i], i), url: href, type: 'vtt' })
+      const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
+      const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
+      let defaultSubUrl = null
+
+      // Fast non-blocking subtitle load: only fetch default subtitle upfront
+      if (englishSub?.url) {
+        try {
+          defaultSubUrl = await loadSub(englishSub.url)
+          if (defaultSubUrl && defaultSubUrl.startsWith('blob:')) blobs.push(defaultSubUrl)
+        } catch {}
       }
+
       if (dead || !el.current) return
-      const english = tracks.find((t) => /english/i.test(t.html)) || tracks[0]
-      const isHls = /\.m3u8(\?|$)/i.test(url) || url.includes('m3u8')
+      const isHls = /\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/api/hls-proxy')
+
+      const settingsList = []
+
+      // In-Player Audio Language Selector
+      if (tracks.length > 1) {
+        settingsList.push({
+          width: 250,
+          html: 'Audio Language',
+          tooltip: currentTrack?.languageName || 'Original',
+          selector: tracks.map((t) => ({
+            html: t.languageName || t.name,
+            url: t.url,
+            default: currentTrack ? t.url === currentTrack.url : t.url === url,
+          })),
+          onSelect(item) {
+            const found = tracks.find((t) => t.url === item.url)
+            if (found) onSelectTrack?.(found)
+            return item.html
+          },
+        })
+      }
+
+      // In-Player Subtitles Selector
+      if (rawSubs.length) {
+        settingsList.push({
+          width: 280,
+          html: 'Subtitles',
+          tooltip: defaultSubUrl ? (englishSub.label || 'English') : 'Off',
+          selector: [
+            { html: 'Off', url: '' },
+            ...rawSubs.map((t, idx) => ({
+              html: trackLabel(t, idx),
+              rawUrl: t.url,
+              url: t === englishSub ? defaultSubUrl : t.url,
+              default: t === englishSub && !!defaultSubUrl,
+            })),
+          ],
+          async onSelect(item) {
+            if (!item.url && !item.rawUrl) {
+              art.subtitle.show = false
+              return 'Off'
+            }
+            art.subtitle.show = true
+            let subUrl = item.url
+            if (!subUrl || (!subUrl.startsWith('blob:') && !subUrl.startsWith('data:'))) {
+              art.notice.show = 'Loading subtitle…'
+              subUrl = await loadSub(item.rawUrl || item.url)
+              if (subUrl && subUrl.startsWith('blob:')) blobs.push(subUrl)
+              item.url = subUrl
+            }
+            art.subtitle.switch(subUrl, { name: item.html, type: 'vtt' })
+            return item.html
+          },
+        })
+      }
 
       art = new Artplayer({
-      container: el.current,
-      url,
-      type: isHls ? 'm3u8' : undefined,
-      title: title || '',
-      autoplay: true,
-      autoSize: false,
-      autoMini: false,
-      screenshot: false,
-      setting: true,
-      playbackRate: true,
-      aspectRatio: true,
-      fullscreen: true,
-      fullscreenWeb: false,
-      pip: true,
-      miniProgressBar: true,
-      mutex: true,
-      backdrop: true,
-      playsInline: true,
-      airplay: true,
-      theme: '#ffffff',
-      lang: 'en',
-      volume: 1,
-      hotkey: true,
-      moreVideoAttr: { playsInline: true },
-      subtitle: english
-        ? {
-            url: english.url,
-            type: 'vtt',
-            encoding: 'utf-8',
-            escape: false,
-            style: {
-              color: '#fff',
-              'font-size': '20px',
-              'text-shadow': '0 2px 8px #000',
-            },
-          }
-        : {},
-      subtitleOffset: true,
-      settings: tracks.length
-        ? [
-            {
-              width: 280,
-              html: 'Subtitles',
-              tooltip: english ? english.html : 'Off',
-              selector: [
-                { html: 'Off', url: '' },
-                ...tracks.map((t) => ({ ...t, default: english && t.url === english.url })),
-              ],
-              onSelect(item) {
-                if (!item.url) {
-                  art.subtitle.show = false
-                  return 'Off'
-                }
-                art.subtitle.show = true
-                art.subtitle.switch(item.url, { name: item.html, type: 'vtt' })
-                return item.html
+        container: el.current,
+        url,
+        type: isHls ? 'm3u8' : undefined,
+        title: title || '',
+        autoplay: true,
+        autoSize: false,
+        autoMini: false,
+        screenshot: false,
+        setting: true,
+        playbackRate: true,
+        aspectRatio: true,
+        fullscreen: true,
+        fullscreenWeb: false,
+        pip: true,
+        miniProgressBar: true,
+        mutex: true,
+        backdrop: true,
+        playsInline: true,
+        airplay: true,
+        theme: '#e50914',
+        lang: 'en',
+        volume: 1,
+        hotkey: true,
+        moreVideoAttr: { playsInline: true },
+        subtitle: defaultSubUrl
+          ? {
+              url: defaultSubUrl,
+              type: 'vtt',
+              encoding: 'utf-8',
+              escape: false,
+              style: {
+                color: '#fff',
+                'font-size': '20px',
+                'text-shadow': '0 2px 8px #000',
               },
-            },
-          ]
-        : [],
-      customType: {
-        m3u8(video, src) {
-          if (Ctor?.isSupported()) {
-            hls = new Ctor({
-              enableWorker: true,
-              lowLatencyMode: false,
-              backBufferLength: 90,
-              maxBufferLength: 60,
-              maxMaxBufferLength: 120,
-              maxBufferSize: 60 * 1000 * 1000,
-              fragLoadingMaxRetry: 6,
-              manifestLoadingMaxRetry: 4,
-            })
-            hls.loadSource(src)
-            hls.attachMedia(video)
-            hls.on(Ctor.Events.MANIFEST_PARSED, () => {
-              if (dead) return
-              const levels = (hls.levels || [])
-                .map((l, i) => ({
-                  html: l.height ? `${l.height}p` : l.bitrate ? `${Math.round(l.bitrate / 1000)}kbps` : `Q${i + 1}`,
-                  level: i,
-                }))
-                .reverse()
-              if (!levels.length) return
-              art.setting.update({
-                name: 'quality',
-                html: 'Quality',
-                tooltip: 'Auto',
-                width: 200,
-                selector: [{ html: 'Auto', level: -1, default: true }, ...levels],
-                onSelect(item) {
-                  hls.currentLevel = item.level
-                  return item.html
-                },
+            }
+          : {},
+        subtitleOffset: true,
+        settings: settingsList,
+        customType: {
+          m3u8(video, src) {
+            if (Ctor?.isSupported()) {
+              hls = new Ctor({
+                enableWorker: true,
+                lowLatencyMode: false,
+                backBufferLength: 90,
+                maxBufferLength: 60,
+                maxMaxBufferLength: 120,
+                maxBufferSize: 60 * 1000 * 1000,
+                fragLoadingMaxRetry: 6,
+                manifestLoadingMaxRetry: 4,
               })
-              video.play().catch(() => {})
-            })
-            hls.on(Ctor.Events.ERROR, (_e, data) => {
-              if (dead || !data?.fatal) return
-              if (data.type === Ctor.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
-              else if (data.type === Ctor.ErrorTypes.NETWORK_ERROR) hls.startLoad()
-            })
-          } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = src
-          } else {
-            art.notice.show = 'HLS is not supported'
-          }
-        },
-      },
-    })
+              hls.loadSource(src)
+              hls.attachMedia(video)
+              hls.on(Ctor.Events.MANIFEST_PARSED, () => {
+                if (dead) return
+                const levels = (hls.levels || [])
+                  .map((l, i) => ({
+                    html: l.height ? `${l.height}p` : l.bitrate ? `${Math.round(l.bitrate / 1000)}kbps` : `Q${i + 1}`,
+                    level: i,
+                  }))
+                  .reverse()
+                if (levels.length) {
+                  const settingObj = {
+                    name: 'quality',
+                    html: 'Quality',
+                    tooltip: 'Auto',
+                    width: 200,
+                    selector: [{ html: 'Auto', level: -1, default: true }, ...levels],
+                    onSelect(item) {
+                      hls.currentLevel = item.level
+                      return item.html
+                    },
+                  }
+                  if (art.setting.find?.('quality')) {
+                    art.setting.update(settingObj)
+                  } else {
+                    art.setting.add(settingObj)
+                  }
+                }
 
-    art.on('ready', () => {
-      if (english) art.subtitle.show = true
-    })
-    art.on('video:timeupdate', () => {
-      if (!art.duration) return
-      onTime?.({ current: art.currentTime, duration: art.duration })
-    })
-    art.on('video:ended', () => onEnded?.())
+                // Restore playback time on audio language switch or continue watching
+                const resumeTime = lastTimeRef.current || initialTime || 0
+                if (resumeTime > 2) {
+                  video.currentTime = resumeTime
+                  art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
+                }
+
+                // Resilient Autoplay with Browser Policy Catch
+                const p = video.play()
+                if (p !== undefined) {
+                  p.catch(() => {
+                    video.muted = true
+                    video.play().then(() => {
+                      art.notice.show = 'Muted by browser policy — tap anywhere to unmute'
+                      const unmute = () => {
+                        video.muted = false
+                        window.removeEventListener('click', unmute)
+                        window.removeEventListener('keydown', unmute)
+                      }
+                      window.addEventListener('click', unmute, { once: true })
+                      window.addEventListener('keydown', unmute, { once: true })
+                    }).catch(() => {})
+                  })
+                }
+              })
+              hls.on(Ctor.Events.ERROR, (_e, data) => {
+                if (dead || !data?.fatal) return
+                if (data.type === Ctor.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
+                else if (data.type === Ctor.ErrorTypes.NETWORK_ERROR) hls.startLoad()
+              })
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+              video.src = src
+            } else {
+              art.notice.show = 'HLS is not supported'
+            }
+          },
+        },
+      })
+
+      art.on('ready', () => {
+        if (defaultSubUrl) art.subtitle.show = true
+      })
+      art.on('video:timeupdate', () => {
+        if (!art.duration) return
+        lastTimeRef.current = art.currentTime
+        onTime?.({ current: art.currentTime, duration: art.duration })
+      })
+      art.on('video:ended', () => onEnded?.())
     }
 
     boot()

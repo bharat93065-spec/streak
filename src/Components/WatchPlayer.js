@@ -6,7 +6,7 @@ import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import ShareModal from './ShareModal'
 import SubtitleSettingsModal from './SubtitleSettingsModal'
-import { saveContinueWatching } from '../lib/continueWatching'
+import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
@@ -291,7 +291,7 @@ export default function WatchPlayer({
         }
         return null
       }
-      if (picked && picked.id === 'castle') {
+      if (picked && (picked.id === 'castle' || picked.id === 'auto')) {
         report({ message: 'Resolving Castle multi-audio stream…', pct: 35 })
         let streams = []
         try {
@@ -505,6 +505,22 @@ export default function WatchPlayer({
     kind === 'tv'
       ? `S${curSeason} E${curEpisode}${currentEpTitle ? ` · ${currentEpTitle}` : ''}`
       : title
+
+  const savedProgress =
+    typeof window !== 'undefined'
+      ? getContinueWatching().find(
+          (x) =>
+            x.kind === kind &&
+            String(x.id) === String(id) &&
+            (kind === 'movie' || (x.season === curSeason && x.episode === curEpisode))
+        )
+      : null
+  const initialTime =
+    savedProgress?.current &&
+    savedProgress.current > 15 &&
+    (!savedProgress.duration || savedProgress.current < savedProgress.duration - 30)
+      ? savedProgress.current
+      : 0
 
   return (
     <div
@@ -975,6 +991,10 @@ export default function WatchPlayer({
             url={source.url}
             title={label}
             subtitles={source.subtitles}
+            tracks={availableTracks}
+            currentTrack={selectedTrack}
+            onSelectTrack={handleSelectTrack}
+            initialTime={initialTime}
             next={next}
             onNext={onNext}
             onEnded={() => next && onNext?.()}
