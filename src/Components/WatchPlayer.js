@@ -16,20 +16,20 @@ const SERVERS = [
     isDirect: true,
   },
   {
-    id: 'vidrift',
-    name: 'Server 2 (VidRift)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
-        : `https://embed.vidrift.in/embed/movie/${id}`,
-  },
-  {
     id: 'vidsrc',
-    name: 'Server 3 (VidSrc)',
+    name: 'Server 2 (VidSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
+  },
+  {
+    id: 'vidrift',
+    name: 'Server 3 (VidRift)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
+        : `https://embed.vidrift.in/embed/movie/${id}`,
   },
   {
     id: 'vidy',
@@ -196,7 +196,7 @@ export default function WatchPlayer({
         return
       }
     }
-    const fallback = SERVERS.find((s) => s.id === 'vidrift') || SERVERS[1]
+    const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[1]
     if (fallback?.url) {
       setSource({
         type: 'iframe',
@@ -309,8 +309,8 @@ export default function WatchPlayer({
           setProgress({ message: 'Stream ready!', pct: 100 })
           return
         }
-        // Fallback to Server 2 (VidRift) if Castle has no stream for this title
-        const fallback = SERVERS.find((s) => s.id === 'vidrift') || SERVERS[1]
+        // Fallback to Server 2 (VidSrc) if Castle has no stream for this title
+        const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[1]
         if (fallback?.url) {
           report({ message: 'Switching to mirror server…', pct: 85 })
           setAvailableTracks([])

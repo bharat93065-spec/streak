@@ -17,18 +17,18 @@ const SERVERS = [
     desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
   },
   {
+    id: 'vidsrc',
+    name: 'Server 2 (VidSrc)',
+    speed: 'Fast',
+    badge: 'Mirror',
+    desc: 'Worldwide content mirror offering full movie and television series catalog with clean SSL.',
+  },
+  {
     id: 'vidrift',
-    name: 'Server 2 (VidRift)',
+    name: 'Server 3 (VidRift)',
     speed: 'Ultra Fast',
     badge: 'Mirror',
     desc: 'High-speed adaptive cloud stream engine with instant start across PC, Mac & Mobile.',
-  },
-  {
-    id: 'vidsrc',
-    name: 'Server 3 (VidSrc)',
-    speed: 'Fast',
-    badge: 'Backup',
-    desc: 'Worldwide content mirror offering full movie and television series catalog with clean SSL.',
   },
   {
     id: 'vidy',
@@ -61,7 +61,7 @@ const SUBTITLE_LANGS = [
 
 export default function Settings() {
   const router = useRouter()
-  const [server, setServer] = useState('vidrift')
+  const [server, setServer] = useState('castle')
   const [autoplay, setAutoplay] = useState(true)
   const [autoSubtitles, setAutoSubtitles] = useState(true)
   const [subLang, setSubLang] = useState('en')
@@ -75,10 +75,10 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['vidrift', 'vidy', 'vidsrc', 'auto'].includes(s) && s !== 'vidy') {
+      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'auto'].includes(s)) {
         setServer(s)
       } else {
-        setServer('vidrift')
+        setServer('castle')
       }
 
       const ap = localStorage.getItem('4movie.autoplay')
@@ -173,7 +173,7 @@ export default function Settings() {
         date: new Date().toISOString(),
         library: JSON.parse(localStorage.getItem('library') || '[]'),
         continueWatching: JSON.parse(localStorage.getItem('continueWatching') || '[]'),
-        server: localStorage.getItem('streak.server') || 'vidy',
+        server: localStorage.getItem('streak.server') || 'castle',
         subLang: localStorage.getItem('4movie.subtitles.lang') || 'en',
       }
       const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
