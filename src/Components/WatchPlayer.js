@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { resolveStreaming, resolveSubtitles } from '../modules'
 import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
@@ -382,12 +382,64 @@ export default function WatchPlayer({
     }
   }, [kind, id, curSeason, curEpisode, server])
 
+  const containerRef = useRef(null)
+  const chromeTimerRef = useRef(null)
+
+  const showChrome = useCallback((forceStay = false) => {
+    setChrome(true)
+    if (chromeTimerRef.current) {
+      clearTimeout(chromeTimerRef.current)
+      chromeTimerRef.current = null
+    }
+    // Only auto-hide if no dropdown/drawer is currently open
+    if (!forceStay && !drawerOpen && !serverMenuOpen && !audioMenuOpen) {
+      chromeTimerRef.current = setTimeout(() => {
+        setChrome(false)
+      }, 4000)
+    }
+  }, [drawerOpen, serverMenuOpen, audioMenuOpen])
+
+  // Synchronize chrome visibility when menus open or close
   useEffect(() => {
-    if (!chrome) return
-    if (drawerOpen || serverMenuOpen) return
-    const t = setTimeout(() => setChrome(false), 3200)
-    return () => clearTimeout(t)
-  }, [chrome, source, drawerOpen, serverMenuOpen])
+    if (drawerOpen || serverMenuOpen || audioMenuOpen) {
+      setChrome(true)
+      if (chromeTimerRef.current) {
+        clearTimeout(chromeTimerRef.current)
+        chromeTimerRef.current = null
+      }
+    } else if (chrome) {
+      if (chromeTimerRef.current) clearTimeout(chromeTimerRef.current)
+      chromeTimerRef.current = setTimeout(() => {
+        setChrome(false)
+      }, 4000)
+    }
+    return () => {
+      if (chromeTimerRef.current) clearTimeout(chromeTimerRef.current)
+    }
+  }, [drawerOpen, serverMenuOpen, audioMenuOpen, chrome])
+
+  // Capture-phase touch, pointer, and click listeners
+  // Wakes up player controls and shows server dropdown whenever user taps anywhere on screen
+  useEffect(() => {
+    const handleTapOrMove = () => {
+      showChrome()
+    }
+    // Capture on window so no child element (video, canvas, iframe, mask) can swallow the event
+    window.addEventListener('pointerdown', handleTapOrMove, { capture: true, passive: true })
+    window.addEventListener('touchstart', handleTapOrMove, { capture: true, passive: true })
+    window.addEventListener('click', handleTapOrMove, { capture: true, passive: true })
+    window.addEventListener('mousemove', handleTapOrMove, { passive: true })
+    window.addEventListener('focus', handleTapOrMove, { passive: true })
+    window.addEventListener('blur', handleTapOrMove, { passive: true })
+    return () => {
+      window.removeEventListener('pointerdown', handleTapOrMove, { capture: true })
+      window.removeEventListener('touchstart', handleTapOrMove, { capture: true })
+      window.removeEventListener('click', handleTapOrMove, { capture: true })
+      window.removeEventListener('mousemove', handleTapOrMove)
+      window.removeEventListener('focus', handleTapOrMove)
+      window.removeEventListener('blur', handleTapOrMove)
+    }
+  }, [showChrome])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -488,11 +540,16 @@ export default function WatchPlayer({
 
   return (
     <div
-      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen ? 'is-chrome' : ''}`}
-      onMouseMove={() => setChrome(true)}
+      ref={containerRef}
+      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || audioMenuOpen ? 'is-chrome' : ''}`}
+      onMouseMove={() => showChrome()}
+      onPointerDownCapture={() => showChrome()}
+      onTouchStartCapture={() => showChrome()}
+      onClickCapture={() => showChrome()}
       onClick={() => {
-        setChrome(true)
+        showChrome()
         if (serverMenuOpen) setServerMenuOpen(false)
+        if (audioMenuOpen) setAudioMenuOpen(false)
       }}
     >
       {/* Top Watch Header */}
@@ -522,22 +579,24 @@ export default function WatchPlayer({
           </div>
 
           {/* Center Server Control */}
-          <div className="unified-server-control">
+          <div className="unified-server-control" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="unified-server-pill"
               onClick={(e) => {
                 e.stopPropagation()
+                showChrome(true)
                 setServerMenuOpen((v) => !v)
               }}
               aria-expanded={serverMenuOpen}
+              title="Select Server"
             >
               <span className="unified-server-dot" />
               <span>{SERVERS.find((s) => s.id === server)?.name || 'Server'}</span>
               <Icon name="chevron-down" size={14} />
             </button>
             {serverMenuOpen && (
-              <div className="unified-server-menu">
+              <div className="unified-server-menu" onClick={(e) => e.stopPropagation()}>
                 {SERVERS.map((s) => {
                   const isSelected = s.id === server
                   return (
@@ -751,12 +810,16 @@ export default function WatchPlayer({
             tracks={availableTracks}
             currentTrack={selectedTrack}
             onSelectTrack={handleSelectTrack}
+            servers={SERVERS}
+            currentServer={server}
+            onSelectServer={pickServer}
             initialTime={initialTime}
             next={next}
             onNext={onNext}
             onEnded={() => next && onNext?.()}
             onTime={onTime}
             onError={handleStreamError}
+            onActivity={showChrome}
           />
         ) : (
           <IframeWithFallback

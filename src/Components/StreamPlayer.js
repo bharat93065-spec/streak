@@ -70,12 +70,16 @@ export default function StreamPlayer({
   tracks = [],
   currentTrack,
   onSelectTrack,
+  servers = [],
+  currentServer,
+  onSelectServer,
   initialTime = 0,
   next,
   onNext,
   onEnded,
   onTime,
   onError,
+  onActivity,
 }) {
   const el = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
@@ -100,6 +104,25 @@ export default function StreamPlayer({
     const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
 
     const settingsList = []
+
+    // In-Player Server Selector
+    if (servers.length > 1) {
+      const curServerObj = servers.find((s) => s.id === currentServer) || servers[0]
+      settingsList.push({
+        width: 260,
+        html: 'Server',
+        tooltip: curServerObj?.name || 'Server',
+        selector: servers.map((s) => ({
+          html: s.name,
+          id: s.id,
+          default: s.id === currentServer,
+        })),
+        onSelect(item) {
+          onSelectServer?.(item.id)
+          return item.html
+        },
+      })
+    }
 
     // In-Player Audio Language Selector
     if (tracks.length > 1) {
@@ -378,6 +401,17 @@ export default function StreamPlayer({
       }
     })
     art.on('video:ended', () => onEnded?.())
+
+    // Forward player interactions (tap, click, controls toggle) to parent
+    art.on('control', (visible) => {
+      onActivity?.(visible)
+    })
+    art.on('click', () => onActivity?.(true))
+    art.on('hover', (state) => {
+      if (state) onActivity?.(true)
+    })
+    art.on('video:click', () => onActivity?.(true))
+    art.on('mask:click', () => onActivity?.(true))
 
     return () => {
       dead = true

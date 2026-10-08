@@ -2050,12 +2050,14 @@ body:has(:fullscreen) .HeaderNav {
 .watchNext {
     opacity: 0;
     pointer-events: none;
-    transition: opacity .25s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transform: translateY(-4px);
+    transition: opacity .25s cubic-bezier(0.2, 0.8, 0.3, 1), transform .25s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .watchPlayer.is-chrome .watchBar,
 .watchPlayer.is-chrome .unified-watch-episodes-toggle {
     opacity: 1;
     pointer-events: auto;
+    transform: translateY(0);
 }
 .watchPlayer.is-chrome .watchClose,
 .watchPlayer.is-chrome .unified-server-control,
@@ -2158,10 +2160,21 @@ body:has(:fullscreen) .HeaderNav {
     cursor: pointer;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
     transition: all 0.2s ease;
+    user-select: none;
+    -webkit-user-select: none;
 }
 .unified-server-pill:hover {
     background: rgba(22, 24, 30, 0.92);
     border-color: rgba(255, 255, 255, 0.3);
+}
+.unified-server-pill:active {
+    transform: scale(0.97);
+}
+.unified-server-pill span:not(.unified-server-dot) {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .unified-server-dot {
     width: 7px;
