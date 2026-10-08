@@ -8,9 +8,10 @@ export const metadata = {
   openGraph: {
     title: '4movie – Watch Movies & Shows Free',
     description:
-      'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
+      'Watch the latest movies and TV shows free on 4movie. Browse trending titles, top rated movies and shows. No sign up, unlimited streaming.',
     url: 'https://4movie.in/',
     siteName: '4movie',
+    images: [{ url: 'https://4movie.in/icon-512.png', width: 512, height: 512 }],
   },
 }
 

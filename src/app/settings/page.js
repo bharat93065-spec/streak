@@ -1,7 +1,23 @@
-'use client'
-import dynamic from 'next/dynamic'
+import { Suspense } from 'react'
+import Settings from '@/views/Settings'
 
-const Settings = dynamic(() => import('@/views/Settings'), { ssr: false })
+export const metadata = {
+  title: 'Settings',
+  description: 'Customize streaming servers, playback options, audio languages, and subtitles on 4movie.',
+  alternates: { canonical: 'https://4movie.in/settings' },
+  openGraph: {
+    title: 'Settings | 4movie',
+    description: 'Customize streaming servers, playback options, audio languages, and subtitles on 4movie.',
+    url: 'https://4movie.in/settings',
+    siteName: '4movie',
+    images: [{ url: 'https://4movie.in/icon-512.png', width: 512, height: 512 }],
+  },
+}
+
 export default function Page() {
-  return <Settings />
+  return (
+    <Suspense fallback={null}>
+      <Settings />
+    </Suspense>
+  )
 }

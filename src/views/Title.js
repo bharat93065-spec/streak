@@ -265,7 +265,11 @@ export default function Title({ kind }) {
               {info?.overview && <p className="titleOverview">{info.overview}</p>}
 
               <div className="titleActs">
-                {!isTv && (
+                {isTv ? (
+                  <button type="button" className="titlePlay" onClick={() => setPlayer({ s: season || 1, e: 1 })}>
+                    <Icon name="play" /> Play S{season || 1} E1
+                  </button>
+                ) : (
                   <button type="button" className="titlePlay" onClick={() => setPlayer({ s: 1, e: 1 })}>
                     <Icon name="play" /> Play
                   </button>

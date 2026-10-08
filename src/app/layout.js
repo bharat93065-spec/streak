@@ -18,6 +18,23 @@ export const metadata = {
       'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
     siteName: '4movie',
     url: 'https://4movie.in',
+    type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: 'https://4movie.in/icon-512.png',
+        width: 512,
+        height: 512,
+        alt: '4movie – Free Movies and TV Shows',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: '4movie – Watch Movies & Shows Free',
+    description:
+      'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
+    images: ['https://4movie.in/icon-512.png'],
   },
   appleWebApp: {
     capable: true,

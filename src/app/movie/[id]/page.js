@@ -13,7 +13,7 @@ export async function generateMetadata({ params }) {
     if (!res.ok) throw new Error("tmdb");
     const d = await res.json();
     const year = String(d.release_date || "").slice(0, 4);
-    const title = `${d.title}${year ? ` (${year})` : ""} | 4movie`;
+    const title = `${d.title}${year ? ` (${year})` : ''}`;
     const desc = (d.overview || "Watch now on 4movie.").slice(0, 160);
     const images = [d.backdrop_path, d.poster_path]
       .filter(Boolean)

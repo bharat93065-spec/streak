@@ -1,7 +1,23 @@
-'use client'
-import dynamic from 'next/dynamic'
+import { Suspense } from 'react'
+import Explore from '@/views/Explore'
 
-const Explore = dynamic(() => import('@/views/Explore'), { ssr: false })
+export const metadata = {
+  title: 'Browse Movies & TV Shows',
+  description: 'Explore trending movies, top rated TV series, genres, and anime with zero ads on 4movie.',
+  alternates: { canonical: 'https://4movie.in/browse' },
+  openGraph: {
+    title: 'Browse Movies & TV Shows | 4movie',
+    description: 'Explore trending movies, top rated TV series, genres, and anime with zero ads on 4movie.',
+    url: 'https://4movie.in/browse',
+    siteName: '4movie',
+    images: [{ url: 'https://4movie.in/icon-512.png', width: 512, height: 512 }],
+  },
+}
+
 export default function Page() {
-  return <Explore />
+  return (
+    <Suspense fallback={null}>
+      <Explore />
+    </Suspense>
+  )
 }
