@@ -11,28 +11,19 @@ function attachRowDrag(el) {
 }
 
 function attachRowFade(el) {
-  if (el.dataset.fade === '1') return
-  el.dataset.fade = '1'
-  const upd = () => {
-    try {
-      const max = el.scrollWidth - el.clientWidth
-      el.classList.toggle('is-scrollable', max > 24)
-      el.classList.toggle('is-end', el.scrollLeft >= max - 24)
-    } catch {
-      /* ignore */
-    }
-  }
-  el.addEventListener('scroll', upd, { passive: true })
-  try {
-    new ResizeObserver(upd).observe(el)
-  } catch {
-    /* ignore */
-  }
-  upd()
+  // No-op: avoid scroll listeners and ResizeObservers that cause synchronous reflows
 }
 
 export default function ScrollReveal() {
   useEffect(() => {
+    // On mobile devices, reveal all elements immediately without IntersectionObserver or translateY animations for fluid 60fps scrolling
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      document.querySelectorAll(SELECTOR).forEach((el) => {
+        el.classList.add('rv-on')
+      })
+      return
+    }
+
     let io = null
 
     const reveal = (el) => {
@@ -49,7 +40,7 @@ export default function ScrollReveal() {
       } catch {
         /* ignore */
       }
-      io.observe(el)
+      io?.observe(el)
     }
 
     io = new IntersectionObserver(
@@ -57,7 +48,7 @@ export default function ScrollReveal() {
         entries.forEach((e) => {
           if (e.isIntersecting) {
             e.target.classList.add('rv-on')
-            io.unobserve(e.target)
+            io?.unobserve(e.target)
           }
         })
       },
@@ -67,10 +58,6 @@ export default function ScrollReveal() {
     let rafId = null
     const scan = () => {
       document.querySelectorAll(SELECTOR).forEach(reveal)
-      document.querySelectorAll(ROW_SELECTOR).forEach((row) => {
-        attachRowDrag(row)
-        attachRowFade(row)
-      })
     }
     const debouncedScan = () => {
       if (rafId) cancelAnimationFrame(rafId)

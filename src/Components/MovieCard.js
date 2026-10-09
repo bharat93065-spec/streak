@@ -19,7 +19,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false }) {
         draggable={false}
       >
         <img
-          src={`https://image.tmdb.org/t/p/w780${img}`}
+          src={`https://image.tmdb.org/t/p/w500${img}`}
           srcSet={`https://image.tmdb.org/t/p/w500${img} 500w, https://image.tmdb.org/t/p/w780${img} 780w, https://image.tmdb.org/t/p/w1280${img} 1280w`}
           sizes="(max-width: 640px) 220px, (max-width: 1024px) 280px, 360px"
           width={360}

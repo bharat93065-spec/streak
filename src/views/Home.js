@@ -80,14 +80,21 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
   if (empty && !skeleton) return null
 
   const rowRef = useRef(null)
+  const rafRef = useRef(null)
   const [canLeft, setCanLeft] = useState(false)
   const [canRight, setCanRight] = useState(true)
 
   const updateScroll = useCallback(() => {
-    const el = rowRef.current
-    if (!el) return
-    setCanLeft(el.scrollLeft > 10)
-    setCanRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10)
+    if (rafRef.current) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      const el = rowRef.current
+      if (!el) return
+      const nextLeft = el.scrollLeft > 10
+      const nextRight = el.scrollLeft < el.scrollWidth - el.clientWidth - 10
+      setCanLeft((prev) => (prev !== nextLeft ? nextLeft : prev))
+      setCanRight((prev) => (prev !== nextRight ? nextRight : prev))
+    })
   }, [])
 
   useEffect(() => {
@@ -96,15 +103,10 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
     if (!el) return
     el.addEventListener('scroll', updateScroll, { passive: true })
     window.addEventListener('resize', updateScroll, { passive: true })
-    let ro = null
-    try {
-      ro = new ResizeObserver(updateScroll)
-      ro.observe(el)
-    } catch {}
     return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
       el.removeEventListener('scroll', updateScroll)
       window.removeEventListener('resize', updateScroll)
-      if (ro) ro.disconnect()
     }
   }, [updateScroll, items])
 
