@@ -16,6 +16,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false }) {
         href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
         className="movieCard is-landscape"
         aria-label={label}
+        draggable={false}
       >
         <img
           src={`https://image.tmdb.org/t/p/w780${img}`}
@@ -43,6 +44,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false }) {
       href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
       className="movieCard"
       aria-label={label}
+      draggable={false}
     >
       <img
         src={`https://image.tmdb.org/t/p/w342${img}`}
