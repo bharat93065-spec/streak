@@ -751,6 +751,39 @@ a {
 .homeRailMore:hover {
     color: #fff;
 }
+.homeRailActs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.railNudge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+.railNudge:hover:not(:disabled) {
+    background: rgba(229, 9, 20, 0.85);
+    border-color: rgba(255, 255, 255, 0.6);
+    transform: scale(1.08);
+}
+.railNudge:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+.railNudgeFlip {
+    display: inline-flex;
+    transform: rotate(180deg);
+}
 .homeRailBody {
     position: relative;
 }
@@ -825,7 +858,7 @@ a {
     padding: 0 var(--gutter) 6px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y;
     overscroll-behavior-x: contain;
     cursor: grab;
 }

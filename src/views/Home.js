@@ -120,11 +120,33 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
     <section className={`homeRail ${large ? 'is-large' : ''} ${ranked ? 'is-ranked' : ''}`}>
       <div className="homeRailHead">
         <h2>{title}</h2>
-        {href && !empty && (
-          <Link href={href} className="homeRailMore" aria-label={`See all ${title}`}>
-            See all
-          </Link>
-        )}
+        <div className="homeRailActs">
+          {href && !empty && (
+            <Link href={href} className="homeRailMore" aria-label={`See all ${title}`}>
+              See all
+            </Link>
+          )}
+          <button
+            type="button"
+            className="railNudge"
+            onClick={nudge(-1)}
+            disabled={!canLeft}
+            aria-label={`Scroll ${title} left`}
+          >
+            <Icon name="chevron-left" />
+          </button>
+          <button
+            type="button"
+            className="railNudge"
+            onClick={nudge(1)}
+            disabled={!canRight}
+            aria-label={`Scroll ${title} right`}
+          >
+            <span className="railNudgeFlip">
+              <Icon name="chevron-left" />
+            </span>
+          </button>
+        </div>
       </div>
       <div className="homeRailBody">
         {canLeft && (

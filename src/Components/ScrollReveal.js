@@ -9,23 +9,26 @@ function attachRowDrag(el) {
   if (el.dataset.drag === '1') return
   el.dataset.drag = '1'
 
-  // 1. Wheel handling: Map trackpad horizontal swipe & mouse wheel to horizontal scroll
+  // 1. Wheel handling: Map vertical mouse wheel to horizontal scroll; let native horizontal trackpad pass through
   el.addEventListener(
     'wheel',
     (e) => {
-      const isHorizontal = Math.abs(e.deltaX) >= Math.abs(e.deltaY)
-      const delta = isHorizontal ? e.deltaX : e.deltaY
+      // If user is doing native horizontal trackpad swipe (e.deltaX dominant):
+      // Let browser handle it natively with full trackpad momentum
+      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return
 
-      if (Math.abs(delta) > 0.5) {
+      // If user is doing vertical scroll over the rail with a mouse wheel:
+      // Map deltaY directly to horizontal scroll
+      if (Math.abs(e.deltaY) > 0.5) {
         const maxScroll = el.scrollWidth - el.clientWidth
         if (maxScroll <= 0) return
 
-        const canScrollLeft = delta < 0 && el.scrollLeft > 0
-        const canScrollRight = delta > 0 && el.scrollLeft < maxScroll
+        const canScrollLeft = e.deltaY < 0 && el.scrollLeft > 0
+        const canScrollRight = e.deltaY > 0 && el.scrollLeft < maxScroll
 
         if (canScrollLeft || canScrollRight) {
           e.preventDefault()
-          el.scrollLeft += delta
+          el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 25 : 1)
         }
       }
     },
@@ -82,10 +85,13 @@ function attachRowDrag(el) {
     window.addEventListener('pointercancel', onPointerUp)
   })
 
-  // 3. Touch handling for mobile finger swipe
+  // 3. Touch handling for mobile finger swipe with kinetic momentum
   let isTouchDown = false
   let touchStartX = 0
   let touchStartY = 0
+  let lastTouchX = 0
+  let lastTouchTime = 0
+  let velocityX = 0
   let touchScrollStart = 0
   let isHorizontalTouch = null
   let touchMoved = false
@@ -101,6 +107,9 @@ function attachRowDrag(el) {
       isHorizontalTouch = null
       touchStartX = e.touches[0].clientX
       touchStartY = e.touches[0].clientY
+      lastTouchX = touchStartX
+      lastTouchTime = Date.now()
+      velocityX = 0
       touchScrollStart = el.scrollLeft
     },
     { passive: true }
@@ -110,11 +119,12 @@ function attachRowDrag(el) {
     'touchmove',
     (e) => {
       if (!isTouchDown || e.touches.length !== 1) return
-      const dx = e.touches[0].clientX - touchStartX
+      const curX = e.touches[0].clientX
+      const dx = curX - touchStartX
       const dy = e.touches[0].clientY - touchStartY
 
       if (isHorizontalTouch === null) {
-        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
           isHorizontalTouch = Math.abs(dx) >= Math.abs(dy)
         }
       }
@@ -122,6 +132,15 @@ function attachRowDrag(el) {
       if (isHorizontalTouch) {
         touchMoved = true
         el.scrollLeft = touchScrollStart - dx
+
+        const now = Date.now()
+        const dt = now - lastTouchTime
+        if (dt > 0) {
+          velocityX = (lastTouchX - curX) / dt
+        }
+        lastTouchX = curX
+        lastTouchTime = now
+
         if (e.cancelable) e.preventDefault()
       }
     },
@@ -135,6 +154,18 @@ function attachRowDrag(el) {
       setTimeout(() => {
         el.dataset.ate = ''
       }, 150)
+
+      // Apply kinetic coasting/momentum on finger release
+      if (Math.abs(velocityX) > 0.15) {
+        let v = velocityX * 180
+        const step = () => {
+          if (Math.abs(v) < 1 || isTouchDown) return
+          el.scrollLeft += v * 0.08
+          v *= 0.92
+          requestAnimationFrame(step)
+        }
+        requestAnimationFrame(step)
+      }
     }
   }
 
