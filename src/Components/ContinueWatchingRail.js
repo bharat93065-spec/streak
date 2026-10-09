@@ -76,7 +76,7 @@ export default function ContinueWatchingRail({ onPlay }) {
       </div>
 
       <div className="trendingScroll continueScroll" ref={scrollRef}>
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const href = `/${item.kind}/${item.id}?s=${item.season || 1}&e=${item.episode || 1}&play=1`
           const imgUrl = item.backdrop
             ? item.backdrop.startsWith('http')
@@ -95,7 +95,9 @@ export default function ContinueWatchingRail({ onPlay }) {
                   <img
                     src={imgUrl}
                     alt={item.title}
-                    loading="lazy"
+                    loading={idx < 3 ? 'eager' : 'lazy'}
+                    fetchPriority={idx < 3 ? 'high' : 'auto'}
+                    decoding="async"
                     className="continueThumbImg"
                   />
                 ) : (

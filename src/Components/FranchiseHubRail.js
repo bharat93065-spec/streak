@@ -80,7 +80,7 @@ export default function FranchiseHubRail() {
 
       {/* Franchise Items Scroll Rail */}
       <div className="trendingScroll franchiseScroll" ref={scrollRef}>
-        {activeFranchise.items.map((item) => {
+        {activeFranchise.items.map((item, idx) => {
           const href = `/${item.kind}/${item.id}`
           const imgUrl = `https://image.tmdb.org/t/p/w342${item.img}`
 
@@ -92,7 +92,8 @@ export default function FranchiseHubRail() {
                   srcSet={`https://image.tmdb.org/t/p/w185${item.img} 185w, https://image.tmdb.org/t/p/w342${item.img} 342w, https://image.tmdb.org/t/p/w500${item.img} 500w`}
                   sizes="(max-width: 768px) 130px, 160px"
                   alt={item.title}
-                  loading="lazy"
+                  loading={idx < 4 ? 'eager' : 'lazy'}
+                  fetchPriority={idx < 4 ? 'high' : 'auto'}
                   decoding="async"
                   className="franchisePosterImg"
                   onError={(e) => {

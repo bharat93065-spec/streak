@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import HomeClient from './HomeClient'
 
 export const metadata = {
@@ -29,10 +30,14 @@ const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 export default function Page() {
   return (
     <main>
-      {/* Kick off the two hero-critical API calls during HTML parse so
+      {/* Kick off critical API calls during HTML parse so
           data is in flight before the client bundle executes */}
       <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/movie/now_playing?api_key=${TMDB_KEY}`} />
       <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/trending/all/week?api_key=${TMDB_KEY}`} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/trending/all/day?api_key=${TMDB_KEY}`} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/movie/top_rated?api_key=${TMDB_KEY}`} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/trending/tv/week?api_key=${TMDB_KEY}`} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`/api/tmdb/tv/top_rated?api_key=${TMDB_KEY}`} />
       {/* Server-rendered SEO shell: crawlers see brand + content even before client JS hydrates */}
       <div style={SEO_STYLE}>
         <h1>4movie – Watch Movies &amp; TV Shows Free</h1>
@@ -65,7 +70,9 @@ export default function Page() {
           }),
         }}
       />
-      <HomeClient />
+      <Suspense fallback={null}>
+        <HomeClient />
+      </Suspense>
     </main>
   )
 }

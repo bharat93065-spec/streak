@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Icon from './Icon'
 import { computeMatchScore } from '../lib/matchScore'
 
-function Card({ img, id, show, rank, title, vote, landscape = false }) {
+function Card({ img, id, show, rank, title, vote, landscape = false, priority = false }) {
   if (!img || /null/.test(String(img))) return null
   const label = title ? `Watch ${title}` : 'Open title'
 
@@ -25,7 +25,8 @@ function Card({ img, id, show, rank, title, vote, landscape = false }) {
           width={360}
           height={202}
           alt={title || ''}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
         />
         <div className="cardBackdropScrim" aria-hidden="true" />
@@ -53,7 +54,8 @@ function Card({ img, id, show, rank, title, vote, landscape = false }) {
         width={200}
         height={300}
         alt={title || ''}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
       />
       <span className="cardMatchBadge">{matchPct}% Match</span>

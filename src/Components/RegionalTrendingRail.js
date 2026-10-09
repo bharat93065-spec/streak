@@ -15,19 +15,45 @@ const REGIONS = [
   { id: 'gb', name: 'British & UK', flag: '🇬🇧', endpoint: `/discover/movie?api_key=${KEY}&with_origin_country=GB&sort_by=popularity.desc` },
 ]
 
+const regionalCache = new Map()
+
+function getCachedRegion(regionId) {
+  if (regionalCache.has(regionId)) return regionalCache.get(regionId)
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = sessionStorage.getItem(`4movie_regional_${regionId}`)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed?.length) {
+        regionalCache.set(regionId, parsed)
+        return parsed
+      }
+    }
+  } catch {}
+  return null
+}
+
+function saveCachedRegion(regionId, data) {
+  regionalCache.set(regionId, data)
+  if (typeof window === 'undefined') return
+  try {
+    sessionStorage.setItem(`4movie_regional_${regionId}`, JSON.stringify(data))
+  } catch {}
+}
+
 export default function RegionalTrendingRail() {
   const [activeRegion, setActiveRegion] = useState(REGIONS[0].id)
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const cacheRef = useRef(new Map())
+  const [items, setItems] = useState(() => getCachedRegion(REGIONS[0].id) || [])
+  const [loading, setLoading] = useState(() => !(getCachedRegion(REGIONS[0].id)?.length > 0))
   const scrollRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
     const region = REGIONS.find((r) => r.id === activeRegion) || REGIONS[0]
 
-    if (cacheRef.current.has(activeRegion)) {
-      setItems(cacheRef.current.get(activeRegion))
+    const cached = getCachedRegion(activeRegion)
+    if (cached?.length) {
+      setItems(cached)
       setLoading(false)
       return
     }
@@ -52,7 +78,7 @@ export default function RegionalTrendingRail() {
               year: String(x.release_date || x.first_air_date || '').slice(0, 4),
             }
           })
-        cacheRef.current.set(activeRegion, parsed)
+        saveCachedRegion(activeRegion, parsed)
         setItems(parsed)
         setLoading(false)
       })
@@ -135,7 +161,7 @@ export default function RegionalTrendingRail() {
           ? Array.from({ length: 8 }, (_, i) => (
               <div key={i} className="regionalCard is-skel" />
             ))
-          : items.map((item) => {
+          : items.map((item, idx) => {
               const href = `/${item.kind}/${item.id}`
               return (
                 <article key={`${activeRegion}-${item.id}`} className="regionalCard">
@@ -145,7 +171,8 @@ export default function RegionalTrendingRail() {
                       srcSet={`https://image.tmdb.org/t/p/w185${item.posterPath} 185w, https://image.tmdb.org/t/p/w342${item.posterPath} 342w, https://image.tmdb.org/t/p/w500${item.posterPath} 500w`}
                       sizes="(max-width: 768px) 130px, 160px"
                       alt={item.title}
-                      loading="lazy"
+                      loading={idx < 4 ? 'eager' : 'lazy'}
+                      fetchPriority={idx < 4 ? 'high' : 'auto'}
                       decoding="async"
                       className="regionalPosterImg"
                       onError={(e) => {

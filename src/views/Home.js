@@ -185,6 +185,7 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
                   rank={ranked ? i + 1 : undefined}
                   title={m.title}
                   landscape
+                  priority={i < 4}
                 />
               ))}
         </div>
@@ -192,6 +193,35 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
     </section>
   )
 })
+
+const HOME_CACHE_KEY = '4movie_home_cache_v3'
+let memoryCache = null
+
+function getCachedHome() {
+  if (memoryCache) return memoryCache
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = sessionStorage.getItem(HOME_CACHE_KEY)
+    if (raw) {
+      const data = JSON.parse(raw)
+      if (data && Date.now() - (data.ts || 0) < 60 * 60 * 1000) {
+        memoryCache = data
+        return data
+      }
+    }
+  } catch {}
+  return null
+}
+
+function saveHomeCache(partial) {
+  if (typeof window === 'undefined') return
+  try {
+    const current = getCachedHome() || {}
+    const updated = { ...current, ...partial, ts: Date.now() }
+    memoryCache = updated
+    sessionStorage.setItem(HOME_CACHE_KEY, JSON.stringify(updated))
+  } catch {}
+}
 
 export default function Home() {
   const [hero, setHero] = useState(null)
@@ -223,10 +253,25 @@ export default function Home() {
     document.title = '4movie – Watch Movies & Shows Free'
     let cancelled = false
 
+    // Instant 0ms hydration from cache if available
+    const cached = getCachedHome()
+    if (cached) {
+      if (cached.hero) setHero(cached.hero)
+      if (cached.trending?.length) setTrending(cached.trending)
+      if (cached.top10?.length) setTop10(cached.top10)
+      if (cached.popular?.length) setPopular(cached.popular)
+      if (cached.latest?.length) setLatest(cached.latest)
+      if (cached.popularTV?.length) setPopularTV(cached.popularTV)
+      if (cached.genreRails?.length) {
+        setGenreRails(cached.genreRails)
+        setGenreReady(true)
+      }
+    }
+
     async function load() {
       try {
         const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
-        // First paint needs only hero + first rails; the rest loads idle.
+        // Primary rails: now playing and weekly trending
         const [nowData, trendingData] = await Promise.all([
           get(`${API}/movie/now_playing?api_key=${KEY}`),
           get(`${API}/trending/all/week?api_key=${KEY}`),
@@ -236,8 +281,9 @@ export default function Home() {
         const results = (nowData?.results || []).filter((r) => !r.adult)
         const withArt = results.filter((r) => r.backdrop_path && r.poster_path)
         const pick = withArt[Math.floor(Math.random() * withArt.length)] || withArt[0]
+        let pickHero = null
         if (pick) {
-          setHero({
+          pickHero = {
             id: pick.id,
             title: pick.title,
             overview: pick.overview,
@@ -249,21 +295,32 @@ export default function Home() {
             logo: null,
             runtime: null,
             trailerKey: null,
-          })
+          }
+          setHero((prev) => (prev ? { ...prev, ...pickHero, logo: prev.logo || pickHero.logo } : pickHero))
           fetch(`${API}/movie/${pick.id}/images?api_key=${KEY}&include_image_language=en,null`)
             .then((r) => r.json())
             .then((img) => {
               if (cancelled) return
               const logos = img.logos || []
               const best = logos.find((l) => l.iso_639_1 === 'en') || logos[0]
-              if (best) setHero((h) => (h ? { ...h, logo: best.file_path } : h))
+              if (best) {
+                setHero((h) => {
+                  const updated = h ? { ...h, logo: best.file_path } : h
+                  if (updated) saveHomeCache({ hero: updated })
+                  return updated
+                })
+              }
             })
             .catch(() => {})
           fetch(`${API}/movie/${pick.id}?api_key=${KEY}`)
             .then((r) => r.json())
             .then((d) => {
               if (cancelled) return
-              setHero((h) => (h ? { ...h, runtime: d.runtime, certification: d.adult ? '18+' : null } : h))
+              setHero((h) => {
+                const updated = h ? { ...h, runtime: d.runtime, certification: d.adult ? '18+' : null } : h
+                if (updated) saveHomeCache({ hero: updated })
+                return updated
+              })
             })
             .catch(() => {})
           // Trailer only autoplays on desktop; skip the lookup on mobile.
@@ -283,35 +340,41 @@ export default function Home() {
           }
         }
 
-        setTrending(cards(results))
-        setTop10(
-          cards((trendingData?.results || []).slice(0, 10)).map((c, i) => ({
-            ...c,
-            show: trendingData.results?.[i]?.media_type === 'tv',
-          }))
-        )
-        // Below-fold rails load idle so they never block first paint.
-        const idle = (fn) => {
-          if ('requestIdleCallback' in window) return requestIdleCallback(fn, { timeout: 4000 })
-          return setTimeout(fn, 2500)
-        }
-        idle(async () => {
-          if (cancelled) return
-          const [popularData, latestData, popularTData] = await Promise.all([
-            get(`${API}/movie/top_rated?api_key=${KEY}`),
-            get(`${API}/trending/tv/week?api_key=${KEY}`),
-            get(`${API}/tv/top_rated?api_key=${KEY}`),
-          ])
-          if (cancelled) return
-          setPopular(cards(popularData?.results))
-          setLatest(cards(latestData?.results))
-          setPopularTV(cards(popularTData?.results))
+        const trendingCards = cards(results)
+        const top10Cards = cards((trendingData?.results || []).slice(0, 10)).map((c, i) => ({
+          ...c,
+          show: trendingData.results?.[i]?.media_type === 'tv',
+        }))
+
+        setTrending(trendingCards)
+        setTop10(top10Cards)
+        saveHomeCache({ hero: pickHero, trending: trendingCards, top10: top10Cards })
+
+        // Immediately fetch remaining core rails in parallel without artificial delays!
+        const [popularData, latestData, popularTData] = await Promise.all([
+          get(`${API}/movie/top_rated?api_key=${KEY}`),
+          get(`${API}/trending/tv/week?api_key=${KEY}`),
+          get(`${API}/tv/top_rated?api_key=${KEY}`),
+        ])
+        if (cancelled) return
+        const popularCards = cards(popularData?.results)
+        const latestCards = cards(latestData?.results)
+        const popularTVCards = cards(popularTData?.results)
+
+        setPopular(popularCards)
+        setLatest(latestCards)
+        setPopularTV(popularTVCards)
+        saveHomeCache({
+          popular: popularCards,
+          latest: latestCards,
+          popularTV: popularTVCards,
         })
+
         if (!results.length && !trendingData?.results?.length) {
           throw new Error('empty')
         }
       } catch {
-        if (!cancelled) setError('TMDB did not answer. Try again in a bit.')
+        if (!cancelled && !cached) setError('TMDB did not answer. Try again in a bit.')
       }
     }
 
@@ -341,10 +404,9 @@ export default function Home() {
     }
   }, [])
 
-  // Genre rails load only when scrolled near — saves 6 API calls + ~120 posters on first paint.
-  // Gated on main rails so the page is full-height before observing.
+  // Genre rails load eagerly before user reaches them.
   useEffect(() => {
-    if (genreReady || !genreRef.current || !trending.length) return
+    if (genreReady || !genreRef.current) return
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -352,11 +414,11 @@ export default function Home() {
           io.disconnect()
         }
       },
-      { rootMargin: '700px' }
+      { rootMargin: '1200px' }
     )
     io.observe(genreRef.current)
     return () => io.disconnect()
-  }, [genreReady, trending.length])
+  }, [genreReady])
 
   useEffect(() => {
     if (!genreReady) return
@@ -387,6 +449,7 @@ export default function Home() {
 
         accumulated.push(...newRails)
         setGenreRails([...accumulated])
+        saveHomeCache({ genreRails: accumulated })
       }
     })()
 
@@ -495,7 +558,6 @@ export default function Home() {
 
   return (
     <>
-      <Loading />
       <Header />
       <main className="homePage">
         {error && <p className="homeError">{error}</p>}
