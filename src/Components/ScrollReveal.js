@@ -9,54 +9,57 @@ function attachRowDrag(el) {
   if (el.dataset.drag === '1') return
   el.dataset.drag = '1'
 
-  let isDown = false
-  let startX = 0
-  let scrollLeft = 0
-  let hasMoved = false
-  let pointerId = null
+  // 1. Wheel handling: Map trackpad horizontal swipe & mouse wheel to horizontal scroll
+  el.addEventListener(
+    'wheel',
+    (e) => {
+      const isHorizontal = Math.abs(e.deltaX) >= Math.abs(e.deltaY)
+      const delta = isHorizontal ? e.deltaX : e.deltaY
 
-  el.addEventListener('pointerdown', (e) => {
-    // Only handle mouse drag. Touch/pen devices use native smooth scrolling.
-    if (e.pointerType === 'touch' || e.pointerType === 'pen' || e.button !== 0) return
-    isDown = true
-    hasMoved = false
-    pointerId = e.pointerId
-    startX = e.clientX
-    scrollLeft = el.scrollLeft
-    // Do NOT call setPointerCapture here: capturing pointer on pointerdown redirects
-    // pointerup and click events to the row element, preventing child links and cards
-    // from ever receiving click events on desktop PC/Mac.
-  })
+      if (Math.abs(delta) > 0.5) {
+        const maxScroll = el.scrollWidth - el.clientWidth
+        if (maxScroll <= 0) return
 
-  el.addEventListener('pointermove', (e) => {
-    if (!isDown || e.pointerId !== pointerId) return
-    const dx = e.clientX - startX
-    if (!hasMoved && Math.abs(dx) > 6) {
-      hasMoved = true
-      el.classList.add('row-drag')
-      try {
-        el.setPointerCapture(pointerId)
-      } catch {}
-    }
-    if (hasMoved) {
-      el.scrollLeft = scrollLeft - dx
-    }
-  })
+        const canScrollLeft = delta < 0 && el.scrollLeft > 0
+        const canScrollRight = delta > 0 && el.scrollLeft < maxScroll
 
-  const endDrag = () => {
-    if (!isDown) return
-    if (pointerId != null) {
-      try {
-        if (el.hasPointerCapture?.(pointerId)) {
-          el.releasePointerCapture(pointerId)
+        if (canScrollLeft || canScrollRight) {
+          e.preventDefault()
+          el.scrollLeft += delta
         }
-      } catch {}
+      }
+    },
+    { passive: false }
+  )
+
+  // 2. Mouse / Pointer drag for desktop
+  let isPointerDown = false
+  let pointerStartX = 0
+  let pointerScrollStart = 0
+  let pointerMoved = false
+
+  const onPointerMove = (e) => {
+    if (!isPointerDown) return
+    const dx = e.clientX - pointerStartX
+    if (!pointerMoved && Math.abs(dx) > 5) {
+      pointerMoved = true
+      el.classList.add('row-drag')
     }
-    const didMove = hasMoved
-    isDown = false
-    pointerId = null
+    if (pointerMoved) {
+      el.scrollLeft = pointerScrollStart - dx
+      e.preventDefault()
+    }
+  }
+
+  const onPointerUp = () => {
+    if (!isPointerDown) return
+    isPointerDown = false
     el.classList.remove('row-drag')
-    if (didMove) {
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
+
+    if (pointerMoved) {
       el.dataset.ate = '1'
       setTimeout(() => {
         el.dataset.ate = ''
@@ -64,9 +67,81 @@ function attachRowDrag(el) {
     }
   }
 
-  el.addEventListener('pointerup', endDrag)
-  el.addEventListener('pointercancel', endDrag)
+  el.addEventListener('pointerdown', (e) => {
+    // Only handle primary mouse/pen button
+    if (e.pointerType === 'touch' || e.button !== 0) return
+    if (e.target.closest('button')) return
 
+    isPointerDown = true
+    pointerMoved = false
+    pointerStartX = e.clientX
+    pointerScrollStart = el.scrollLeft
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false })
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+  })
+
+  // 3. Touch handling for mobile finger swipe
+  let isTouchDown = false
+  let touchStartX = 0
+  let touchStartY = 0
+  let touchScrollStart = 0
+  let isHorizontalTouch = null
+  let touchMoved = false
+
+  el.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return
+      if (e.target.closest('button')) return
+
+      isTouchDown = true
+      touchMoved = false
+      isHorizontalTouch = null
+      touchStartX = e.touches[0].clientX
+      touchStartY = e.touches[0].clientY
+      touchScrollStart = el.scrollLeft
+    },
+    { passive: true }
+  )
+
+  el.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!isTouchDown || e.touches.length !== 1) return
+      const dx = e.touches[0].clientX - touchStartX
+      const dy = e.touches[0].clientY - touchStartY
+
+      if (isHorizontalTouch === null) {
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+          isHorizontalTouch = Math.abs(dx) >= Math.abs(dy)
+        }
+      }
+
+      if (isHorizontalTouch) {
+        touchMoved = true
+        el.scrollLeft = touchScrollStart - dx
+        if (e.cancelable) e.preventDefault()
+      }
+    },
+    { passive: false }
+  )
+
+  const onTouchEnd = () => {
+    isTouchDown = false
+    if (touchMoved) {
+      el.dataset.ate = '1'
+      setTimeout(() => {
+        el.dataset.ate = ''
+      }, 150)
+    }
+  }
+
+  el.addEventListener('touchend', onTouchEnd, { passive: true })
+  el.addEventListener('touchcancel', onTouchEnd, { passive: true })
+
+  // 4. Suppress card click after dragging
   el.addEventListener(
     'click',
     (e) => {

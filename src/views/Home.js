@@ -96,9 +96,15 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
     if (!el) return
     el.addEventListener('scroll', updateScroll, { passive: true })
     window.addEventListener('resize', updateScroll, { passive: true })
+    let ro = null
+    try {
+      ro = new ResizeObserver(updateScroll)
+      ro.observe(el)
+    } catch {}
     return () => {
       el.removeEventListener('scroll', updateScroll)
       window.removeEventListener('resize', updateScroll)
+      if (ro) ro.disconnect()
     }
   }, [updateScroll, items])
 
