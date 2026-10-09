@@ -26,6 +26,11 @@ body {
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
 }
+/* Prevent full-screen ad/verification overlays from intercepting user touch & click interactions */
+div[style*="2147483647"],
+div[style*="z-index: 2147483647"] {
+    pointer-events: none !important;
+}
 @keyframes pageFadeIn {
     0% {
         opacity: 0;
