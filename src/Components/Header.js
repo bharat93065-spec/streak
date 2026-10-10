@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Icon from "./Icon";
 import CommandPalette from "./CommandPalette";
 import SurpriseModal from "./SurpriseModal";
+import AdsToggle from "./AdsToggle";
 
 export default function Header(){
     const pathname = usePathname()
@@ -127,6 +128,10 @@ export default function Header(){
                             <span className="navLabel">Settings</span>
                         </Link>
                     </nav>
+
+                    <div className="HeaderRight">
+                        <AdsToggle />
+                    </div>
                 </div>
             </header>
 

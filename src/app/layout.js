@@ -63,7 +63,7 @@ export default function RootLayout({ children }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))`
+            __html: `try{if(typeof window!=='undefined'&&sessionStorage.getItem('4movie_ads_off')!=='1'){(function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))}}catch(e){}`
           }}
         />
         <link rel="manifest" href="/manifest.json" />

@@ -12,6 +12,7 @@ import WatchPlayer from '../Components/WatchPlayer'
 import PersonModal from '../Components/PersonModal'
 import CommandPalette from '../Components/CommandPalette'
 import ShareModal from '../Components/ShareModal'
+import AdsToggle from '../Components/AdsToggle'
 
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
@@ -185,15 +186,18 @@ export default function Title({ kind }) {
         <span className="brandDot" aria-hidden="true" />
         <span className="brandTld">IN</span>
       </Link>
-      <button
-        type="button"
-        className="titleBarBtn"
-        onClick={() => setCmdOpen(true)}
-        aria-label="Search"
-        title="Search"
-      >
-        <Icon name="search" />
-      </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <AdsToggle />
+        <button
+          type="button"
+          className="titleBarBtn"
+          onClick={() => setCmdOpen(true)}
+          aria-label="Search"
+          title="Search"
+        >
+          <Icon name="search" />
+        </button>
+      </div>
     </div>
   )
 
