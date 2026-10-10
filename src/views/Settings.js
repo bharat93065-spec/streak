@@ -13,8 +13,8 @@ const SERVERS = [
     id: 'castle',
     name: 'Server 1 (Castle - Multi-Audio)',
     speed: 'Ultra Fast',
-    badge: 'Most Preferable',
-    desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads. Prioritized first across all titles.',
+    badge: 'Recommended',
+    desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
   },
   {
     id: 'vidsrc',
@@ -320,7 +320,7 @@ export default function Settings() {
                     <div className="settingsServerContent">
                       <div className="settingsServerTop">
                         <span className="settingsServerName">{s.name}</span>
-                        <span className={`settingsServerBadge ${s.badge.toLowerCase().replace(/\s+/g, '-')}`}>{s.badge}</span>
+                        {s.badge && <span className={`settingsServerBadge ${s.badge.toLowerCase().replace(/\s+/g, '-')}`}>{s.badge}</span>}
                         <span className="settingsServerSpeed">
                           <Icon name="zap" /> {s.speed}
                         </span>

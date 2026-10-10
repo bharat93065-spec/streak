@@ -13,13 +13,11 @@ const SERVERS = [
   {
     id: 'castle',
     name: 'Server 1 (Castle - Multi-Audio)',
-    badge: 'Most Preferable',
     isDirect: true,
   },
   {
     id: 'vidsrc',
     name: 'Server 2 (VidSrc)',
-    badge: 'Mirror',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -28,7 +26,6 @@ const SERVERS = [
   {
     id: 'vidrift',
     name: 'Server 3 (VidRift)',
-    badge: 'Mirror',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
@@ -37,13 +34,12 @@ const SERVERS = [
   {
     id: 'vidy',
     name: 'Server 4 (Vidy)',
-    badge: 'Mirror',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`
         : `https://www.vidy.st/movie/${id}`,
   },
-  { id: 'auto', name: 'Auto (Prefer Server 1)', badge: 'Smart' },
+  { id: 'auto', name: 'Auto (Prefer Server 1)' },
 ]
 
 function readServer() {
@@ -611,14 +607,7 @@ export default function WatchPlayer({
                         setServerMenuOpen(false)
                       }}
                     >
-                      <span className="unified-server-item-left">
-                        <span className="unified-server-item-name">{s.name}</span>
-                        {s.badge && (
-                          <span className={`serverTagBadge ${s.id === 'castle' ? 'is-preferable' : ''}`}>
-                            {s.badge}
-                          </span>
-                        )}
-                      </span>
+                      <span>{s.name}</span>
                       {isSelected && <Icon name="check" size={15} />}
                     </button>
                   )
