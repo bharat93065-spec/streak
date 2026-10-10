@@ -2402,8 +2402,8 @@ body:has(:fullscreen) .HeaderNav {
     top: calc(100% + 8px);
     left: 50%;
     transform: translateX(-50%);
-    min-width: 270px;
-    max-width: 330px;
+    min-width: 330px;
+    max-width: 380px;
     padding: 6px;
     border-radius: 14px;
     background: rgba(14, 15, 19, 0.96);
