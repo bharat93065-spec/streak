@@ -70,10 +70,10 @@ export default function AdsToggle() {
       setAdsOn(false)
       showFeedback('Ads blocked for this session')
 
-      // Remove any injected ad scripts or elements
+      // Remove any injected ad scripts or elements immediately
       if (typeof document !== 'undefined') {
         const adElements = document.querySelectorAll(
-          'script[src*="al5sm.com"], script[data-zone="11985616"]'
+          'script[src*="al5sm.com"], script[data-zone="11985616"], [data-zone="11985616"]'
         )
         adElements.forEach((el) => el.remove())
       }
@@ -81,6 +81,11 @@ export default function AdsToggle() {
       window.dispatchEvent(
         new CustomEvent('4movie:ads-changed', { detail: { enabled: false } })
       )
+
+      // Clean reload ensures all in-memory third-party listeners and timers are fully destroyed
+      setTimeout(() => {
+        window.location.reload()
+      }, 350)
     } else {
       // Turn ads back ON
       try {
@@ -92,6 +97,10 @@ export default function AdsToggle() {
       window.dispatchEvent(
         new CustomEvent('4movie:ads-changed', { detail: { enabled: true } })
       )
+
+      setTimeout(() => {
+        window.location.reload()
+      }, 350)
     }
   }
 
@@ -103,7 +112,11 @@ export default function AdsToggle() {
         aria-checked={adsOn}
         aria-label={adsOn ? 'Turn ads off for this session' : 'Turn ads on'}
         className={`adsToggleBtn ${adsOn ? 'is-on' : 'is-off'}`}
-        onClick={toggleAds}
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          toggleAds()
+        }}
         title={adsOn ? 'Ads enabled (click to block for this session)' : 'Ads blocked for this session (click to enable)'}
       >
         <span className="adsToggleLabel">Ads</span>

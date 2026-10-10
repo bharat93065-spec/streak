@@ -63,7 +63,63 @@ export default function RootLayout({ children }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(typeof window!=='undefined'&&sessionStorage.getItem('4movie_ads_off')!=='1'){(function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))}}catch(e){}`
+            __html: `try{
+(function(){
+  function isOff(){ try{ return sessionStorage.getItem('4movie_ads_off')==='1' }catch(e){ return false } }
+
+  // 1. Always intercept window.open so ad popunders are blocked whenever ads are off
+  var origOpen = window.open;
+  window.open = function(url, target, features){
+    if(isOff()){
+      if(!url || (typeof url==='string' && !url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))){
+        console.warn('[AdBlock] Blocked window.open popunder:', url);
+        return null;
+      }
+    }
+    return origOpen.apply(this, arguments);
+  };
+
+  // 3. Always intercept synthetic anchor click traps
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function(){
+    if(isOff()){
+      var href = this.getAttribute('href') || this.href || '';
+      var tgt = this.getAttribute('target') || this.target;
+      if(tgt === '_blank' && href && !href.startsWith('/') && !href.startsWith(window.location.origin)){
+        console.warn('[AdBlock] Blocked synthetic link click:', href);
+        return;
+      }
+    }
+    return origClick.apply(this, arguments);
+  };
+
+  // 4. Global capture click blocker against ad traps and popunders
+  window.addEventListener('click', function(e){
+    if(!isOff()) return;
+    var el = e.target;
+    while(el && el !== document.body && el !== document.documentElement){
+      if(el.tagName === 'A'){
+        var h = el.getAttribute('href') || el.href || '';
+        if(h && !h.startsWith('/') && !h.startsWith('#') && !h.startsWith(window.location.origin) && !h.startsWith('mailto:') && !h.includes('youtube.com')){
+          if(el.hasAttribute('data-zone') || h.includes('al5sm') || h.includes('adsterra') || h.includes('monetag') || h.includes('255md')){
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            el.remove();
+            return false;
+          }
+        }
+      }
+      el = el.parentElement;
+    }
+  }, true);
+
+  // 5. Load ad script ONLY if ads are not blocked for this session
+  if(!isOff()){
+    (function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
+  }
+})();
+}catch(e){}`
           }}
         />
         <link rel="manifest" href="/manifest.json" />
