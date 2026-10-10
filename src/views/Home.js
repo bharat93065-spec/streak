@@ -217,7 +217,15 @@ function saveHomeCache(partial) {
   if (typeof window === 'undefined') return
   try {
     const current = getCachedHome() || {}
-    const updated = { ...current, ...partial, ts: Date.now() }
+    const trimmed = {}
+    for (const [k, v] of Object.entries(partial)) {
+      if (Array.isArray(v)) {
+        trimmed[k] = v.slice(0, 15)
+      } else {
+        trimmed[k] = v
+      }
+    }
+    const updated = { ...current, ...trimmed, ts: Date.now() }
     memoryCache = updated
     sessionStorage.setItem(HOME_CACHE_KEY, JSON.stringify(updated))
   } catch {}
@@ -426,12 +434,14 @@ export default function Home() {
     const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
 
     ;(async () => {
-      const CHUNK_SIZE = 4
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
+      const targetRails = isMobile ? GENRE_RAILS.slice(0, 6) : GENRE_RAILS
+      const CHUNK_SIZE = isMobile ? 3 : 4
       const accumulated = []
 
-      for (let i = 0; i < GENRE_RAILS.length; i += CHUNK_SIZE) {
+      for (let i = 0; i < targetRails.length; i += CHUNK_SIZE) {
         if (cancelled) break
-        const chunk = GENRE_RAILS.slice(i, i + CHUNK_SIZE)
+        const chunk = targetRails.slice(i, i + CHUNK_SIZE)
         const responses = await Promise.all(
           chunk.map((g) =>
             get(`${API}/discover/${g.type}?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
@@ -562,7 +572,7 @@ export default function Home() {
       <main className="homePage">
         {error && <p className="homeError">{error}</p>}
 
-        {hero && (
+        {hero ? (
           <section ref={heroRef} className="homeHero" style={{ backgroundImage: `url(${field})` }}>
             {showTrailer && (
               <div className="homeHeroVideo" aria-hidden="true">
@@ -636,6 +646,15 @@ export default function Home() {
                   <Icon name="info" /> More info
                 </Link>
               </div>
+            </div>
+          </section>
+        ) : (
+          <section className="homeHero is-skel">
+            <div className="homeHeroScrim" />
+            <div className="homeHeroScrimBottom" />
+            <div className="homeHeroCopy">
+              <div className="heroSkelTitle" />
+              <div className="heroSkelMeta" />
             </div>
           </section>
         )}

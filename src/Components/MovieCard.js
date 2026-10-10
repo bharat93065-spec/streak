@@ -19,8 +19,8 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
         draggable={false}
       >
         <img
-          src={`https://image.tmdb.org/t/p/w500${img}`}
-          srcSet={`https://image.tmdb.org/t/p/w500${img} 500w, https://image.tmdb.org/t/p/w780${img} 780w, https://image.tmdb.org/t/p/w1280${img} 1280w`}
+          src={`https://image.tmdb.org/t/p/w300${img}`}
+          srcSet={`https://image.tmdb.org/t/p/w300${img} 300w, https://image.tmdb.org/t/p/w780${img} 780w, https://image.tmdb.org/t/p/w1280${img} 1280w`}
           sizes="(max-width: 640px) 220px, (max-width: 1024px) 280px, 360px"
           width={360}
           height={202}
@@ -48,7 +48,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
       draggable={false}
     >
       <img
-        src={`https://image.tmdb.org/t/p/w342${img}`}
+        src={`https://image.tmdb.org/t/p/w185${img}`}
         srcSet={`https://image.tmdb.org/t/p/w185${img} 185w, https://image.tmdb.org/t/p/w342${img} 342w, https://image.tmdb.org/t/p/w500${img} 500w`}
         sizes="(max-width: 640px) 160px, (max-width: 1024px) 185px, 220px"
         width={200}

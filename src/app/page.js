@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import HomeClient from './HomeClient'
 
 export const metadata = {
@@ -70,9 +69,7 @@ export default function Page() {
           }),
         }}
       />
-      <Suspense fallback={null}>
-        <HomeClient />
-      </Suspense>
+      <HomeClient />
     </main>
   )
 }

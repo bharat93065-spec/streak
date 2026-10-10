@@ -1,18 +1,24 @@
 'use client'
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Icon from "./Icon";
 import CommandPalette from "./CommandPalette";
 import SurpriseModal from "./SurpriseModal";
 
 export default function Header(){
     const pathname = usePathname()
-    const searchParams = useSearchParams()
-    const type = searchParams.get('type')
+    const [type, setType] = useState('')
     const [scrolled, setScrolled] = useState(false)
     const [cmdOpen, setCmdOpen] = useState(false)
     const [surpriseOpen, setSurpriseOpen] = useState(false)
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const t = new URLSearchParams(window.location.search).get('type') || ''
+            setType(t)
+        }
+    }, [pathname])
 
     useEffect(() => {
         const handleScroll = () => {
