@@ -13,8 +13,8 @@ const SERVERS = [
     id: 'castle',
     name: 'Server 1 (Castle - Multi-Audio)',
     speed: 'Ultra Fast',
-    badge: 'Recommended',
-    desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
+    badge: 'Most Preferable',
+    desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads. Prioritized first across all titles.',
   },
   {
     id: 'vidsrc',
@@ -34,15 +34,15 @@ const SERVERS = [
     id: 'vidy',
     name: 'Server 4 (Vidy)',
     speed: 'Fast',
-    badge: 'Alternative',
+    badge: 'Mirror',
     desc: 'Alternative high-speed adaptive HLS streaming mirror with multi-audio support.',
   },
   {
     id: 'auto',
-    name: 'Auto Smart Mirror',
+    name: 'Auto (Prefer Server 1)',
     speed: 'Adaptive',
     badge: 'Auto',
-    desc: 'Automatically checks reachability and connects to the fastest available server.',
+    desc: 'Prioritizes Server 1 multi-audio streams first, smoothly falling back to fast mirrors if unavailable.',
   },
 ]
 
@@ -320,7 +320,7 @@ export default function Settings() {
                     <div className="settingsServerContent">
                       <div className="settingsServerTop">
                         <span className="settingsServerName">{s.name}</span>
-                        <span className={`settingsServerBadge ${s.badge.toLowerCase()}`}>{s.badge}</span>
+                        <span className={`settingsServerBadge ${s.badge.toLowerCase().replace(/\s+/g, '-')}`}>{s.badge}</span>
                         <span className="settingsServerSpeed">
                           <Icon name="zap" /> {s.speed}
                         </span>

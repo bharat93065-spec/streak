@@ -109,11 +109,11 @@ export default function StreamPlayer({
     if (servers.length > 1) {
       const curServerObj = servers.find((s) => s.id === currentServer) || servers[0]
       settingsList.push({
-        width: 260,
+        width: 290,
         html: 'Server',
         tooltip: curServerObj?.name || 'Server',
         selector: servers.map((s) => ({
-          html: s.name,
+          html: s.badge ? `${s.name} (${s.badge})` : s.name,
           id: s.id,
           default: s.id === currentServer,
         })),
