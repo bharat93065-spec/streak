@@ -65,7 +65,7 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: `try{
 (function(){
-  function isOff(){ try{ return sessionStorage.getItem('4movie_ads_off')==='1' }catch(e){ return false } }
+  function isOff(){ try{ return localStorage.getItem('4movie_ads_off')==='1' || sessionStorage.getItem('4movie_ads_off')==='1' }catch(e){ return false } }
 
   // 1. Always intercept window.open so ad popunders are blocked whenever ads are off
   var origOpen = window.open;

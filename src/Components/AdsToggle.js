@@ -1,25 +1,34 @@
 'use client'
 import { useEffect, useState, useRef, useCallback } from 'react'
 
+function readIsAdsOff() {
+  if (typeof window === 'undefined') return false
+  try {
+    return localStorage.getItem('4movie_ads_off') === '1' || sessionStorage.getItem('4movie_ads_off') === '1'
+  } catch {
+    return false
+  }
+}
+
 export default function AdsToggle() {
-  const [adsOn, setAdsOn] = useState(true)
+  const [adsOn, setAdsOn] = useState(() => !readIsAdsOff())
   const [toast, setToast] = useState('')
   const toastTimeoutRef = useRef(null)
 
-  // Initialize and synchronize state from sessionStorage
+  // Initialize and synchronize state from persistent storage
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const isOff = sessionStorage.getItem('4movie_ads_off') === '1'
+    const isOff = readIsAdsOff()
     setAdsOn(!isOff)
 
     // Install global popunder protection when ads are off
     const syncPopunderBlocker = () => {
-      const off = sessionStorage.getItem('4movie_ads_off') === '1'
+      const off = readIsAdsOff()
       if (off) {
         if (!window.__4movie_orig_open) {
           window.__4movie_orig_open = window.open
           window.open = function (url, target, features) {
-            if (sessionStorage.getItem('4movie_ads_off') === '1') {
+            if (readIsAdsOff()) {
               if (
                 !url ||
                 url.includes('about:blank') ||
@@ -40,8 +49,7 @@ export default function AdsToggle() {
       if (e?.detail?.enabled !== undefined) {
         setAdsOn(e.detail.enabled)
       } else {
-        const off = sessionStorage.getItem('4movie_ads_off') === '1'
-        setAdsOn(!off)
+        setAdsOn(!readIsAdsOff())
       }
       syncPopunderBlocker()
     }
@@ -63,12 +71,13 @@ export default function AdsToggle() {
 
   const toggleAds = () => {
     if (adsOn) {
-      // Turn ads OFF -> block ads for current session
+      // Turn ads OFF -> block ads across refreshes and sessions
       try {
+        localStorage.setItem('4movie_ads_off', '1')
         sessionStorage.setItem('4movie_ads_off', '1')
       } catch {}
       setAdsOn(false)
-      showFeedback('Ads blocked for this session')
+      showFeedback('Ads blocked')
 
       // Remove any injected ad scripts or elements immediately
       if (typeof document !== 'undefined') {
@@ -89,6 +98,7 @@ export default function AdsToggle() {
     } else {
       // Turn ads back ON
       try {
+        localStorage.removeItem('4movie_ads_off')
         sessionStorage.removeItem('4movie_ads_off')
       } catch {}
       setAdsOn(true)
@@ -110,14 +120,14 @@ export default function AdsToggle() {
         type="button"
         role="switch"
         aria-checked={adsOn}
-        aria-label={adsOn ? 'Turn ads off for this session' : 'Turn ads on'}
+        aria-label={adsOn ? 'Turn ads off' : 'Turn ads on'}
         className={`adsToggleBtn ${adsOn ? 'is-on' : 'is-off'}`}
         onClick={(e) => {
           e.preventDefault()
           e.stopPropagation()
           toggleAds()
         }}
-        title={adsOn ? 'Ads enabled (click to block for this session)' : 'Ads blocked for this session (click to enable)'}
+        title={adsOn ? 'Ads enabled (click to block)' : 'Ads blocked (click to enable)'}
       >
         <span className="adsToggleLabel">Ads</span>
         <span className="adsToggleTrack" aria-hidden="true">
