@@ -99,12 +99,19 @@ export default function ContinueWatchingRail({ onPlay }) {
                     fetchPriority={idx < 3 ? 'high' : 'auto'}
                     decoding="async"
                     className="continueThumbImg"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                      const fb = e.currentTarget.parentElement?.querySelector('.continueThumbFallback')
+                      if (fb) fb.style.display = 'flex'
+                    }}
                   />
-                ) : (
-                  <div className="continueThumbFallback">
-                    <Icon name={item.kind === 'tv' ? 'tv' : 'film'} size={28} />
-                  </div>
-                )}
+                ) : null}
+                <div
+                  className="continueThumbFallback"
+                  style={{ display: imgUrl ? 'none' : 'flex' }}
+                >
+                  <Icon name={item.kind === 'tv' ? 'tv' : 'film'} size={28} />
+                </div>
 
                 {/* Hover Play Glow */}
                 <div className="continuePlayOverlay">
@@ -143,7 +150,7 @@ export default function ContinueWatchingRail({ onPlay }) {
               </Link>
 
               <div className="continueMeta">
-                <Link href={href} className="continueTitleLink">
+                <Link href={href} className="continueTitleLink" title={item.title}>
                   <h3 className="continueTitle">{item.title}</h3>
                 </Link>
                 <span className="continueTimeLabel">{timeLabel}</span>
