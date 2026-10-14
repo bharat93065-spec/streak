@@ -17,11 +17,11 @@ export default function Footer({ style, showCaughtUp = true }) {
       <div className="footerContent">
         <div className="footerBrand">
           <span className="footerBrandNum">4</span>
-          <span className="footerBrandWord">MOVIES</span>
+          <span className="footerBrandWord">MOVIE</span>
         </div>
 
         <p className="footerDisclaimer">
-          4Movies does not host, store, or distribute any media files. All content is sourced from third-party providers.
+          4Movie does not host, store, or distribute any media files. All content is sourced from third-party providers.
         </p>
 
         <div className="footerLinks">
