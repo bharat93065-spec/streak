@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 const FALLBACK_SERVERS = [
   {
     id: 'vidsrc',
-    name: 'Server 2 (VidSrc)',
+    name: 'Olympius',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -12,7 +12,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidrift',
-    name: 'Server 3 (VidRift)',
+    name: 'Avalon',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
@@ -20,7 +20,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidy',
-    name: 'Server 4 (Vidy)',
+    name: 'Excalibur',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`

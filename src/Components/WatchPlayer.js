@@ -12,12 +12,12 @@ const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Server 1 (Castle - Multi-Audio)',
+    name: 'Direct',
     isDirect: true,
   },
   {
     id: 'vidsrc',
-    name: 'Server 2 (VidSrc)',
+    name: 'Olympius',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -25,7 +25,7 @@ const SERVERS = [
   },
   {
     id: 'vidrift',
-    name: 'Server 3 (VidRift)',
+    name: 'Avalon',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
@@ -33,13 +33,13 @@ const SERVERS = [
   },
   {
     id: 'vidy',
-    name: 'Server 4 (Vidy)',
+    name: 'Excalibur',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`
         : `https://www.vidy.st/movie/${id}`,
   },
-  { id: 'auto', name: 'Auto (Prefer Server 1)' },
+  { id: 'auto', name: 'Auto (Prefer Direct)' },
 ]
 
 function readServer() {

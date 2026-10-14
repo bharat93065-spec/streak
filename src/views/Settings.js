@@ -11,38 +11,38 @@ import toast, { Toaster } from 'react-hot-toast'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Server 1 (Castle - Multi-Audio)',
+    name: 'Direct',
     speed: 'Ultra Fast',
     badge: 'Recommended',
     desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
   },
   {
     id: 'vidsrc',
-    name: 'Server 2 (VidSrc)',
+    name: 'Olympius',
     speed: 'Fast',
     badge: 'Mirror',
     desc: 'Worldwide content mirror offering full movie and television series catalog with clean SSL.',
   },
   {
     id: 'vidrift',
-    name: 'Server 3 (VidRift)',
+    name: 'Avalon',
     speed: 'Ultra Fast',
     badge: 'Mirror',
     desc: 'High-speed adaptive cloud stream engine with instant start across PC, Mac & Mobile.',
   },
   {
     id: 'vidy',
-    name: 'Server 4 (Vidy)',
+    name: 'Excalibur',
     speed: 'Fast',
     badge: 'Mirror',
     desc: 'Alternative high-speed adaptive HLS streaming mirror with multi-audio support.',
   },
   {
     id: 'auto',
-    name: 'Auto (Prefer Server 1)',
+    name: 'Auto (Prefer Direct)',
     speed: 'Adaptive',
     badge: 'Auto',
-    desc: 'Prioritizes Server 1 multi-audio streams first, smoothly falling back to fast mirrors if unavailable.',
+    desc: 'Prioritizes Direct multi-audio streams first, smoothly falling back to fast mirrors if unavailable.',
   },
 ]
 
