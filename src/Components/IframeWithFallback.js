@@ -26,6 +26,14 @@ const FALLBACK_SERVERS = [
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`
         : `https://www.vidy.st/movie/${id}`,
   },
+  {
+    id: 'cinesrc',
+    name: 'CineSrc',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
+        : `https://cinesrc.st/embed/movie/${id}`,
+  },
 ]
 
 function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFallback, onLoad }) {

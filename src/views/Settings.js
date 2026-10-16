@@ -38,6 +38,13 @@ const SERVERS = [
     desc: 'Alternative high-speed adaptive HLS streaming mirror with multi-audio support.',
   },
   {
+    id: 'cinesrc',
+    name: 'CineSrc',
+    speed: 'Ultra Fast',
+    badge: 'Mirror',
+    desc: 'High-speed cloud stream engine with instant start for movies and TV shows.',
+  },
+  {
     id: 'auto',
     name: 'Auto (Prefer Direct)',
     speed: 'Adaptive',
@@ -75,7 +82,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'auto'].includes(s)) {
+      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'auto'].includes(s)) {
         setServer(s)
       } else {
         setServer('castle')
