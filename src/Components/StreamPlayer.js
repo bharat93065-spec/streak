@@ -129,14 +129,17 @@ export default function StreamPlayer({
       settingsList.push({
         width: 250,
         html: 'Audio Language',
-        tooltip: currentTrack?.languageName || 'Original',
-        selector: tracks.map((t) => ({
+        tooltip: currentTrack?.languageName || currentTrack?.name || 'Original',
+        selector: tracks.map((t, idx) => ({
           html: t.languageName || t.name,
+          trackId: t.id || t.language || idx,
           url: t.url,
-          default: currentTrack ? t.url === currentTrack.url : t.url === url,
+          default: currentTrack
+            ? (currentTrack.language && t.language ? currentTrack.language === t.language : currentTrack.url === t.url)
+            : t.url === url,
         })),
         onSelect(item) {
-          const found = tracks.find((t) => t.url === item.url)
+          const found = tracks.find((t, idx) => (t.id || t.language || idx) === item.trackId) || tracks.find((t) => t.url === item.url)
           if (found) onSelectTrack?.(found)
           return item.html
         },

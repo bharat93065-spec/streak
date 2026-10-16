@@ -237,7 +237,9 @@ export default function WatchPlayer({
   function handleStreamError(err) {
     console.warn('StreamPlayer reported fatal error, attempting recovery:', err)
     if (availableTracks.length > 1 && selectedTrack) {
-      const otherTracks = availableTracks.filter((t) => t.url !== selectedTrack.url)
+      const otherTracks = availableTracks.filter(
+        (t) => (t.language && selectedTrack.language ? t.language !== selectedTrack.language : t.url !== selectedTrack.url)
+      )
       if (otherTracks.length > 0) {
         const nextTrack = otherTracks[0]
         setSelectedTrack(nextTrack)
@@ -774,10 +776,14 @@ export default function WatchPlayer({
                 {audioMenuOpen && (
                   <div className="unified-server-menu audio-menu" onClick={(e) => e.stopPropagation()}>
                     {availableTracks.map((tr) => {
-                      const isSelected = selectedTrack?.url === tr.url
+                      const isSelected = selectedTrack
+                        ? (selectedTrack.language && tr.language
+                            ? selectedTrack.language === tr.language
+                            : selectedTrack.name === tr.name)
+                        : false
                       return (
                         <button
-                          key={tr.name + tr.url}
+                          key={tr.id || tr.language || tr.name}
                           type="button"
                           className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
                           onClick={() => handleSelectTrack(tr)}

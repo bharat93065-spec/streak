@@ -324,7 +324,7 @@ export async function GET(request) {
     const selectedTracks = deduplicatedTracks.slice(0, 6);
     const streams = [];
 
-    const fetchTrack = async (track) => {
+    const fetchTrack = async (track, idx) => {
       const langName = track.languageName || "Original";
       const langCode = track.abbreviate || "und";
       const payload = {
@@ -371,18 +371,21 @@ export async function GET(request) {
           }
         }
         if (!videoUrl || videoUrl.includes("preview") || videoUrl.includes("_preview_")) return null;
-
         const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
         const quality = resMatch ? `${resMatch[1]}p` : "720p";
 
+        const audioParam = langCode ? `&audio=${encodeURIComponent(langCode)}` : "";
         const proxiedUrl = workerUrl
-          ? `${workerUrl}/hls-proxy?url=${encodeURIComponent(videoUrl)}`
-          : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}`;
+          ? `${workerUrl}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`
+          : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`;
 
         return {
+          id: `${targetMovieId}_${langCode}`,
           name: `Castle [${langName}] · ${quality}`,
           language: langCode,
           languageName: langName,
+          audioIndex: typeof track.index === "number" ? track.index : idx,
+          languageId: track.languageId,
           quality,
           url: proxiedUrl,
           rawUrl: videoUrl,
