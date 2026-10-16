@@ -11,7 +11,7 @@ import toast, { Toaster } from 'react-hot-toast'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Direct',
+    name: 'Direct (No Ads)',
     speed: 'Ultra Fast',
     badge: 'Recommended',
     desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',

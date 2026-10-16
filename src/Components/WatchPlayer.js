@@ -12,7 +12,7 @@ const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Direct',
+    name: 'Direct (No Ads)',
     isDirect: true,
   },
   {
