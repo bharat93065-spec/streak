@@ -671,7 +671,7 @@ export default function WatchPlayer({
                 title="Playback Mode"
               >
                 <span>{isDirectMode ? 'Direct' : 'Embed'}</span>
-                <Icon name={modeMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+                <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
               </button>
               {modeMenuOpen && (
                 <div className="unified-server-menu mode-menu" onClick={(e) => e.stopPropagation()}>
@@ -721,7 +721,7 @@ export default function WatchPlayer({
                     ? (server === 'auto' ? 'Auto (Prefer Direct)' : 'Direct (No Ads)')
                     : (currentEmbedServer?.name || 'Server')}
                 </span>
-                <Icon name={serverMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+                <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
               </button>
               {serverMenuOpen && (
                 <div className="unified-server-menu server-menu" onClick={(e) => e.stopPropagation()}>
@@ -765,7 +765,7 @@ export default function WatchPlayer({
                 >
                   <Icon name="globe" size={13} />
                   <span>{selectedTrack?.languageName || 'Audio'}</span>
-                  <Icon name={audioMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+                  <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
                 </button>
                 {audioMenuOpen && (
                   <div className="unified-server-menu audio-menu" onClick={(e) => e.stopPropagation()}>
