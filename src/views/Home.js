@@ -121,7 +121,16 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
   return (
     <section className={`homeRail ${large ? 'is-large' : ''} ${ranked ? 'is-ranked' : ''}`}>
       <div className="homeRailHead">
-        <h2>{title}</h2>
+        {href && !empty ? (
+          <Link href={href} className="homeRailTitleLink" aria-label={`See all ${title}`}>
+            <h2>{title}</h2>
+            <span className="homeRailTitleArrow" aria-hidden="true">
+              <Icon name="chevron-right" />
+            </span>
+          </Link>
+        ) : (
+          <h2>{title}</h2>
+        )}
         <div className="homeRailActs">
           {href && !empty && (
             <Link href={href} className="homeRailMore" aria-label={`See all ${title}`}>

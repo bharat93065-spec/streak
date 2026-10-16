@@ -214,7 +214,12 @@ export default function Explore() {
           url = isExplicit ? `${API}/search/${type}?${params}` : `${API}/search/multi?${params}`
         } else {
           params.set('sort_by', sort)
-          params.set('vote_count.gte', sort.includes('vote') ? '80' : '0')
+          if (type === 'tv') {
+            params.set('without_genres', '10763,10767,10766')
+            params.set('vote_count.gte', sort.includes('vote') ? '80' : '15')
+          } else {
+            params.set('vote_count.gte', sort.includes('vote') ? '80' : '0')
+          }
           if (genre) params.set('with_genres', genre)
           url = `${API}/discover/${type}?${params}`
         }

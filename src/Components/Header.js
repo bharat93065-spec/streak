@@ -1,25 +1,144 @@
 'use client'
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Icon from "./Icon";
 import CommandPalette from "./CommandPalette";
 import SurpriseModal from "./SurpriseModal";
 import AdsToggle from "./AdsToggle";
 
-export default function Header(){
+function HeaderNavLinks({ openSurprise, openSearch, cmdOpen }) {
     const pathname = usePathname()
-    const [type, setType] = useState('')
+    const searchParams = useSearchParams()
+    const type = searchParams.get('type') || ''
+
+    function isActive(href) {
+        if (href === '/') return pathname === '/'
+        if (href === '/browse?type=tv') return pathname === '/browse' && type === 'tv'
+        if (href === '/browse?type=movie') return pathname === '/browse' && type === 'movie'
+        if (href === '/list') return pathname === '/list'
+        if (href === '/settings') return pathname === '/settings'
+        return false
+    }
+
+    return (
+        <nav className="HeaderNav" aria-label="Main Navigation">
+            <Link href="/" className={isActive('/') ? 'is-active' : ''} aria-label="Home">
+                <Icon name="home" />
+                <span className="navLabel">Home</span>
+            </Link>
+            <Link href="/browse?type=movie" className={isActive('/browse?type=movie') ? 'is-active' : ''} aria-label="Movies">
+                <Icon name="film" />
+                <span className="navLabel">Movies</span>
+            </Link>
+            <Link href="/browse?type=tv" className={isActive('/browse?type=tv') ? 'is-active' : ''} aria-label="Shows">
+                <Icon name="tv" />
+                <span className="navLabel">Shows</span>
+            </Link>
+            <Link href="/list" className={isActive('/list') ? 'is-active' : ''} aria-label="My List">
+                <Icon name="bookmark" />
+                <span className="navLabel">My List</span>
+            </Link>
+
+            <button
+                type="button"
+                onClick={openSurprise}
+                className="navSurpriseBtn"
+                aria-label="Surprise Me"
+                title="Play Random Hit"
+            >
+                <Icon name="shuffle" />
+                <span className="navLabel">Shuffle</span>
+            </button>
+
+            <span className="navDiv" aria-hidden="true" />
+
+            <button
+                type="button"
+                aria-label="Search"
+                title="Search"
+                className={`navSearchBtn ${cmdOpen ? 'is-active' : ''}`}
+                onClick={openSearch}
+            >
+                <Icon name="search" />
+                <span className="navSearchPlaceholder">Search…</span>
+                <span className="navLabel">Search</span>
+            </button>
+
+            <Link
+                href="/settings"
+                aria-label="Settings"
+                className={`navIcon navSettings ${isActive('/settings') ? 'is-active' : ''}`}
+            >
+                <Icon name="settings" />
+                <span className="navLabel">Settings</span>
+            </Link>
+        </nav>
+    )
+}
+
+function HeaderNavFallback({ openSurprise, openSearch, cmdOpen }) {
+    const pathname = usePathname()
+    return (
+        <nav className="HeaderNav" aria-label="Main Navigation">
+            <Link href="/" className={pathname === '/' ? 'is-active' : ''} aria-label="Home">
+                <Icon name="home" />
+                <span className="navLabel">Home</span>
+            </Link>
+            <Link href="/browse?type=movie" className={pathname === '/browse' ? 'is-active' : ''} aria-label="Movies">
+                <Icon name="film" />
+                <span className="navLabel">Movies</span>
+            </Link>
+            <Link href="/browse?type=tv" aria-label="Shows">
+                <Icon name="tv" />
+                <span className="navLabel">Shows</span>
+            </Link>
+            <Link href="/list" className={pathname === '/list' ? 'is-active' : ''} aria-label="My List">
+                <Icon name="bookmark" />
+                <span className="navLabel">My List</span>
+            </Link>
+
+            <button
+                type="button"
+                onClick={openSurprise}
+                className="navSurpriseBtn"
+                aria-label="Surprise Me"
+                title="Play Random Hit"
+            >
+                <Icon name="shuffle" />
+                <span className="navLabel">Shuffle</span>
+            </button>
+
+            <span className="navDiv" aria-hidden="true" />
+
+            <button
+                type="button"
+                aria-label="Search"
+                title="Search"
+                className={`navSearchBtn ${cmdOpen ? 'is-active' : ''}`}
+                onClick={openSearch}
+            >
+                <Icon name="search" />
+                <span className="navSearchPlaceholder">Search…</span>
+                <span className="navLabel">Search</span>
+            </button>
+
+            <Link
+                href="/settings"
+                aria-label="Settings"
+                className={`navIcon navSettings ${pathname === '/settings' ? 'is-active' : ''}`}
+            >
+                <Icon name="settings" />
+                <span className="navLabel">Settings</span>
+            </Link>
+        </nav>
+    )
+}
+
+export default function Header(){
     const [scrolled, setScrolled] = useState(false)
     const [cmdOpen, setCmdOpen] = useState(false)
     const [surpriseOpen, setSurpriseOpen] = useState(false)
-
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const t = new URLSearchParams(window.location.search).get('type') || ''
-            setType(t)
-        }
-    }, [pathname])
 
     useEffect(() => {
         const handleScroll = () => {
@@ -47,15 +166,6 @@ export default function Header(){
         return () => window.removeEventListener('keydown', handleKeyDown)
     }, [cmdOpen, surpriseOpen])
 
-    function isActive(href) {
-        if (href === '/') return pathname === '/'
-        if (href === '/browse?type=tv') return pathname === '/browse' && type === 'tv'
-        if (href === '/browse?type=movie') return pathname === '/browse' && type === 'movie'
-        if (href === '/list') return pathname === '/list'
-        if (href === '/settings') return pathname === '/settings'
-        return false
-    }
-
     const openSearch = (e) => {
         e.preventDefault()
         setCmdOpen(true)
@@ -76,58 +186,9 @@ export default function Header(){
                         <span className="brandTld">IN</span>
                     </Link>
 
-                    <nav className="HeaderNav" aria-label="Main Navigation">
-                        <Link href="/" className={isActive('/') ? 'is-active' : ''}>
-                            <Icon name="home" />
-                            <span className="navLabel">Home</span>
-                        </Link>
-                        <Link href="/browse?type=movie" className={isActive('/browse?type=movie') ? 'is-active' : ''}>
-                            <Icon name="film" />
-                            <span className="navLabel">Movies</span>
-                        </Link>
-                        <Link href="/browse?type=tv" className={isActive('/browse?type=tv') ? 'is-active' : ''}>
-                            <Icon name="tv" />
-                            <span className="navLabel">Shows</span>
-                        </Link>
-                        <Link href="/list" className={isActive('/list') ? 'is-active' : ''}>
-                            <Icon name="bookmark" />
-                            <span className="navLabel">My List</span>
-                        </Link>
-
-                        <button
-                            type="button"
-                            onClick={openSurprise}
-                            className="navSurpriseBtn"
-                            aria-label="Surprise Me"
-                            title="Play Random Hit"
-                        >
-                            <Icon name="shuffle" />
-                            <span className="navLabel">Shuffle</span>
-                        </button>
-
-                        <span className="navDiv" aria-hidden="true" />
-
-                        <button
-                            type="button"
-                            aria-label="Search"
-                            title="Search"
-                            className={`navSearchBtn ${cmdOpen ? 'is-active' : ''}`}
-                            onClick={openSearch}
-                        >
-                            <Icon name="search" />
-                            <span className="navSearchPlaceholder">Search…</span>
-                            <span className="navLabel">Search</span>
-                        </button>
-
-                        <Link
-                            href="/settings"
-                            aria-label="Settings"
-                            className={`navIcon navSettings ${isActive('/settings') ? 'is-active' : ''}`}
-                        >
-                            <Icon name="settings" />
-                            <span className="navLabel">Settings</span>
-                        </Link>
-                    </nav>
+                    <Suspense fallback={<HeaderNavFallback openSurprise={openSurprise} openSearch={openSearch} cmdOpen={cmdOpen} />}>
+                        <HeaderNavLinks openSurprise={openSurprise} openSearch={openSearch} cmdOpen={cmdOpen} />
+                    </Suspense>
 
                     <div className="HeaderRight">
                         <AdsToggle />
