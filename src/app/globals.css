@@ -2587,6 +2587,28 @@ body:has(:fullscreen) .HeaderNav {
     .playerBtnLabel {
         display: none;
     }
+    .watchBar {
+        padding: 12px 14px;
+    }
+    .watchTop {
+        display: none;
+    }
+    .unified-server-control {
+        gap: 5px;
+    }
+    .unified-server-pill {
+        height: 32px;
+        padding: 0 9px;
+        font-size: 12px;
+        gap: 5px;
+    }
+    .unified-server-pill span {
+        max-width: 110px;
+    }
+    .watchClose {
+        width: 36px;
+        height: 36px;
+    }
 }
 .playerSleepTimerWrapper {
     position: relative;
