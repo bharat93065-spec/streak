@@ -17,51 +17,64 @@ const streamCache = new Map();
 const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours (Castle signed auth_key expires in ~3 hours)
 const CACHE_TTL_MISS = 30 * 1000; // 30 seconds
 
+const STOP_WORDS = new Set(["the", "a", "an", "and", "of", "in", "to", "for", "on", "with", "at", "by", "from", "is", "it", "as"]);
+
 function scoreCandidate(candidate, title, year, type) {
   const cTitle = (candidate.title || candidate.name || candidate.enTitle || "").trim();
   const normC = cTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
   const normQ = title.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-  if (!normC) return -999;
+  if (!normC || !normQ) return -999;
   if (normC === normQ) return 1000;
+
+  // Number / sequel consistency check: avoid matching Sequel when Original is searched, or vice versa
+  const qNums = (title.match(/\b\d+\b/g) || []).join("");
+  const cNums = (cTitle.match(/\b\d+\b/g) || []).join("");
+  if (qNums && cNums && qNums !== cNums) {
+    return -999;
+  }
+  if ((qNums && !cNums) || (!qNums && cNums)) {
+    return -999;
+  }
+
+  // Token overlap check
+  const qTokens = title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const cTokens = cTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const cSet = new Set(cTokens);
+
+  const sigQTokens = qTokens.filter((t) => !STOP_WORDS.has(t));
+  const tokensToCheck = sigQTokens.length > 0 ? sigQTokens : qTokens;
+
+  let matchedTokens = 0;
+  for (const t of tokensToCheck) {
+    if (cSet.has(t)) matchedTokens++;
+  }
+  const tokenRecall = tokensToCheck.length ? matchedTokens / tokensToCheck.length : 0;
+
+  // Reject if fewer than 60% of significant words match and neither string contains the other
+  if (tokenRecall < 0.6 && !normC.includes(normQ) && !normQ.includes(normC)) {
+    return -999;
+  }
 
   let score = 0;
   const expectedType = type === "tv" ? 1 : 2;
   if (candidate.movieType === expectedType) score += 60;
-  else if (candidate.movieType) score -= 40;
+  else if (candidate.movieType) score -= 60;
 
-  // Year check
-  const cYear = String(candidate.releaseDate || candidate.year || candidate.firstAirDate || "").slice(0, 4);
-  if (year && cYear) {
-    if (cYear === String(year)) score += 50;
-    else score -= 30;
-  }
-
-  // Number / sequel consistency
-  const qNums = (title.match(/\b\d+\b/g) || []).join("");
-  const cNums = (cTitle.match(/\b\d+\b/g) || []).join("");
-  if (qNums && cNums) {
-    if (qNums === cNums) score += 40;
+  // Year check: 1-year tolerance for festival/theatrical premiere discrepancies
+  const cYearStr = String(candidate.releaseDate || candidate.year || candidate.firstAirDate || "").slice(0, 4);
+  const cYear = Number(cYearStr);
+  const qYear = Number(year);
+  if (qYear && cYear) {
+    const diff = Math.abs(cYear - qYear);
+    if (diff === 0) score += 50;
+    else if (diff === 1) score += 30;
     else score -= 80;
-  } else if (qNums && !cNums) {
-    score -= 60;
-  } else if (!qNums && cNums) {
-    score -= 30;
   }
 
-  // Token overlap
-  const qTokens = title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
-  const cTokens = cTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
-  const qSet = new Set(qTokens);
-  const cSet = new Set(cTokens);
-  let matchedTokens = 0;
-  for (const t of qSet) {
-    if (cSet.has(t)) matchedTokens++;
-  }
-  const tokenRecall = qSet.size ? matchedTokens / qSet.size : 0;
   score += Math.round(tokenRecall * 100);
 
-  if (normC.startsWith(normQ)) score += 30;
+  if (normC.startsWith(normQ) || normQ.startsWith(normC)) score += 30;
 
   return score;
 }
@@ -221,7 +234,7 @@ export async function GET(request) {
     const bestScore = scoreCandidate(matched, title, year, type);
 
     // If best match score is too low, avoid picking a completely unrelated title
-    if (bestScore < 10) {
+    if (bestScore < 75) {
       streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return Response.json({ ok: false, streams: [] });
     }
@@ -243,26 +256,34 @@ export async function GET(request) {
 
     if (type === "tv") {
       const seasons = detailData?.data?.seasons || [];
-      const matchedSeason = seasons.find((s) => Number(s.number || s.season) === Number(season)) || seasons[0];
-      let seasonDetails = detailData?.data;
+      const matchedSeason = seasons.find((s) => Number(s.number || s.season) === Number(season));
+      // Strict season match: if seasons exist and requested season is missing, do not fall back to season 1
+      if (seasons.length > 0 && !matchedSeason) {
+        streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+        return Response.json({ ok: false, streams: [] });
+      }
 
-      const seasonMovieId = matchedSeason?.movieId || matchedSeason?.id;
-      if (seasonMovieId && String(seasonMovieId) !== movieId) {
-        targetMovieId = String(seasonMovieId);
-        const sRes = await fetch(
-          `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${targetMovieId}&packageName=${PACKAGE_NAME}`,
-          {
-            headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
-            signal: AbortSignal.timeout(6000),
+      let seasonDetails = detailData?.data;
+      if (matchedSeason) {
+        const seasonMovieId = matchedSeason.movieId || matchedSeason.id;
+        if (seasonMovieId && String(seasonMovieId) !== movieId) {
+          targetMovieId = String(seasonMovieId);
+          const sRes = await fetch(
+            `${BASE_URL}/film-api/v1.9.9/movie?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&lang=${LANG}&movieId=${targetMovieId}&packageName=${PACKAGE_NAME}`,
+            {
+              headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13)", packageName: PACKAGE_NAME },
+              signal: AbortSignal.timeout(6000),
+            }
+          );
+          if (sRes.ok) {
+            seasonDetails = (await decrypt(cryptoKey, fullKey, await sRes.text()))?.data;
           }
-        );
-        if (sRes.ok) {
-          seasonDetails = (await decrypt(cryptoKey, fullKey, await sRes.text()))?.data;
         }
       }
 
       const episodes = seasonDetails?.episodes || [];
-      targetEpisode = episodes.find((ep) => Number(ep.number) === Number(episode)) || episodes[Number(episode) - 1] || episodes[0];
+      // Strict episode match: must match requested episode number exactly
+      targetEpisode = episodes.find((ep) => Number(ep.number) === Number(episode));
     } else {
       targetEpisode = detailData?.data?.episodes?.[0];
     }
