@@ -133,8 +133,6 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href="https://vidsrc.pm" />
         <link rel="preconnect" href="https://cinesrc.st" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cinesrc.st" />
-        <link rel="preconnect" href="https://embed.filmu.in" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://embed.filmu.in" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
         <link rel="preconnect" href="https://api.themoviedb.org" crossOrigin="anonymous" />
@@ -151,7 +149,7 @@ export default function RootLayout({ children }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}var valid=['castle','vidrift','vidsrc','vidy','cinesrc','filmu','auto'];var s=localStorage.getItem('streak.server');if(!s||!valid.includes(s))localStorage.setItem('streak.server','castle');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');}catch(e){}`,
+            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}var valid=['castle','vidrift','vidsrc','vidy','cinesrc','auto'];var s=localStorage.getItem('streak.server');if(!s||!valid.includes(s))localStorage.setItem('streak.server','castle');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');}catch(e){}`,
           }}
         />
       </body>

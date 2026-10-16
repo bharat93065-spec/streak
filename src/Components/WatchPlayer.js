@@ -47,14 +47,6 @@ const SERVERS = [
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
         : `https://cinesrc.st/embed/movie/${id}`,
   },
-  {
-    id: 'filmu',
-    name: 'FilmU',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.filmu.in/tv/${id}/${s}/${e}`
-        : `https://embed.filmu.in/movie/${id}`,
-  },
   { id: 'auto', name: 'Auto (Prefer Direct)' },
 ]
 
