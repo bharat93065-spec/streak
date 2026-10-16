@@ -252,6 +252,8 @@ export default function WatchPlayer({
     }
     const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[1]
     if (fallback?.url) {
+      setServer(fallback.id)
+      setLastEmbedServer(fallback.id)
       setSource({
         type: 'iframe',
         url: fallback.url(kind, id, curSeason, curEpisode),
@@ -366,9 +368,11 @@ export default function WatchPlayer({
         // Fallback to Server 2 (VidSrc) if Castle has no stream for this title
         const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[1]
         if (fallback?.url) {
-          report({ message: 'Switching to mirror server…', pct: 85 })
+          report({ message: 'Direct stream unavailable — switching to mirror server…', pct: 85 })
           setAvailableTracks([])
           setSelectedTrack(null)
+          setServer(fallback.id)
+          setLastEmbedServer(fallback.id)
           setSource({
             type: 'iframe',
             url: fallback.url(kind, id, curSeason, curEpisode),
@@ -961,7 +965,12 @@ export default function WatchPlayer({
             id={id}
             season={curSeason}
             episode={curEpisode}
-            onFallback={() => {}}
+            onFallback={(name, nextUrl, serverId) => {
+              if (serverId) {
+                setServer(serverId)
+                setLastEmbedServer(serverId)
+              }
+            }}
             onLoad={() => {}}
           />
         ))}

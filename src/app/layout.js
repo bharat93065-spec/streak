@@ -65,13 +65,26 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: `try{
 (function(){
-  function isOff(){ try{ return localStorage.getItem('4movie_ads_off')==='1' || sessionStorage.getItem('4movie_ads_off')==='1' }catch(e){ return false } }
+  function isOff(){
+    try{
+      return localStorage.getItem('4movie_ads_off')==='1' ||
+             sessionStorage.getItem('4movie_ads_off')==='1' ||
+             (document.cookie && document.cookie.indexOf('4movie_ads_off=1')!==-1);
+    }catch(e){ return false }
+  }
 
-  // 1. Always intercept window.open so ad popunders are blocked whenever ads are off
+  // 1. If ads are off, immediately unregister all Monetag service workers
+  if(isOff() && typeof navigator !== 'undefined' && navigator.serviceWorker){
+    navigator.serviceWorker.getRegistrations().then(function(regs){
+      for(var i=0; i<regs.length; i++) regs[i].unregister();
+    }).catch(function(){});
+  }
+
+  // 2. Always intercept window.open so ad popunders and blank traps are blocked whenever ads are off
   var origOpen = window.open;
   window.open = function(url, target, features){
     if(isOff()){
-      if(!url || (typeof url==='string' && !url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))){
+      if(!url || (typeof url==='string' && (url.includes('about:blank') || (!url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))))){
         console.warn('[AdBlock] Blocked window.open popunder:', url);
         return null;
       }
@@ -79,13 +92,12 @@ export default function RootLayout({ children }) {
     return origOpen.apply(this, arguments);
   };
 
-  // 3. Always intercept synthetic anchor click traps
+  // 3. Intercept synthetic link clicks and form submissions targeting external ad pages
   var origClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function(){
     if(isOff()){
       var href = this.getAttribute('href') || this.href || '';
-      var tgt = this.getAttribute('target') || this.target;
-      if(tgt === '_blank' && href && !href.startsWith('/') && !href.startsWith(window.location.origin)){
+      if(href && !href.startsWith('/') && !href.startsWith('#') && !href.startsWith(window.location.origin) && !href.includes('google.com') && !href.includes('youtube.com')){
         console.warn('[AdBlock] Blocked synthetic link click:', href);
         return;
       }
@@ -93,30 +105,34 @@ export default function RootLayout({ children }) {
     return origClick.apply(this, arguments);
   };
 
-  // 4. Global capture click blocker against ad traps and popunders
+  // 4. Global capture click blocker against ad traps, overlays, and redirects
   window.addEventListener('click', function(e){
     if(!isOff()) return;
     var el = e.target;
     while(el && el !== document.body && el !== document.documentElement){
       if(el.tagName === 'A'){
         var h = el.getAttribute('href') || el.href || '';
-        if(h && !h.startsWith('/') && !h.startsWith('#') && !h.startsWith(window.location.origin) && !h.startsWith('mailto:') && !h.includes('youtube.com')){
-          if(el.hasAttribute('data-zone') || h.includes('al5sm') || h.includes('adsterra') || h.includes('monetag') || h.includes('255md')){
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            el.remove();
-            return false;
-          }
+        if(h && !h.startsWith('/') && !h.startsWith('#') && !h.startsWith(window.location.origin) && !h.startsWith('mailto:') && !h.includes('youtube.com') && !h.includes('google.com')){
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          try { el.remove(); } catch(err){}
+          return false;
         }
       }
       el = el.parentElement;
     }
   }, true);
 
-  // 5. Load ad script ONLY if ads are not blocked for this session
+  // 5. Load ad script ONLY if ads are NOT blocked
   if(!isOff()){
     (function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
+  } else {
+    // Purge any lingering ad tags
+    try {
+      var bad = document.querySelectorAll('script[src*="al5sm.com"], script[data-zone="11985616"], [data-zone="11985616"]');
+      for(var b = 0; b < bad.length; b++) bad[b].remove();
+    }catch(err){}
   }
 })();
 }catch(e){}`

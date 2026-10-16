@@ -4,7 +4,11 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 function readIsAdsOff() {
   if (typeof window === 'undefined') return false
   try {
-    return localStorage.getItem('4movie_ads_off') === '1' || sessionStorage.getItem('4movie_ads_off') === '1'
+    return (
+      localStorage.getItem('4movie_ads_off') === '1' ||
+      sessionStorage.getItem('4movie_ads_off') === '1' ||
+      (typeof document !== 'undefined' && document.cookie && document.cookie.indexOf('4movie_ads_off=1') !== -1)
+    )
   } catch {
     return false
   }
@@ -25,6 +29,11 @@ export default function AdsToggle() {
     const syncPopunderBlocker = () => {
       const off = readIsAdsOff()
       if (off) {
+        if (navigator.serviceWorker) {
+          navigator.serviceWorker.getRegistrations().then((regs) => {
+            regs.forEach((r) => r.unregister())
+          }).catch(() => {})
+        }
         if (!window.__4movie_orig_open) {
           window.__4movie_orig_open = window.open
           window.open = function (url, target, features) {
@@ -75,9 +84,17 @@ export default function AdsToggle() {
       try {
         localStorage.setItem('4movie_ads_off', '1')
         sessionStorage.setItem('4movie_ads_off', '1')
+        document.cookie = '4movie_ads_off=1; path=/; max-age=31536000; SameSite=Lax'
       } catch {}
       setAdsOn(false)
       showFeedback('Ads blocked')
+
+      // Unregister any lingering service workers from ad networks
+      if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister())
+        }).catch(() => {})
+      }
 
       // Remove any injected ad scripts or elements immediately
       if (typeof document !== 'undefined') {
@@ -100,6 +117,7 @@ export default function AdsToggle() {
       try {
         localStorage.removeItem('4movie_ads_off')
         sessionStorage.removeItem('4movie_ads_off')
+        document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
       } catch {}
       setAdsOn(true)
       showFeedback('Ads enabled')
