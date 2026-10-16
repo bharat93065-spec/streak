@@ -39,7 +39,7 @@ const SERVERS = [
   },
   {
     id: 'cinesrc',
-    name: 'CineSrc',
+    name: 'Apollo',
     speed: 'Ultra Fast',
     badge: 'Mirror',
     desc: 'High-speed cloud stream engine with instant start for movies and TV shows.',

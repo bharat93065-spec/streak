@@ -41,7 +41,7 @@ const SERVERS = [
   },
   {
     id: 'cinesrc',
-    name: 'CineSrc',
+    name: 'Apollo',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
