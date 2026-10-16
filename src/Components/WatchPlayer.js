@@ -9,6 +9,19 @@ import { saveContinueWatching, getContinueWatching } from '../lib/continueWatchi
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 
+const EMBED_SERVERS = [
+  { id: 'vidsrc', name: 'Olympius (ads)' },
+  { id: 'vidrift', name: 'Avalon (ads)' },
+  { id: 'vidy', name: 'Excalibur (ads)' },
+  { id: 'cinesrc', name: 'Apollo (ads)' },
+  { id: 'yapgrid', name: 'Hermes (ads)' },
+]
+
+const DIRECT_SERVERS = [
+  { id: 'castle', name: 'Direct (No Ads)' },
+  { id: 'auto', name: 'Auto (Prefer Direct)' },
+]
+
 const SERVERS = [
   {
     id: 'castle',
@@ -17,7 +30,7 @@ const SERVERS = [
   },
   {
     id: 'vidsrc',
-    name: 'Olympius',
+    name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -25,7 +38,7 @@ const SERVERS = [
   },
   {
     id: 'vidrift',
-    name: 'Avalon',
+    name: 'Avalon (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
@@ -33,7 +46,7 @@ const SERVERS = [
   },
   {
     id: 'vidy',
-    name: 'Excalibur',
+    name: 'Excalibur (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}`
@@ -41,7 +54,7 @@ const SERVERS = [
   },
   {
     id: 'cinesrc',
-    name: 'Apollo',
+    name: 'Apollo (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
@@ -49,16 +62,21 @@ const SERVERS = [
   },
   {
     id: 'yapgrid',
-    name: 'Hermes',
+    name: 'Hermes (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://yapgrid.com/embed/tv/${id}/${s}/${e}`
         : `https://yapgrid.com/embed/movie/${id}`,
   },
-  { id: 'auto', name: 'Auto (Prefer Direct)' },
+  { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
 ]
 
 function readServer() {
+  if (typeof window === 'undefined') return 'castle'
+  try {
+    const s = localStorage.getItem(SERVER_KEY)
+    if (s && SERVERS.some((x) => x.id === s)) return s
+  } catch {}
   return 'castle'
 }
 
@@ -85,11 +103,30 @@ export default function WatchPlayer({
   const [chrome, setChrome] = useState(true)
   const [offerNext, setOfferNext] = useState(false)
   const [server, setServer] = useState(() => readServer())
+  const [modeMenuOpen, setModeMenuOpen] = useState(false)
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
   const [availableTracks, setAvailableTracks] = useState([])
   const [selectedTrack, setSelectedTrack] = useState(null)
   const [audioMenuOpen, setAudioMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [lastEmbedServer, setLastEmbedServer] = useState(() => {
+    const s = readServer()
+    return s !== 'castle' && s !== 'auto' ? s : 'vidsrc'
+  })
+
+  const isDirectMode = server === 'castle' || server === 'auto'
+  const currentEmbedServer =
+    EMBED_SERVERS.find((s) => s.id === server) ||
+    EMBED_SERVERS.find((s) => s.id === lastEmbedServer) ||
+    EMBED_SERVERS[0]
+
+  function selectMode(m) {
+    if (m === 'direct') {
+      pickServer('castle')
+    } else {
+      pickServer(lastEmbedServer || 'vidsrc')
+    }
+  }
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
   const [curEpisode, setCurEpisode] = useState(episode || 1)
@@ -176,6 +213,9 @@ export default function WatchPlayer({
 
   function pickServer(v) {
     setServer(v)
+    if (v !== 'castle' && v !== 'auto') {
+      setLastEmbedServer(v)
+    }
     try {
       localStorage.setItem(SERVER_KEY, v)
     } catch {
@@ -406,16 +446,16 @@ export default function WatchPlayer({
       chromeTimerRef.current = null
     }
     // Only auto-hide if no dropdown/drawer is currently open
-    if (!forceStay && !drawerOpen && !serverMenuOpen && !audioMenuOpen) {
+    if (!forceStay && !drawerOpen && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen) {
       chromeTimerRef.current = setTimeout(() => {
         setChrome(false)
       }, 4000)
     }
-  }, [drawerOpen, serverMenuOpen, audioMenuOpen])
+  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen])
 
   // Synchronize chrome visibility when menus open or close
   useEffect(() => {
-    if (drawerOpen || serverMenuOpen || audioMenuOpen) {
+    if (drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen) {
       setChrome(true)
       if (chromeTimerRef.current) {
         clearTimeout(chromeTimerRef.current)
@@ -430,7 +470,7 @@ export default function WatchPlayer({
     return () => {
       if (chromeTimerRef.current) clearTimeout(chromeTimerRef.current)
     }
-  }, [drawerOpen, serverMenuOpen, audioMenuOpen, chrome])
+  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, chrome])
 
   // Capture-phase touch, pointer, and click listeners
   // Wakes up player controls and shows server dropdown whenever user taps anywhere on screen
@@ -456,6 +496,18 @@ export default function WatchPlayer({
   }, [showChrome])
 
   useEffect(() => {
+    const handleDocumentClick = (e) => {
+      if (!e.target.closest('.unified-server-control')) {
+        setModeMenuOpen(false)
+        setServerMenuOpen(false)
+        setAudioMenuOpen(false)
+      }
+    }
+    document.addEventListener('click', handleDocumentClick)
+    return () => document.removeEventListener('click', handleDocumentClick)
+  }, [])
+
+  useEffect(() => {
     const onKey = (e) => {
       const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
       if (isInput) return
@@ -465,8 +517,16 @@ export default function WatchPlayer({
           setDrawerOpen(false)
           return
         }
+        if (modeMenuOpen) {
+          setModeMenuOpen(false)
+          return
+        }
         if (serverMenuOpen) {
           setServerMenuOpen(false)
+          return
+        }
+        if (audioMenuOpen) {
+          setAudioMenuOpen(false)
           return
         }
         onClose?.()
@@ -555,13 +615,14 @@ export default function WatchPlayer({
   return (
     <div
       ref={containerRef}
-      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || audioMenuOpen ? 'is-chrome' : ''}`}
+      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen ? 'is-chrome' : ''}`}
       onMouseMove={() => showChrome()}
       onPointerDownCapture={() => showChrome()}
       onTouchStartCapture={() => showChrome()}
       onClickCapture={() => showChrome()}
       onClick={() => {
         showChrome()
+        if (modeMenuOpen) setModeMenuOpen(false)
         if (serverMenuOpen) setServerMenuOpen(false)
         if (audioMenuOpen) setAudioMenuOpen(false)
       }}
@@ -592,65 +653,122 @@ export default function WatchPlayer({
             </div>
           </div>
 
-          {/* Center Server Control */}
+          {/* 7movies-Style Center Dropdown Selectors */}
           <div className="unified-server-control" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="unified-server-pill"
-              onClick={(e) => {
-                e.stopPropagation()
-                showChrome(true)
-                setServerMenuOpen((v) => !v)
-              }}
-              aria-expanded={serverMenuOpen}
-              title="Select Server"
-            >
-              <span className="unified-server-dot" />
-              <span>{SERVERS.find((s) => s.id === server)?.name || 'Server'}</span>
-              <Icon name="chevron-down" size={14} />
-            </button>
-            {serverMenuOpen && (
-              <div className="unified-server-menu" onClick={(e) => e.stopPropagation()}>
-                {SERVERS.map((s) => {
-                  const isSelected = s.id === server
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => {
-                        pickServer(s.id)
-                        setServerMenuOpen(false)
-                      }}
-                    >
-                      <span>{s.name}</span>
-                      {isSelected && <Icon name="check" size={15} />}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
+            {/* Mode Dropdown (Direct / Embed) */}
+            <div className="server-dropdown-wrapper">
+              <button
+                type="button"
+                className={`unified-server-pill ${modeMenuOpen ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  showChrome(true)
+                  setServerMenuOpen(false)
+                  setAudioMenuOpen(false)
+                  setModeMenuOpen((v) => !v)
+                }}
+                aria-expanded={modeMenuOpen}
+                title="Playback Mode"
+              >
+                <span>{isDirectMode ? 'Direct' : 'Embed'}</span>
+                <Icon name={modeMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+              </button>
+              {modeMenuOpen && (
+                <div className="unified-server-menu mode-menu" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    className={`unified-server-item ${isDirectMode ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      selectMode('direct')
+                      setModeMenuOpen(false)
+                    }}
+                  >
+                    <span>Direct</span>
+                    {isDirectMode && <Icon name="check" size={14} />}
+                  </button>
+                  <button
+                    type="button"
+                    className={`unified-server-item ${!isDirectMode ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      selectMode('embed')
+                      setModeMenuOpen(false)
+                    }}
+                  >
+                    <span>Embed</span>
+                    {!isDirectMode && <Icon name="check" size={14} />}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Server Source Dropdown */}
+            <div className="server-dropdown-wrapper">
+              <button
+                type="button"
+                className={`unified-server-pill ${serverMenuOpen ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  showChrome(true)
+                  setModeMenuOpen(false)
+                  setAudioMenuOpen(false)
+                  setServerMenuOpen((v) => !v)
+                }}
+                aria-expanded={serverMenuOpen}
+                title="Select Server Source"
+              >
+                <span>
+                  {isDirectMode
+                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : 'Direct (No Ads)')
+                    : (currentEmbedServer?.name || 'Server')}
+                </span>
+                <Icon name={serverMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+              </button>
+              {serverMenuOpen && (
+                <div className="unified-server-menu server-menu" onClick={(e) => e.stopPropagation()}>
+                  {(!isDirectMode ? EMBED_SERVERS : DIRECT_SERVERS).map((s) => {
+                    const isSelected = s.id === server
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          pickServer(s.id)
+                          setServerMenuOpen(false)
+                        }}
+                      >
+                        <span>{s.name}</span>
+                        {isSelected && <Icon name="check" size={14} />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
 
             {/* Audio Track Selector for multi-audio streams */}
             {availableTracks.length > 1 && (
-              <div style={{ position: 'relative' }}>
+              <div className="server-dropdown-wrapper">
                 <button
                   type="button"
-                  className="unified-server-pill"
+                  className={`unified-server-pill ${audioMenuOpen ? 'is-active' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation()
+                    showChrome(true)
+                    setModeMenuOpen(false)
+                    setServerMenuOpen(false)
                     setAudioMenuOpen((v) => !v)
                   }}
                   aria-expanded={audioMenuOpen}
                   title="Audio Language"
                   style={{ gap: '6px' }}
                 >
-                  <Icon name="globe" size={14} />
+                  <Icon name="globe" size={13} />
                   <span>{selectedTrack?.languageName || 'Audio'}</span>
-                  <Icon name="chevron-down" size={14} />
+                  <Icon name={audioMenuOpen ? 'chevron-up' : 'chevron-down'} size={13} />
                 </button>
                 {audioMenuOpen && (
-                  <div className="unified-server-menu">
+                  <div className="unified-server-menu audio-menu" onClick={(e) => e.stopPropagation()}>
                     {availableTracks.map((tr) => {
                       const isSelected = selectedTrack?.url === tr.url
                       return (
@@ -661,7 +779,7 @@ export default function WatchPlayer({
                           onClick={() => handleSelectTrack(tr)}
                         >
                           <span>{tr.languageName || tr.name}</span>
-                          {isSelected && <Icon name="check" size={15} />}
+                          {isSelected && <Icon name="check" size={14} />}
                         </button>
                       )
                     })}
