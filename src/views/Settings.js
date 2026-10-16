@@ -45,6 +45,13 @@ const SERVERS = [
     desc: 'High-speed cloud stream engine with instant start for movies and TV shows.',
   },
   {
+    id: 'yapgrid',
+    name: 'YapGrid',
+    speed: 'Ultra Fast',
+    badge: 'Mirror',
+    desc: 'Ad-free multi-server streaming engine with built-in auto subtitles and translations.',
+  },
+  {
     id: 'auto',
     name: 'Auto (Prefer Direct)',
     speed: 'Adaptive',
@@ -82,7 +89,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'auto'].includes(s)) {
+      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'yapgrid', 'auto'].includes(s)) {
         setServer(s)
       } else {
         setServer('castle')

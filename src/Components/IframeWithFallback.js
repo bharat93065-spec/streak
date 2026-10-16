@@ -34,6 +34,14 @@ const FALLBACK_SERVERS = [
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
         : `https://cinesrc.st/embed/movie/${id}`,
   },
+  {
+    id: 'yapgrid',
+    name: 'YapGrid',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://yapgrid.com/embed/tv/${id}/${s}/${e}`
+        : `https://yapgrid.com/embed/movie/${id}`,
+  },
 ]
 
 function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFallback, onLoad }) {
