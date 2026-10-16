@@ -45,6 +45,13 @@ const SERVERS = [
     desc: 'High-speed cloud stream engine with instant start for movies and TV shows.',
   },
   {
+    id: 'filmu',
+    name: 'FilmU',
+    speed: 'Ultra Fast',
+    badge: 'Mirror',
+    desc: 'High-speed cloud stream engine with instant start for movies and TV series.',
+  },
+  {
     id: 'auto',
     name: 'Auto (Prefer Direct)',
     speed: 'Adaptive',
@@ -82,7 +89,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'auto'].includes(s)) {
+      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'filmu', 'auto'].includes(s)) {
         setServer(s)
       } else {
         setServer('castle')
