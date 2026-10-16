@@ -46,7 +46,7 @@ const SERVERS = [
   },
   {
     id: 'yapgrid',
-    name: 'YapGrid',
+    name: 'Hermes',
     speed: 'Ultra Fast',
     badge: 'Mirror',
     desc: 'Ad-free multi-server streaming engine with built-in auto subtitles and translations.',

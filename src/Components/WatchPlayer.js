@@ -49,7 +49,7 @@ const SERVERS = [
   },
   {
     id: 'yapgrid',
-    name: 'YapGrid',
+    name: 'Hermes',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://yapgrid.com/embed/tv/${id}/${s}/${e}`
