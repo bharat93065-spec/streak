@@ -799,23 +799,6 @@ export default function WatchPlayer({
             )}
           </div>
 
-          {/* Right Group: Episodes Toggle (for TV) */}
-          <div className="watchRightGroup">
-            {kind === 'tv' && (
-              <button
-                type="button"
-                className={`unified-episodes-toggle-btn ${drawerOpen ? 'is-active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setDrawerOpen((v) => !v)
-                }}
-                title="Toggle Episodes Drawer (E)"
-              >
-                <Icon name="grid" size={15} />
-                <span>Episodes</span>
-              </button>
-            )}
-          </div>
         </div>
 
       {/* Floating Episodes FAB (Right Edge) for TV */}
