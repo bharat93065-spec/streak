@@ -44,35 +44,13 @@ const FALLBACK_SERVERS = [
   },
 ]
 
-function readIsAdsOff() {
-  if (typeof window === 'undefined') return false
-  try {
-    return (
-      localStorage.getItem('4movie_ads_off') === '1' ||
-      sessionStorage.getItem('4movie_ads_off') === '1' ||
-      (typeof document !== 'undefined' && document.cookie && document.cookie.indexOf('4movie_ads_off=1') !== -1)
-    )
-  } catch {
-    return false
-  }
-}
-
 function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFallback, onLoad }) {
   const [src, setSrc] = useState(initialSrc)
   const [serverIdx, setServerIdx] = useState(0)
   const [tried, setTried] = useState([0])
   const [isSlow, setIsSlow] = useState(false)
-  const [adsOff, setAdsOff] = useState(() => readIsAdsOff())
   const iframeRef = useRef(null)
   const timeoutRef = useRef(null)
-
-  useEffect(() => {
-    const handleAds = (e) => {
-      setAdsOff(e?.detail?.enabled === false || readIsAdsOff())
-    }
-    window.addEventListener('4movie:ads-changed', handleAds)
-    return () => window.removeEventListener('4movie:ads-changed', handleAds)
-  }, [])
 
   useEffect(() => {
     setSrc(initialSrc)
@@ -208,7 +186,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
         title="stream"
         loading="eager"
         fetchPriority="high"
-        sandbox={adsOff ? 'allow-scripts allow-same-origin allow-forms allow-presentation' : undefined}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         allowFullScreen
         style={{ width: '100%', height: '100%', border: 'none' }}
