@@ -77,6 +77,7 @@ export default function Settings() {
   const router = useRouter()
   const [server, setServer] = useState('castle')
   const [autoplay, setAutoplay] = useState(true)
+  const [autoSkipIntro, setAutoSkipIntro] = useState(false)
   const [autoSubtitles, setAutoSubtitles] = useState(true)
   const [subLang, setSubLang] = useState('en')
   const [subOffset, setSubOffset] = useState('0.0')
@@ -97,6 +98,9 @@ export default function Settings() {
 
       const ap = localStorage.getItem('4movie.autoplay')
       if (ap !== null) setAutoplay(ap === 'true')
+
+      const asi = localStorage.getItem('4movie.autoSkipIntro')
+      if (asi !== null) setAutoSkipIntro(asi === 'true')
 
       const as = localStorage.getItem('4movie.subtitles.auto')
       if (as !== null) setAutoSubtitles(as === 'true')
@@ -133,6 +137,17 @@ export default function Settings() {
     try {
       localStorage.setItem('4movie.autoplay', String(next))
       toast.success(next ? 'Autoplay next episode enabled' : 'Autoplay next episode disabled')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleAutoSkipIntroToggle() {
+    const next = !autoSkipIntro
+    setAutoSkipIntro(next)
+    try {
+      localStorage.setItem('4movie.autoSkipIntro', String(next))
+      toast.success(next ? 'Auto-skip intro enabled' : 'Auto-skip intro disabled')
     } catch {
       /* ignore */
     }
@@ -248,12 +263,14 @@ export default function Settings() {
       localStorage.removeItem('streak.server')
       localStorage.removeItem('streak.modules.engine')
       localStorage.removeItem('4movie.autoplay')
+      localStorage.removeItem('4movie.autoSkipIntro')
       localStorage.removeItem('4movie.subtitles.auto')
       localStorage.removeItem('4movie.subtitles.lang')
       localStorage.removeItem('4movie.subtitles.offset')
       localStorage.removeItem('4movie.quality')
       setServer('castle')
       setAutoplay(true)
+      setAutoSkipIntro(false)
       setAutoSubtitles(true)
       setSubLang('en')
       setSubOffset('0.0')
@@ -371,6 +388,22 @@ export default function Settings() {
                   className={`settingsToggle ${autoplay ? 'is-active' : ''}`}
                   onClick={handleAutoplayToggle}
                   aria-label="Toggle autoplay next episode"
+                >
+                  <span className="settingsToggleThumb" />
+                </button>
+              </div>
+
+              {/* Auto-Skip Intro Toggle */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Auto-Skip Intro</h3>
+                  <p>Automatically fast-forward through TV show opening themes without clicking.</p>
+                </div>
+                <button
+                  type="button"
+                  className={`settingsToggle ${autoSkipIntro ? 'is-active' : ''}`}
+                  onClick={handleAutoSkipIntroToggle}
+                  aria-label="Toggle auto-skip intro"
                 >
                   <span className="settingsToggleThumb" />
                 </button>
