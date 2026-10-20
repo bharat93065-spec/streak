@@ -80,6 +80,13 @@ export default function StreamPlayer({
   onTime,
   onError,
   onActivity,
+  playerRef,
+  isTv = false,
+  autoNext = true,
+  onToggleAutoNext,
+  autoSkipIntro = false,
+  onToggleAutoSkipIntro,
+  onSkipIntro,
 }) {
   const el = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
@@ -176,6 +183,44 @@ export default function StreamPlayer({
           }
           art.subtitle.switch(subUrl, { name: item.html, type: 'vtt' })
           return item.html
+        },
+      })
+    }
+
+    // TV Series Settings: Auto Next & Auto Skip Intro
+    if (isTv) {
+      settingsList.push({
+        width: 250,
+        html: 'Auto Next Episode',
+        tooltip: autoNext ? 'On' : 'Off',
+        switch: Boolean(autoNext),
+        onSwitch(item) {
+          const nextVal = !item.switch
+          onToggleAutoNext?.(nextVal)
+          item.tooltip = nextVal ? 'On' : 'Off'
+          return nextVal
+        },
+      })
+      settingsList.push({
+        width: 250,
+        html: 'Auto Skip Intro',
+        tooltip: autoSkipIntro ? 'On' : 'Off',
+        switch: Boolean(autoSkipIntro),
+        onSwitch(item) {
+          const nextVal = !item.switch
+          onToggleAutoSkipIntro?.(nextVal)
+          item.tooltip = nextVal ? 'On' : 'Off'
+          return nextVal
+        },
+      })
+      settingsList.push({
+        width: 250,
+        html: 'Skip Intro (+85s)',
+        tooltip: 'Skip now',
+        selector: [{ html: 'Skip Intro (+85s)', value: 85 }],
+        onSelect() {
+          onSkipIntro?.()
+          return 'Skipped'
         },
       })
     }
@@ -382,6 +427,21 @@ export default function StreamPlayer({
       },
     })
 
+    if (playerRef) {
+      playerRef.current = {
+        seek: (time) => {
+          if (art && typeof art.seek === 'number') {
+            art.seek = Math.max(0, time)
+          } else if (art) {
+            art.currentTime = Math.max(0, time)
+          }
+        },
+        getCurrentTime: () => (art ? art.currentTime : 0),
+        getDuration: () => (art ? art.duration : 0),
+        getArt: () => art,
+      }
+    }
+
     // Load default subtitle asynchronously in background without delaying video
     if (englishSub?.url) {
       loadSub(englishSub.url).then((subUrl) => {
@@ -418,6 +478,7 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
+      if (playerRef) playerRef.current = null
       try {
         if (document.pictureInPictureElement) {
           document.exitPictureInPicture().catch(() => {})

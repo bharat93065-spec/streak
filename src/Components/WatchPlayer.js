@@ -5,6 +5,7 @@ import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
+import toast from 'react-hot-toast'
 
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
@@ -105,6 +106,7 @@ export default function WatchPlayer({
   const [server, setServer] = useState(() => readServer())
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
+  const [optionsMenuOpen, setOptionsMenuOpen] = useState(false)
   const [availableTracks, setAvailableTracks] = useState([])
   const [selectedTrack, setSelectedTrack] = useState(null)
   const [audioMenuOpen, setAudioMenuOpen] = useState(false)
@@ -113,6 +115,97 @@ export default function WatchPlayer({
     const s = readServer()
     return s !== 'castle' && s !== 'auto' ? s : 'vidsrc'
   })
+
+  // Auto Next & Skip Intro states & refs
+  const [autoNext, setAutoNext] = useState(() => {
+    if (typeof window === 'undefined') return true
+    try {
+      const val = localStorage.getItem('4movie.autoNext')
+      if (val !== null) return val === 'true'
+      const legacy = localStorage.getItem('4movie.autoplay')
+      if (legacy !== null) return legacy === 'true'
+    } catch {}
+    return true
+  })
+  const [autoSkipIntro, setAutoSkipIntro] = useState(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      const val = localStorage.getItem('4movie.autoSkipIntro')
+      if (val !== null) return val === 'true'
+    } catch {}
+    return false
+  })
+  const [showSkipIntroBtn, setShowSkipIntroBtn] = useState(false)
+  const [nextCountdown, setNextCountdown] = useState(null)
+  const [cancelledAutoNext, setCancelledAutoNext] = useState(false)
+
+  const playerRef = useRef(null)
+  const hasSkippedIntroRef = useRef(false)
+  const countdownTimerRef = useRef(null)
+  const currentTimeSecRef = useRef(0)
+
+  function toggleAutoNext(explicitVal) {
+    setAutoNext((prev) => {
+      const nextVal = typeof explicitVal === 'boolean' ? explicitVal : !prev
+      try {
+        localStorage.setItem('4movie.autoNext', String(nextVal))
+        localStorage.setItem('4movie.autoplay', String(nextVal))
+      } catch {}
+      return nextVal
+    })
+  }
+
+  function toggleAutoSkipIntro(explicitVal) {
+    setAutoSkipIntro((prev) => {
+      const nextVal = typeof explicitVal === 'boolean' ? explicitVal : !prev
+      try {
+        localStorage.setItem('4movie.autoSkipIntro', String(nextVal))
+      } catch {}
+      return nextVal
+    })
+  }
+
+  const performSkipIntro = useCallback((isAutomatic = false) => {
+    if (hasSkippedIntroRef.current) return
+    hasSkippedIntroRef.current = true
+    setShowSkipIntroBtn(false)
+    const p = playerRef.current
+    const curr = p?.getCurrentTime ? p.getCurrentTime() : currentTimeSecRef.current || 0
+    const prevTime = curr
+    const target = curr + 85
+    if (p?.seek) {
+      p.seek(target)
+    }
+
+    toast(
+      (t) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span>{isAutomatic ? 'Auto-skipped intro (+85s)' : 'Intro skipped (+85s)'}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (p?.seek) p.seek(prevTime)
+              hasSkippedIntroRef.current = false
+              toast.dismiss(t.id)
+            }}
+            style={{
+              background: 'rgba(255,255,255,0.22)',
+              border: 'none',
+              color: '#fff',
+              padding: '2px 8px',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '12px',
+              fontWeight: '700',
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      ),
+      { id: 'intro-toast', duration: 4000, position: 'bottom-center' }
+    )
+  }, [])
 
   const isDirectMode = server === 'castle' || server === 'auto'
   const currentEmbedServer =
@@ -442,6 +535,76 @@ export default function WatchPlayer({
     }
   }, [kind, id, curSeason, curEpisode, server])
 
+  // Reset episode-specific skip and countdown flags on episode switch
+  useEffect(() => {
+    hasSkippedIntroRef.current = false
+    setShowSkipIntroBtn(false)
+    setCancelledAutoNext(false)
+    setNextCountdown(null)
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+      countdownTimerRef.current = null
+    }
+  }, [curSeason, curEpisode])
+
+  // Auto-next countdown timer
+  useEffect(() => {
+    if (!offerNext || !next || !autoNext || cancelledAutoNext) {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current)
+        countdownTimerRef.current = null
+      }
+      setNextCountdown(null)
+      return
+    }
+
+    if (nextCountdown === null) {
+      setNextCountdown(5)
+    }
+
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+    }
+
+    countdownTimerRef.current = setInterval(() => {
+      setNextCountdown((prev) => {
+        if (prev === null) return 5
+        if (prev <= 1) {
+          clearInterval(countdownTimerRef.current)
+          countdownTimerRef.current = null
+          onNext?.()
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current)
+        countdownTimerRef.current = null
+      }
+    }
+  }, [offerNext, next, autoNext, cancelledAutoNext, onNext])
+
+  function handleCancelAutoNext() {
+    setCancelledAutoNext(true)
+    setNextCountdown(null)
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+      countdownTimerRef.current = null
+    }
+  }
+
+  function handlePlayNextNow() {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+      countdownTimerRef.current = null
+    }
+    setNextCountdown(null)
+    onNext?.()
+  }
+
   const containerRef = useRef(null)
   const chromeTimerRef = useRef(null)
 
@@ -452,16 +615,16 @@ export default function WatchPlayer({
       chromeTimerRef.current = null
     }
     // Only auto-hide if no dropdown/drawer is currently open
-    if (!forceStay && !drawerOpen && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen) {
+    if (!forceStay && !drawerOpen && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen && !optionsMenuOpen) {
       chromeTimerRef.current = setTimeout(() => {
         setChrome(false)
       }, 4000)
     }
-  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen])
+  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, optionsMenuOpen])
 
   // Synchronize chrome visibility when menus open or close
   useEffect(() => {
-    if (drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen) {
+    if (drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen || optionsMenuOpen) {
       setChrome(true)
       if (chromeTimerRef.current) {
         clearTimeout(chromeTimerRef.current)
@@ -476,7 +639,7 @@ export default function WatchPlayer({
     return () => {
       if (chromeTimerRef.current) clearTimeout(chromeTimerRef.current)
     }
-  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, chrome])
+  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, optionsMenuOpen, chrome])
 
   // Capture-phase touch, pointer, and click listeners
   // Wakes up player controls and shows server dropdown whenever user taps anywhere on screen
@@ -507,6 +670,7 @@ export default function WatchPlayer({
         setModeMenuOpen(false)
         setServerMenuOpen(false)
         setAudioMenuOpen(false)
+        setOptionsMenuOpen(false)
       }
     }
     document.addEventListener('click', handleDocumentClick)
@@ -535,6 +699,10 @@ export default function WatchPlayer({
           setAudioMenuOpen(false)
           return
         }
+        if (optionsMenuOpen) {
+          setOptionsMenuOpen(false)
+          return
+        }
         onClose?.()
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault()
@@ -547,12 +715,17 @@ export default function WatchPlayer({
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault()
         setServerMenuOpen((v) => !v)
+      } else if (e.key === 'i' || e.key === 'I') {
+        if (kind === 'tv') {
+          e.preventDefault()
+          performSkipIntro(false)
+        }
       }
-      if ((e.key === 'n' || e.key === 'N') && next && offerNext) onNext?.()
+      if ((e.key === 'n' || e.key === 'N') && next && offerNext) handlePlayNextNow()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen, kind])
+  }, [onClose, onNext, next, offerNext, drawerOpen, serverMenuOpen, optionsMenuOpen, kind, performSkipIntro])
 
   useEffect(() => {
     if (id && kind && title) {
@@ -569,6 +742,7 @@ export default function WatchPlayer({
 
   const onTime = useCallback(
     ({ current, duration }) => {
+      currentTimeSecRef.current = current
       saveContinueWatching({
         id,
         kind,
@@ -579,6 +753,21 @@ export default function WatchPlayer({
         current,
         duration,
       })
+
+      // Skip Intro logic for TV shows
+      if (kind === 'tv' && !hasSkippedIntroRef.current) {
+        const inIntro = current >= 5 && current <= 150 && (!duration || duration > 200)
+        if (inIntro) {
+          if (autoSkipIntro && current >= 10) {
+            performSkipIntro(true)
+          } else if (!autoSkipIntro) {
+            setShowSkipIntroBtn(true)
+          }
+        } else if (current > 150) {
+          setShowSkipIntroBtn(false)
+        }
+      }
+
       if (!next || !duration || duration < 20) return
       const remain = duration - current
       const tail = Math.min(30, Math.max(15, duration * 0.045))
@@ -590,12 +779,16 @@ export default function WatchPlayer({
         return prev === nextVal ? prev : nextVal
       })
     },
-    [next, runtime, id, kind, title, backdrop, curSeason, curEpisode]
+    [next, runtime, id, kind, title, backdrop, curSeason, curEpisode, autoSkipIntro, performSkipIntro]
   )
 
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
   const currentEpInfo = activeEpisodes.find((ep) => ep.n === curEpisode)
   const currentEpTitle = currentEpInfo?.title || ''
+
+  const nextSeasonEpisodes = episodesMap[next?.s] || (curSeason === next?.s ? initialEpisodes : null) || []
+  const nextEpInfo = nextSeasonEpisodes.find((ep) => ep.n === next?.e)
+  const nextEpTitle = nextEpInfo?.title || ''
 
   const label =
     kind === 'tv'
@@ -621,7 +814,7 @@ export default function WatchPlayer({
   return (
     <div
       ref={containerRef}
-      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen ? 'is-chrome' : ''}`}
+      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen || optionsMenuOpen ? 'is-chrome' : ''}`}
       onMouseMove={() => showChrome()}
       onPointerDownCapture={() => showChrome()}
       onTouchStartCapture={() => showChrome()}
@@ -631,6 +824,7 @@ export default function WatchPlayer({
         if (modeMenuOpen) setModeMenuOpen(false)
         if (serverMenuOpen) setServerMenuOpen(false)
         if (audioMenuOpen) setAudioMenuOpen(false)
+        if (optionsMenuOpen) setOptionsMenuOpen(false)
       }}
     >
       {/* Top Watch Header */}
@@ -797,9 +991,85 @@ export default function WatchPlayer({
                 )}
               </div>
             )}
+
+            {/* Playback Options Dropdown for TV Shows */}
+            {kind === 'tv' && (
+              <div className="server-dropdown-wrapper">
+                <button
+                  type="button"
+                  className={`unified-server-pill ${optionsMenuOpen ? 'is-active' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    showChrome(true)
+                    setModeMenuOpen(false)
+                    setServerMenuOpen(false)
+                    setAudioMenuOpen(false)
+                    setOptionsMenuOpen((v) => !v)
+                  }}
+                  aria-expanded={optionsMenuOpen}
+                  title="Auto Next & Skip Intro Options"
+                >
+                  <Icon name="sliders" size={13} />
+                  <span>Options</span>
+                  <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
+                </button>
+                {optionsMenuOpen && (
+                  <div className="unified-server-menu options-menu" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="unified-server-item"
+                      onClick={() => toggleAutoNext()}
+                    >
+                      <span>Auto Next</span>
+                      <span className={`optionsToggleBadge ${autoNext ? 'is-on' : ''}`}>
+                        {autoNext ? 'ON' : 'OFF'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="unified-server-item"
+                      onClick={() => toggleAutoSkipIntro()}
+                    >
+                      <span>Auto Skip Intro</span>
+                      <span className={`optionsToggleBadge ${autoSkipIntro ? 'is-on' : ''}`}>
+                        {autoSkipIntro ? 'ON' : 'OFF'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="unified-server-item"
+                      onClick={() => {
+                        performSkipIntro(false)
+                        setOptionsMenuOpen(false)
+                      }}
+                    >
+                      <span>Skip Intro (+85s)</span>
+                      <Icon name="fast-forward" size={13} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
         </div>
+
+      {/* Floating Skip Intro Action Button for TV */}
+      {kind === 'tv' && showSkipIntroBtn && (
+        <button
+          type="button"
+          className="skipIntroBtn"
+          onClick={(e) => {
+            e.stopPropagation()
+            performSkipIntro(false)
+          }}
+          title="Skip Intro (+85s) (I)"
+        >
+          <Icon name="fast-forward" size={15} />
+          <span>Skip Intro</span>
+          <kbd>I</kbd>
+        </button>
+      )}
 
       {/* Floating Episodes FAB (Right Edge) for TV */}
       {kind === 'tv' && !drawerOpen && (
@@ -941,10 +1211,21 @@ export default function WatchPlayer({
             initialTime={initialTime}
             next={next}
             onNext={onNext}
-            onEnded={() => next && onNext?.()}
+            onEnded={() => {
+              if (next && autoNext && !cancelledAutoNext) {
+                onNext?.()
+              }
+            }}
             onTime={onTime}
             onError={handleStreamError}
             onActivity={showChrome}
+            playerRef={playerRef}
+            isTv={kind === 'tv'}
+            autoNext={autoNext}
+            onToggleAutoNext={toggleAutoNext}
+            autoSkipIntro={autoSkipIntro}
+            onToggleAutoSkipIntro={toggleAutoSkipIntro}
+            onSkipIntro={() => performSkipIntro(false)}
           />
         ) : (
           <IframeWithFallback
@@ -965,16 +1246,39 @@ export default function WatchPlayer({
         ))}
 
       {next && source && offerNext && (
-        <button
-          type="button"
-          className="watchNext is-offer"
-          onClick={onNext}
-        >
-          Next episode
-          <small>
-            S{next.s} E{next.e}
-          </small>
-        </button>
+        <div className="autoNextCard" onClick={(e) => e.stopPropagation()}>
+          <div className="autoNextHeader">
+            <span className="autoNextBadge">UP NEXT</span>
+            {autoNext && !cancelledAutoNext && nextCountdown !== null && (
+              <span className="autoNextCountdown">
+                in <strong>{nextCountdown}s</strong>
+              </span>
+            )}
+          </div>
+          <div className="autoNextTitle">
+            <strong>S{next.s} E{next.e}</strong>
+            {nextEpTitle ? <span className="autoNextEpName">{nextEpTitle}</span> : null}
+          </div>
+          <div className="autoNextActions">
+            <button
+              type="button"
+              className="autoNextPlayBtn"
+              onClick={handlePlayNextNow}
+            >
+              <Icon name="play" size={13} />
+              <span>Play Now</span>
+            </button>
+            {autoNext && !cancelledAutoNext && nextCountdown !== null && (
+              <button
+                type="button"
+                className="autoNextCancelBtn"
+                onClick={handleCancelAutoNext}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   )

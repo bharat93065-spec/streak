@@ -2496,6 +2496,29 @@ body:has(:fullscreen) .HeaderNav {
 .unified-server-menu.audio-menu {
     min-width: 160px;
 }
+.unified-server-menu.options-menu {
+    min-width: 200px;
+    right: 0;
+    left: auto;
+}
+.optionsToggleBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.6);
+    margin-left: auto;
+}
+.optionsToggleBadge.is-on {
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+}
 .unified-server-item {
     display: flex;
     align-items: center;
@@ -2616,22 +2639,33 @@ body:has(:fullscreen) .HeaderNav {
         display: none;
     }
     .watchBar {
-        padding: 12px 14px;
+        padding: 10px 12px;
     }
     .watchTop {
         display: none;
     }
     .unified-server-control {
+        position: static;
+        transform: none;
+        margin-left: auto;
         gap: 5px;
+        max-width: calc(100% - 44px);
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .unified-server-control::-webkit-scrollbar {
+        display: none;
     }
     .unified-server-pill {
-        height: 32px;
-        padding: 0 9px;
-        font-size: 12px;
-        gap: 5px;
+        height: 30px;
+        padding: 0 8px;
+        font-size: 11px;
+        gap: 4px;
+        flex-shrink: 0;
     }
     .unified-server-pill span {
-        max-width: 110px;
+        max-width: 90px;
     }
     .watchClose {
         width: 36px;
@@ -3263,6 +3297,205 @@ body:has(:fullscreen) .HeaderNav {
 .watchNext.is-offer {
     padding: 14px 18px;
     font-size: 1rem;
+}
+
+/* ---- Skip Intro Floating Button ---- */
+.skipIntroBtn {
+    position: absolute;
+    bottom: 82px;
+    right: 28px;
+    z-index: 45;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(14, 16, 22, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: skipIntroFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.skipIntroBtn:hover {
+    background: #e50914;
+    border-color: #ff3b47;
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 12px 30px rgba(229, 9, 20, 0.45);
+    color: #ffffff;
+}
+.skipIntroBtn kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    font-family: inherit;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+@keyframes skipIntroFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ---- Modern Netflix-Style Auto Next Card ---- */
+.autoNextCard {
+    position: absolute;
+    bottom: 82px;
+    right: 28px;
+    z-index: 46;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 260px;
+    max-width: 340px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(14, 16, 22, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 24px rgba(229, 9, 20, 0.18);
+    pointer-events: auto;
+    animation: autoNextCardEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes autoNextCardEnter {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+.autoNextHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.autoNextBadge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #e50914;
+    text-transform: uppercase;
+}
+.autoNextCountdown {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+}
+.autoNextCountdown strong {
+    color: #fff;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.autoNextTitle {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: #ffffff;
+    font-size: 0.92rem;
+    line-height: 1.3;
+}
+.autoNextTitle strong {
+    font-weight: 700;
+    color: #ffffff;
+}
+.autoNextEpName {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.65);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.autoNextActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+.autoNextPlayBtn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: none;
+    background: #e50914;
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+.autoNextPlayBtn:hover {
+    background: #f6121d;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+}
+.autoNextCancelBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+.autoNextCancelBtn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+@media (max-width: 640px) {
+    .skipIntroBtn {
+        bottom: 74px;
+        right: 14px;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 0.82rem;
+        gap: 6px;
+    }
+    .autoNextCard {
+        bottom: 74px;
+        right: 14px;
+        left: 14px;
+        max-width: none;
+        padding: 12px 14px;
+    }
 }
 .Loader {
     position: fixed;
