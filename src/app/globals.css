@@ -1806,7 +1806,13 @@ a {
     display: block;
     aspect-ratio: 2 / 3;
     border-radius: 8px;
-    background: #1a1a1a;
+    background: linear-gradient(90deg, #14171f 25%, #232838 50%, #14171f 75%);
+    background-size: 200% 100%;
+    animation: browseSkelShimmer 1.5s infinite ease-in-out;
+}
+@keyframes browseSkelShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
 }
 @media (max-width: 600px) {
     .browseGrid {
@@ -3188,7 +3194,6 @@ body:has(:fullscreen) .HeaderNav {
 /* ---- smooth scrolling: skip rendering off-screen cards ---- */
 /* NOTE: never put content-visibility on .homeRail/.titleBlock or the
    scrollers themselves — it freezes row scrolling on some Android GPUs. */
-.browseGrid > *,
 .listGrid .listCard {
     content-visibility: auto;
     contain-intrinsic-size: auto 320px;

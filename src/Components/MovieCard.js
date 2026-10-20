@@ -28,6 +28,12 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
+          onError={(e) => {
+            if (e.currentTarget.srcset) {
+              e.currentTarget.removeAttribute('srcset')
+              e.currentTarget.src = `https://image.tmdb.org/t/p/w780${img}`
+            }
+          }}
         />
         <div className="cardBackdropScrim" aria-hidden="true" />
         {title && <span className="cardBackdropTitle">{title}</span>}
@@ -57,6 +63,12 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
+        onError={(e) => {
+          if (e.currentTarget.srcset) {
+            e.currentTarget.removeAttribute('srcset')
+            e.currentTarget.src = `https://image.tmdb.org/t/p/w342${img}`
+          }
+        }}
       />
       <span className="cardMatchBadge">{matchPct}% Match</span>
       <span className="cardPlay" aria-hidden="true">

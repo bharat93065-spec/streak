@@ -26,14 +26,15 @@ function toCards(results) {
   return (results || [])
     .filter(
       (r) =>
-        r.poster_path &&
+        (r.poster_path || r.backdrop_path) &&
         !r.adult &&
         (r.media_type ? r.media_type === 'movie' || r.media_type === 'tv' : true)
     )
     .map((r) => ({
-      img: r.poster_path,
+      img: r.poster_path || r.backdrop_path,
       id: r.id,
       title: r.title || r.name || '',
+      vote: r.vote_average,
       show: r.media_type ? (r.media_type === 'tv' ? 'true' : 'false') : undefined,
     }))
 }
@@ -51,6 +52,7 @@ export default function Explore() {
   const [items, setItems] = useState([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
+  const [hasMore, setHasMore] = useState(true)
   const [genres, setGenres] = useState([])
   const [status, setStatus] = useState('loading')
 
@@ -64,12 +66,14 @@ export default function Explore() {
   const searchContainerRef = useRef(null)
   const inputRef = useRef(null)
   const cacheRef = useRef(new Map())
+  const sentinelRef = useRef(null)
 
   const [showCategorySearch, setShowCategorySearch] = useState(false)
 
   const sorts = SORTS[type]
 
   const queryKey = useMemo(() => `${rawType || ''}|${q}|${sort}|${genre}`, [rawType, q, sort, genre])
+  const prevQueryKeyRef = useRef(queryKey)
 
   function setFilters(patch, replace = true) {
     const next = new URLSearchParams(sp.toString())
@@ -127,6 +131,7 @@ export default function Explore() {
   useEffect(() => {
     setPage(1)
     setItems([])
+    setHasMore(true)
   }, [queryKey])
 
   // Live debounced suggestions fetching
@@ -200,38 +205,83 @@ export default function Explore() {
   useEffect(() => {
     let cancelled = false
     async function run() {
+      if (prevQueryKeyRef.current !== queryKey) {
+        prevQueryKeyRef.current = queryKey
+        if (page !== 1) {
+          setPage(1)
+          return
+        }
+      }
+
       setStatus(page === 1 ? 'loading' : 'more')
       try {
-        const params = new URLSearchParams({
-          api_key: KEY,
-          include_adult: 'false',
-          page: String(page),
-        })
-        let url
-        if (q.trim()) {
-          params.set('query', q.trim())
-          const isExplicit = rawType === 'tv' || rawType === 'movie'
-          url = isExplicit ? `${API}/search/${type}?${params}` : `${API}/search/multi?${params}`
-        } else {
-          params.set('sort_by', sort)
-          if (type === 'tv') {
-            params.set('without_genres', '10763,10767,10766')
-            params.set('vote_count.gte', sort.includes('vote') ? '80' : '15')
+        const buildUrl = (p) => {
+          const params = new URLSearchParams({
+            api_key: KEY,
+            include_adult: 'false',
+            page: String(p),
+          })
+          if (q.trim()) {
+            params.set('query', q.trim())
+            const isExplicit = rawType === 'tv' || rawType === 'movie'
+            return isExplicit ? `${API}/search/${type}?${params}` : `${API}/search/multi?${params}`
           } else {
-            params.set('vote_count.gte', sort.includes('vote') ? '80' : '0')
+            params.set('sort_by', sort)
+            if (type === 'tv') {
+              params.set('without_genres', '10763,10767,10766')
+              params.set('vote_count.gte', sort.includes('vote') ? '80' : '15')
+            } else {
+              params.set('vote_count.gte', sort.includes('vote') ? '80' : '0')
+            }
+            if (genre) params.set('with_genres', genre)
+            return `${API}/discover/${type}?${params}`
           }
-          if (genre) params.set('with_genres', genre)
-          url = `${API}/discover/${type}?${params}`
         }
-        const res = await fetch(url)
-        const data = await res.json()
+
+        // Fetch 2 TMDB pages per batch (40 items total)
+        const p1 = (page - 1) * 2 + 1
+        const p2 = p1 + 1
+
+        const [res1, res2] = await Promise.all([
+          fetch(buildUrl(p1)),
+          fetch(buildUrl(p2)).catch(() => null),
+        ])
+
+        if (!res1.ok) throw new Error('Failed to fetch')
+        const data1 = await res1.json()
+        const data2 = res2 && res2.ok ? await res2.json().catch(() => ({ results: [] })) : { results: [] }
+
         if (cancelled) return
-        const next = toCards(data.results)
-        setTotal(data.total_results || next.length)
-        setItems((prev) => (page === 1 ? next : [...prev, ...next]))
-        setStatus(next.length ? 'ok' : 'empty')
+
+        const combinedResults = [...(data1.results || []), ...(data2.results || [])]
+        const next = toCards(combinedResults)
+        const totalCount = data1.total_results || next.length
+        const totalPages = data1.total_pages || 1
+
+        setTotal(totalCount)
+        setHasMore(p2 < totalPages && next.length > 0)
+
+        setItems((prev) => {
+          const base = page === 1 ? [] : prev
+          const seen = new Set(base.map((item) => `${item.show || type}-${item.id}`))
+          const uniqueNext = next.filter((item) => !seen.has(`${item.show || type}-${item.id}`))
+          return [...base, ...uniqueNext]
+        })
+
+        if (page === 1 && next.length === 0) {
+          setStatus('empty')
+        } else {
+          setStatus('ok')
+        }
       } catch {
-        if (!cancelled) setStatus('error')
+        if (!cancelled) {
+          if (page === 1) {
+            setStatus('error')
+          } else {
+            setStatus('ok')
+            setHasMore(false)
+          }
+        }
       }
     }
     run()
@@ -239,6 +289,25 @@ export default function Explore() {
       cancelled = true
     }
   }, [queryKey, page, type, q, sort, genre, rawType])
+
+  // Infinite scroll auto-loader
+  useEffect(() => {
+    if (status !== 'ok' || !hasMore) return
+    const el = sentinelRef.current
+    if (!el) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setPage((p) => p + 1)
+        }
+      },
+      { rootMargin: '600px 0px' }
+    )
+
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [status, hasMore, items.length])
 
   function handleKeyDown(e) {
     if (!showSuggestions && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -606,18 +675,34 @@ export default function Explore() {
         )}
 
         <section className="browseGrid">
-          {items.map((m) => (
-            <MovieCard
-              key={`${m.show === 'true' ? 'tv' : 'movie'}-${m.id}`}
-              img={m.img}
-              id={m.id}
-              show={m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'}
-              title={m.title}
-            />
-          ))}
+          {items.map((m) => {
+            const isShow = m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'
+            return (
+              <MovieCard
+                key={`${isShow === 'true' ? 'tv' : 'movie'}-${m.id}`}
+                img={m.img}
+                id={m.id}
+                show={isShow}
+                title={m.title}
+                vote={m.vote}
+              />
+            )
+          })}
         </section>
 
-        {status !== 'empty' && status !== 'error' && items.length > 0 && items.length < total && (
+        {status === 'more' && (
+          <section className="browseGrid browseGrid--loadingMore" aria-hidden="true" style={{ marginTop: '14px' }}>
+            {Array.from({ length: 6 }, (_, i) => (
+              <span key={`more-skel-${i}`} className="browseSkel" />
+            ))}
+          </section>
+        )}
+
+        {hasMore && status !== 'error' && status !== 'empty' && (
+          <div ref={sentinelRef} style={{ height: '20px', width: '100%', pointerEvents: 'none' }} />
+        )}
+
+        {status !== 'empty' && status !== 'error' && items.length > 0 && hasMore && (
           <button
             type="button"
             className="browseMore"
