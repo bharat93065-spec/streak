@@ -3334,6 +3334,61 @@ body:has(:fullscreen) .HeaderNav {
     }
 }
 
+/* ---- Floating Quick Next Episode Button ---- */
+.quickNextEpBtn {
+    position: absolute;
+    bottom: 82px;
+    right: 28px;
+    z-index: 44;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(14, 16, 22, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 0;
+    pointer-events: none;
+}
+.watchPlayer.is-chrome .quickNextEpBtn {
+    opacity: 1;
+    pointer-events: auto;
+}
+.quickNextEpBtn.has-skip {
+    right: 175px;
+}
+.quickNextEpBtn:hover {
+    background: #e50914;
+    border-color: #ff3b47;
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 12px 30px rgba(229, 9, 20, 0.45);
+    color: #ffffff;
+}
+.quickNextEpBtn kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    font-family: inherit;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
 /* ---- Modern Netflix-Style Auto Next Card ---- */
 .autoNextCard {
     position: absolute;
@@ -3465,6 +3520,17 @@ body:has(:fullscreen) .HeaderNav {
         padding: 0 12px;
         font-size: 0.82rem;
         gap: 6px;
+    }
+    .quickNextEpBtn {
+        bottom: 74px;
+        right: 14px;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 0.82rem;
+        gap: 6px;
+    }
+    .quickNextEpBtn.has-skip {
+        right: 135px;
     }
     .autoNextCard {
         bottom: 74px;

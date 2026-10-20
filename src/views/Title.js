@@ -468,9 +468,9 @@ export default function Title({ kind }) {
             backdrop={backdrop}
             next={isTv ? nextEpisode(player.s, player.e) : null}
             runtime={
-              isTv && player.s === season
-                ? episodes.find((ep) => ep.n === player.e)?.runtime
-                : undefined
+              (episodes.find((ep) => ep.n === player.e)?.runtime) ||
+              info?.episode_run_time?.[0] ||
+              (info?.runtime || 0)
             }
             seasons={info?.seasons}
             episodes={episodes}
