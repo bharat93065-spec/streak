@@ -187,44 +187,6 @@ export default function StreamPlayer({
       })
     }
 
-    // TV Series Settings: Auto Next & Auto Skip Intro
-    if (isTv) {
-      settingsList.push({
-        width: 250,
-        html: 'Auto Next Episode',
-        tooltip: autoNext ? 'On' : 'Off',
-        switch: Boolean(autoNext),
-        onSwitch(item) {
-          const nextVal = !item.switch
-          onToggleAutoNext?.(nextVal)
-          item.tooltip = nextVal ? 'On' : 'Off'
-          return nextVal
-        },
-      })
-      settingsList.push({
-        width: 250,
-        html: 'Auto Skip Intro',
-        tooltip: autoSkipIntro ? 'On' : 'Off',
-        switch: Boolean(autoSkipIntro),
-        onSwitch(item) {
-          const nextVal = !item.switch
-          onToggleAutoSkipIntro?.(nextVal)
-          item.tooltip = nextVal ? 'On' : 'Off'
-          return nextVal
-        },
-      })
-      settingsList.push({
-        width: 250,
-        html: 'Skip Intro (+85s)',
-        tooltip: 'Skip now',
-        selector: [{ html: 'Skip Intro (+85s)', value: 85 }],
-        onSelect() {
-          onSkipIntro?.()
-          return 'Skipped'
-        },
-      })
-    }
-
     // Mount Artplayer IMMEDIATELY (Zero delay, non-blocking)
     art = new Artplayer({
       container: el.current,
@@ -430,14 +392,24 @@ export default function StreamPlayer({
     if (playerRef) {
       playerRef.current = {
         seek: (time) => {
-          if (art && typeof art.seek === 'number') {
-            art.seek = Math.max(0, time)
-          } else if (art) {
-            art.currentTime = Math.max(0, time)
-          }
+          const t = Math.max(0, Number(time) || 0)
+          try {
+            if (art) art.seek = t
+          } catch {}
+          try {
+            if (art?.video) art.video.currentTime = t
+          } catch {}
+          try {
+            const v = el.current?.querySelector('video')
+            if (v) v.currentTime = t
+          } catch {}
         },
-        getCurrentTime: () => (art ? art.currentTime : 0),
-        getDuration: () => (art ? art.duration : 0),
+        getCurrentTime: () => {
+          return art?.video?.currentTime ?? art?.currentTime ?? 0
+        },
+        getDuration: () => {
+          return art?.video?.duration ?? art?.duration ?? 0
+        },
         getArt: () => art,
       }
     }

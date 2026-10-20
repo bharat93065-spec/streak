@@ -481,8 +481,8 @@ export default function Title({ kind }) {
             }}
             onClose={() => setPlayer(null)}
             key={`${player.s}-${player.e}`}
-            onNext={() => {
-              const n = nextEpisode(player.s, player.e)
+            onNext={(target) => {
+              const n = target || nextEpisode(player.s, player.e)
               if (n) {
                 setSeason(n.s)
                 setPlayer(n)
