@@ -7,7 +7,7 @@ import CommandPalette from "./CommandPalette";
 import SurpriseModal from "./SurpriseModal";
 import AdsToggle from "./AdsToggle";
 
-function HeaderNavLinks({ openSurprise, openSearch, cmdOpen }) {
+function HeaderNavLinks({ openSearch, cmdOpen }) {
     const pathname = usePathname()
     const searchParams = useSearchParams()
     const type = searchParams.get('type') || ''
@@ -40,17 +40,6 @@ function HeaderNavLinks({ openSurprise, openSearch, cmdOpen }) {
                 <span className="navLabel">My List</span>
             </Link>
 
-            <button
-                type="button"
-                onClick={openSurprise}
-                className="navSurpriseBtn"
-                aria-label="Surprise Me"
-                title="Play Random Hit"
-            >
-                <Icon name="shuffle" />
-                <span className="navLabel">Shuffle</span>
-            </button>
-
             <span className="navDiv" aria-hidden="true" />
 
             <button
@@ -77,7 +66,7 @@ function HeaderNavLinks({ openSurprise, openSearch, cmdOpen }) {
     )
 }
 
-function HeaderNavFallback({ openSurprise, openSearch, cmdOpen }) {
+function HeaderNavFallback({ openSearch, cmdOpen }) {
     const pathname = usePathname()
     return (
         <nav className="HeaderNav" aria-label="Main Navigation">
@@ -97,17 +86,6 @@ function HeaderNavFallback({ openSurprise, openSearch, cmdOpen }) {
                 <Icon name="bookmark" />
                 <span className="navLabel">My List</span>
             </Link>
-
-            <button
-                type="button"
-                onClick={openSurprise}
-                className="navSurpriseBtn"
-                aria-label="Surprise Me"
-                title="Play Random Hit"
-            >
-                <Icon name="shuffle" />
-                <span className="navLabel">Shuffle</span>
-            </button>
 
             <span className="navDiv" aria-hidden="true" />
 
@@ -186,8 +164,8 @@ export default function Header(){
                         <span className="brandTld">IN</span>
                     </Link>
 
-                    <Suspense fallback={<HeaderNavFallback openSurprise={openSurprise} openSearch={openSearch} cmdOpen={cmdOpen} />}>
-                        <HeaderNavLinks openSurprise={openSurprise} openSearch={openSearch} cmdOpen={cmdOpen} />
+                    <Suspense fallback={<HeaderNavFallback openSearch={openSearch} cmdOpen={cmdOpen} />}>
+                        <HeaderNavLinks openSearch={openSearch} cmdOpen={cmdOpen} />
                     </Suspense>
 
                     <div className="HeaderRight">
