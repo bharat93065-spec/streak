@@ -80,9 +80,6 @@ export default function StreamPlayer({
   onTime,
   onError,
   onActivity,
-  playerRef,
-  isTv = false,
-  onSkipIntro,
 }) {
   const el = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
@@ -211,19 +208,6 @@ export default function StreamPlayer({
       moreVideoAttr: { playsInline: true },
       subtitleOffset: true,
       settings: settingsList,
-      controls: [
-        ...(isTv && next && onNext
-          ? [
-              {
-                name: 'next-episode',
-                position: 'left',
-                index: 11,
-                html: `<button type="button" class="art-control-next-ep" title="Next Episode (${next.s ? `S${next.s} E${next.e}` : 'Next'}) (N)" style="display:flex;align-items:center;justify-content:center;background:none;border:none;color:#fff;cursor:pointer;padding:0 8px;height:100%;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg></button>`,
-                click: () => onNext?.(),
-              },
-            ]
-          : []),
-      ],
       customType: {
         m3u8(video, src) {
           if (Ctor?.isSupported()) {
@@ -398,21 +382,6 @@ export default function StreamPlayer({
       },
     })
 
-    if (playerRef) {
-      playerRef.current = {
-        seek: (time) => {
-          if (art) {
-            art.currentTime = time
-          }
-        },
-        getCurrentTime: () => art?.currentTime || 0,
-        getDuration: () => art?.duration || 0,
-        play: () => art?.play?.(),
-        pause: () => art?.pause?.(),
-        art,
-      }
-    }
-
     // Load default subtitle asynchronously in background without delaying video
     if (englishSub?.url) {
       loadSub(englishSub.url).then((subUrl) => {
@@ -452,7 +421,6 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
-      if (playerRef) playerRef.current = null
       try {
         if (document.pictureInPictureElement) {
           document.exitPictureInPicture().catch(() => {})
