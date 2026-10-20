@@ -80,13 +80,6 @@ export default function StreamPlayer({
   onTime,
   onError,
   onActivity,
-  playerRef,
-  isTv = false,
-  autoNext = true,
-  onToggleAutoNext,
-  autoSkipIntro = false,
-  onToggleAutoSkipIntro,
-  onSkipIntro,
 }) {
   const el = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
@@ -389,31 +382,6 @@ export default function StreamPlayer({
       },
     })
 
-    if (playerRef) {
-      playerRef.current = {
-        seek: (time) => {
-          const t = Math.max(0, Number(time) || 0)
-          try {
-            if (art) art.seek = t
-          } catch {}
-          try {
-            if (art?.video) art.video.currentTime = t
-          } catch {}
-          try {
-            const v = el.current?.querySelector('video')
-            if (v) v.currentTime = t
-          } catch {}
-        },
-        getCurrentTime: () => {
-          return art?.video?.currentTime ?? art?.currentTime ?? 0
-        },
-        getDuration: () => {
-          return art?.video?.duration ?? art?.duration ?? 0
-        },
-        getArt: () => art,
-      }
-    }
-
     // Load default subtitle asynchronously in background without delaying video
     if (englishSub?.url) {
       loadSub(englishSub.url).then((subUrl) => {
@@ -450,7 +418,6 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
-      if (playerRef) playerRef.current = null
       try {
         if (document.pictureInPictureElement) {
           document.exitPictureInPicture().catch(() => {})

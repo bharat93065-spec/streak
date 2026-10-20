@@ -5,7 +5,6 @@ import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
-import toast from 'react-hot-toast'
 
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
@@ -102,7 +101,6 @@ export default function WatchPlayer({
   const [source, setSource] = useState(null)
   const [error, setError] = useState('')
   const [chrome, setChrome] = useState(true)
-  const [offerNext, setOfferNext] = useState(false)
   const [server, setServer] = useState(() => readServer())
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
@@ -153,171 +151,7 @@ export default function WatchPlayer({
       return null
     })()
 
-  // Track media duration and current time across direct and embed modes
-  const [mediaDuration, setMediaDuration] = useState(() => (runtime && runtime > 0 ? runtime * 60 : 0))
-  const [mediaCurrentTime, setMediaCurrentTime] = useState(0)
-  const embedStartTimeRef = useRef(Date.now())
-
-  // Dynamic timing calculation adjusted strictly to the media length
-  const effectiveDuration =
-    mediaDuration && mediaDuration > 60
-      ? mediaDuration
-      : runtime && runtime > 0
-      ? runtime * 60
-      : (hasEpisodes ? 2700 : 5400) // 45m fallback for shows, 90m for movies
-
-  // Media-adjusted Intro Window:
-  // Short media / Anime (<= 25m / 1500s): First 4 mins (240s)
-  // Medium media (25-45m / 2700s): First 6 mins (360s)
-  // Long media (45m+ drama): First 7-9 mins (up to 540s), covering extended cold opens before intro
-  const introWindow =
-    effectiveDuration <= 1500
-      ? 240
-      : effectiveDuration <= 2700
-      ? 360
-      : Math.min(540, Math.max(360, Math.round(effectiveDuration * 0.12)))
-
-  // Media-adjusted Skip Amount:
-  // Anime standard OP is 90s; TV drama is 85s
-  const skipAmount = effectiveDuration <= 1500 ? 90 : 85
-
-  // Media-adjusted Auto-Next Lead Time (when the "Up Next" card should appear):
-  // Short media / Anime (<= 25m): 80s - 100s before end (covers standard 90s anime ED)
-  // Medium media (25-45m): 120s - 160s before end
-  // Long media (45m+ drama): 165s - 240s (2.75 - 4 mins) before end (covers 3-4 min prestige credits)
-  const autoNextLeadTime =
-    effectiveDuration <= 1500
-      ? Math.min(100, Math.max(65, Math.round(effectiveDuration * 0.08)))
-      : effectiveDuration <= 2700
-      ? Math.min(160, Math.max(90, Math.round(effectiveDuration * 0.065)))
-      : Math.min(240, Math.max(120, Math.round(effectiveDuration * 0.055)))
-
-  // Auto Next & Skip Intro states & refs
-  const [autoNext, setAutoNext] = useState(() => {
-    if (typeof window === 'undefined') return true
-    try {
-      const val = localStorage.getItem('4movie.autoNext')
-      if (val !== null) return val === 'true'
-      const legacy = localStorage.getItem('4movie.autoplay')
-      if (legacy !== null) return legacy === 'true'
-    } catch {}
-    return true
-  })
-  const [autoSkipIntro, setAutoSkipIntro] = useState(() => {
-    if (typeof window === 'undefined') return false
-    try {
-      const val = localStorage.getItem('4movie.autoSkipIntro')
-      if (val !== null) return val === 'true'
-    } catch {}
-    return false
-  })
-  // Button appears immediately on mount for episodic media
-  const [showSkipIntroBtn, setShowSkipIntroBtn] = useState(() => hasEpisodes)
-  const [nextCountdown, setNextCountdown] = useState(null)
-  const [cancelledAutoNext, setCancelledAutoNext] = useState(false)
-
-  const playerRef = useRef(null)
   const containerRef = useRef(null)
-  const hasSkippedIntroRef = useRef(false)
-  const countdownTimerRef = useRef(null)
-  const currentTimeSecRef = useRef(0)
-
-  function toggleAutoNext(explicitVal) {
-    setAutoNext((prev) => {
-      const nextVal = typeof explicitVal === 'boolean' ? explicitVal : !prev
-      try {
-        localStorage.setItem('4movie.autoNext', String(nextVal))
-        localStorage.setItem('4movie.autoplay', String(nextVal))
-      } catch {}
-      return nextVal
-    })
-  }
-
-  function toggleAutoSkipIntro(explicitVal) {
-    setAutoSkipIntro((prev) => {
-      const nextVal = typeof explicitVal === 'boolean' ? explicitVal : !prev
-      try {
-        localStorage.setItem('4movie.autoSkipIntro', String(nextVal))
-      } catch {}
-      return nextVal
-    })
-  }
-
-  const performSkipIntro = useCallback((isAutomatic = false) => {
-    if (isAutomatic && hasSkippedIntroRef.current) return
-    hasSkippedIntroRef.current = true
-    setShowSkipIntroBtn(false)
-    const p = playerRef.current
-    const videoEl = containerRef.current?.querySelector('video')
-    const curr =
-      videoEl && !isNaN(videoEl.currentTime) && videoEl.currentTime > 0
-        ? videoEl.currentTime
-        : p?.getCurrentTime
-        ? p.getCurrentTime()
-        : currentTimeSecRef.current || 0
-    const prevTime = curr
-    const target = curr + skipAmount
-
-    if (videoEl) {
-      try {
-        videoEl.currentTime = target
-      } catch {}
-    }
-    if (p?.seek) {
-      try {
-        p.seek(target)
-      } catch {}
-    }
-
-    // Embed servers: send seek message to iframe if supported
-    const iframe = containerRef.current?.querySelector('iframe')
-    if (iframe?.contentWindow) {
-      try {
-        iframe.contentWindow.postMessage({ type: 'seek', time: target }, '*')
-        iframe.contentWindow.postMessage({ event: 'command', func: 'seekTo', args: [target] }, '*')
-        iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [target] }), '*')
-      } catch {}
-    }
-
-    toast(
-      (t) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span>{isAutomatic ? `Auto-skipped intro (+${skipAmount}s)` : `Intro skipped (+${skipAmount}s)`}</span>
-          <button
-            type="button"
-            onClick={() => {
-              if (videoEl) {
-                try {
-                  videoEl.currentTime = prevTime
-                } catch {}
-              }
-              if (p?.seek) {
-                try {
-                  p.seek(prevTime)
-                } catch {}
-              }
-              hasSkippedIntroRef.current = false
-              setShowSkipIntroBtn(true)
-              toast.dismiss(t.id)
-            }}
-            style={{
-              background: 'rgba(255,255,255,0.22)',
-              border: 'none',
-              color: '#fff',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: '700',
-            }}
-          >
-            Undo
-          </button>
-        </div>
-      ),
-      { id: 'intro-toast', duration: 4000, position: 'bottom-center' }
-    )
-  }, [skipAmount])
 
   const isDirectMode = server === 'castle' || server === 'auto'
   const currentEmbedServer =
@@ -477,7 +311,6 @@ export default function WatchPlayer({
     async function run() {
       setSource(null)
       setError('')
-      setOfferNext(false)
       setProgress({ message: 'Starting…', pct: 8, module: '' })
       const ctx = {
         kind,
@@ -640,108 +473,6 @@ export default function WatchPlayer({
     }
   }, [kind, id, curSeason, curEpisode, server])
 
-  // Reset episode-specific skip and countdown flags on episode switch
-  useEffect(() => {
-    hasSkippedIntroRef.current = false
-    setShowSkipIntroBtn(hasEpisodes)
-    setCancelledAutoNext(false)
-    setNextCountdown(null)
-    setOfferNext(false)
-    embedStartTimeRef.current = Date.now()
-    if (countdownTimerRef.current) {
-      clearInterval(countdownTimerRef.current)
-      countdownTimerRef.current = null
-    }
-  }, [curSeason, curEpisode, hasEpisodes])
-
-  // Embed servers (Hermes, Apollo, Excalibur, Olympius, Avalon):
-  // Track elapsed time and dynamically control Skip Intro & Auto Next
-  useEffect(() => {
-    if (isDirectMode || !hasEpisodes) return
-    embedStartTimeRef.current = Date.now()
-    const timer = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - embedStartTimeRef.current) / 1000)
-      setMediaCurrentTime(elapsed)
-
-      // Auto-hide Skip Intro on embed after introWindow
-      if (elapsed > introWindow && !hasSkippedIntroRef.current) {
-        setShowSkipIntroBtn(false)
-      }
-
-      // Trigger Auto Next countdown card on embed servers near the end of runtime
-      if (resolvedNext && autoNext && !cancelledAutoNext) {
-        const targetTriggerTime = Math.max(60, effectiveDuration - autoNextLeadTime)
-        if (elapsed >= targetTriggerTime) {
-          setOfferNext(true)
-        }
-      }
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [isDirectMode, hasEpisodes, resolvedNext, autoNext, cancelledAutoNext, effectiveDuration, autoNextLeadTime, introWindow])
-
-  // Auto-next countdown timer
-  useEffect(() => {
-    if (!offerNext || !resolvedNext || !autoNext || cancelledAutoNext) {
-      if (countdownTimerRef.current) {
-        clearInterval(countdownTimerRef.current)
-        countdownTimerRef.current = null
-      }
-      setNextCountdown(null)
-      return
-    }
-
-    if (nextCountdown === null) {
-      setNextCountdown(5)
-    }
-
-    if (countdownTimerRef.current) {
-      clearInterval(countdownTimerRef.current)
-    }
-
-    countdownTimerRef.current = setInterval(() => {
-      setNextCountdown((prev) => {
-        if (prev === null) return 5
-        const nextVal = prev - 1
-        if (nextVal <= 0) {
-          if (countdownTimerRef.current) {
-            clearInterval(countdownTimerRef.current)
-            countdownTimerRef.current = null
-          }
-          setTimeout(() => {
-            onNext?.(resolvedNext)
-          }, 0)
-          return 0
-        }
-        return nextVal
-      })
-    }, 1000)
-
-    return () => {
-      if (countdownTimerRef.current) {
-        clearInterval(countdownTimerRef.current)
-        countdownTimerRef.current = null
-      }
-    }
-  }, [offerNext, resolvedNext, autoNext, cancelledAutoNext, onNext])
-
-  function handleCancelAutoNext() {
-    setCancelledAutoNext(true)
-    setNextCountdown(null)
-    if (countdownTimerRef.current) {
-      clearInterval(countdownTimerRef.current)
-      countdownTimerRef.current = null
-    }
-  }
-
-  const handlePlayNextNow = useCallback(() => {
-    if (countdownTimerRef.current) {
-      clearInterval(countdownTimerRef.current)
-      countdownTimerRef.current = null
-    }
-    setNextCountdown(null)
-    onNext?.(resolvedNext)
-  }, [onNext, resolvedNext])
-
   const chromeTimerRef = useRef(null)
 
   const showChrome = useCallback((forceStay = false) => {
@@ -846,20 +577,11 @@ export default function WatchPlayer({
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault()
         setServerMenuOpen((v) => !v)
-      } else if (e.key === 'i' || e.key === 'I') {
-        if (hasEpisodes) {
-          e.preventDefault()
-          performSkipIntro(false)
-        }
-      }
-      if ((e.key === 'n' || e.key === 'N') && resolvedNext) {
-        e.preventDefault()
-        handlePlayNextNow()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, resolvedNext, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, performSkipIntro, handlePlayNextNow])
+  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes])
 
   useEffect(() => {
     if (id && kind && title) {
@@ -876,12 +598,6 @@ export default function WatchPlayer({
 
   const onTime = useCallback(
     ({ current, duration }) => {
-      currentTimeSecRef.current = current
-      setMediaCurrentTime(current)
-      if (duration && duration > 60) {
-        setMediaDuration(duration)
-      }
-
       saveContinueWatching({
         id,
         kind,
@@ -892,62 +608,13 @@ export default function WatchPlayer({
         current,
         duration,
       })
-
-      // Skip Intro logic for episodic media:
-      // Available right from 0s up to media-adjusted intro window
-      if (hasEpisodes) {
-        const inIntroRange = current >= 0 && current <= introWindow
-        if (inIntroRange) {
-          if (autoSkipIntro && !hasSkippedIntroRef.current && current >= 2) {
-            performSkipIntro(true)
-          } else if (!hasSkippedIntroRef.current) {
-            setShowSkipIntroBtn(true)
-          }
-        } else {
-          setShowSkipIntroBtn(false)
-        }
-      }
-
-      if (!resolvedNext) return
-      const dur = duration && duration > 60 ? duration : effectiveDuration
-      if (!dur || dur < 30) return
-
-      const remain = dur - current
-      const isNearEnd = remain <= autoNextLeadTime
-      const listedSec = runtime > 0 ? runtime * 60 : 0
-      const isPastListedRuntime =
-        listedSec > 0 && dur >= listedSec && current >= Math.max(60, listedSec - 60)
-
-      setOfferNext((prev) => {
-        const nextVal = Boolean(isNearEnd || isPastListedRuntime)
-        return prev === nextVal ? prev : nextVal
-      })
     },
-    [
-      hasEpisodes,
-      introWindow,
-      autoNextLeadTime,
-      effectiveDuration,
-      resolvedNext,
-      runtime,
-      id,
-      kind,
-      title,
-      backdrop,
-      curSeason,
-      curEpisode,
-      autoSkipIntro,
-      performSkipIntro,
-    ]
+    [id, kind, title, backdrop, curSeason, curEpisode]
   )
 
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
   const currentEpInfo = activeEpisodes.find((ep) => ep.n === curEpisode)
   const currentEpTitle = currentEpInfo?.title || ''
-
-  const nextSeasonEpisodes = episodesMap[resolvedNext?.s] || (curSeason === resolvedNext?.s ? initialEpisodes : null) || []
-  const nextEpInfo = nextSeasonEpisodes.find((ep) => ep.n === resolvedNext?.e)
-  const nextEpTitle = nextEpInfo?.title || ''
 
   const label =
     hasEpisodes
@@ -1152,40 +819,6 @@ export default function WatchPlayer({
           </div>
         </div>
 
-      {/* Floating Skip Intro Action Button for Episodic Media */}
-      {hasEpisodes && showSkipIntroBtn && (
-        <button
-          type="button"
-          className="skipIntroBtn"
-          onClick={(e) => {
-            e.stopPropagation()
-            performSkipIntro(false)
-          }}
-          title={`Skip Intro (+${skipAmount}s) (I)`}
-        >
-          <Icon name="fast-forward" size={15} />
-          <span>Skip Intro</span>
-          <kbd>I</kbd>
-        </button>
-      )}
-
-      {/* Floating Quick Next Episode Action Button */}
-      {hasEpisodes && resolvedNext && !offerNext && !drawerOpen && (
-        <button
-          type="button"
-          className={`quickNextEpBtn ${showSkipIntroBtn ? 'has-skip' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation()
-            handlePlayNextNow()
-          }}
-          title={`Next: S${resolvedNext.s} E${resolvedNext.e}${nextEpTitle ? ` · ${nextEpTitle}` : ''} (N)`}
-        >
-          <Icon name="fast-forward" size={15} />
-          <span>Next Ep</span>
-          <kbd>N</kbd>
-        </button>
-      )}
-
       {/* Floating Episodes FAB (Right Edge) for Episodic Media */}
       {hasEpisodes && !drawerOpen && (
         <button
@@ -1327,20 +960,17 @@ export default function WatchPlayer({
             next={resolvedNext}
             onNext={() => onNext?.(resolvedNext)}
             onEnded={() => {
-              if (resolvedNext && autoNext && !cancelledAutoNext) {
+              if (resolvedNext) {
+                try {
+                  const ap = localStorage.getItem('4movie.autoplay')
+                  if (ap === 'false') return
+                } catch {}
                 onNext?.(resolvedNext)
               }
             }}
             onTime={onTime}
             onError={handleStreamError}
             onActivity={showChrome}
-            playerRef={playerRef}
-            isTv={hasEpisodes}
-            autoNext={autoNext}
-            onToggleAutoNext={toggleAutoNext}
-            autoSkipIntro={autoSkipIntro}
-            onToggleAutoSkipIntro={toggleAutoSkipIntro}
-            onSkipIntro={() => performSkipIntro(false)}
           />
         ) : (
           <IframeWithFallback
@@ -1359,42 +989,6 @@ export default function WatchPlayer({
             onLoad={() => {}}
           />
         ))}
-
-      {hasEpisodes && resolvedNext && source && offerNext && (
-        <div className="autoNextCard" onClick={(e) => e.stopPropagation()}>
-          <div className="autoNextHeader">
-            <span className="autoNextBadge">UP NEXT</span>
-            {autoNext && !cancelledAutoNext && nextCountdown !== null && (
-              <span className="autoNextCountdown">
-                in <strong>{nextCountdown}s</strong>
-              </span>
-            )}
-          </div>
-          <div className="autoNextTitle">
-            <strong>S{resolvedNext.s} E{resolvedNext.e}</strong>
-            {nextEpTitle ? <span className="autoNextEpName">{nextEpTitle}</span> : null}
-          </div>
-          <div className="autoNextActions">
-            <button
-              type="button"
-              className="autoNextPlayBtn"
-              onClick={handlePlayNextNow}
-            >
-              <Icon name="play" size={13} />
-              <span>Play Now</span>
-            </button>
-            {autoNext && !cancelledAutoNext && nextCountdown !== null && (
-              <button
-                type="button"
-                className="autoNextCancelBtn"
-                onClick={handleCancelAutoNext}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   )
 }
