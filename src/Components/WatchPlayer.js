@@ -152,6 +152,11 @@ export default function WatchPlayer({
     })()
 
   const containerRef = useRef(null)
+  const [isEnded, setIsEnded] = useState(false)
+  const [nextCountdown, setNextCountdown] = useState(null)
+  const [cancelledAutoNext, setCancelledAutoNext] = useState(false)
+  const countdownTimerRef = useRef(null)
+  const embedStartTimeRef = useRef(Date.now())
 
   const isDirectMode = server === 'castle' || server === 'auto'
   const currentEmbedServer =
@@ -166,6 +171,122 @@ export default function WatchPlayer({
       pickServer(lastEmbedServer || 'vidsrc')
     }
   }
+
+  // Reset episode end and countdown states on episode change
+  useEffect(() => {
+    setIsEnded(false)
+    setCancelledAutoNext(false)
+    setNextCountdown(null)
+    embedStartTimeRef.current = Date.now()
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+      countdownTimerRef.current = null
+    }
+  }, [curSeason, curEpisode])
+
+  // Embed servers: trigger ended state when elapsed playback reaches episode runtime
+  useEffect(() => {
+    if (isDirectMode || !hasEpisodes) return
+    embedStartTimeRef.current = Date.now()
+    const targetDuration = runtime && runtime > 0 ? runtime * 60 : 2700
+    const timer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - embedStartTimeRef.current) / 1000)
+      if (elapsed >= targetDuration && !isEnded) {
+        setIsEnded(true)
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [isDirectMode, hasEpisodes, runtime, isEnded])
+
+  // Listen for iframe ended events
+  useEffect(() => {
+    const onMsg = (e) => {
+      try {
+        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data
+        if (data?.event === 'ended' || data?.type === 'ended' || data?.status === 'ended') {
+          setIsEnded(true)
+        }
+      } catch {}
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [])
+
+  const handlePlayNextNow = useCallback(() => {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+      countdownTimerRef.current = null
+    }
+    setNextCountdown(null)
+    setIsEnded(false)
+    onNext?.(resolvedNext)
+  }, [onNext, resolvedNext])
+
+  function handleCancelAutoNext() {
+    setCancelledAutoNext(true)
+    setNextCountdown(null)
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+      countdownTimerRef.current = null
+    }
+  }
+
+  // Auto-next countdown timer when episode ends
+  useEffect(() => {
+    if (!isEnded || !resolvedNext || cancelledAutoNext) {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current)
+        countdownTimerRef.current = null
+      }
+      setNextCountdown(null)
+      return
+    }
+
+    const autoplay = (() => {
+      try {
+        const ap = localStorage.getItem('4movie.autoplay')
+        if (ap !== null) return ap === 'true'
+      } catch {}
+      return true
+    })()
+
+    if (!autoplay) {
+      setNextCountdown(null)
+      return
+    }
+
+    setNextCountdown(5)
+
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current)
+    }
+
+    countdownTimerRef.current = setInterval(() => {
+      setNextCountdown((prev) => {
+        if (prev === null) return 5
+        const nextVal = prev - 1
+        if (nextVal <= 0) {
+          if (countdownTimerRef.current) {
+            clearInterval(countdownTimerRef.current)
+            countdownTimerRef.current = null
+          }
+          setTimeout(() => {
+            setIsEnded(false)
+            onNext?.(resolvedNext)
+          }, 0)
+          return 0
+        }
+        return nextVal
+      })
+    }, 1000)
+
+    return () => {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current)
+        countdownTimerRef.current = null
+      }
+    }
+  }, [isEnded, resolvedNext, cancelledAutoNext, onNext])
 
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
@@ -578,10 +699,14 @@ export default function WatchPlayer({
         e.preventDefault()
         setServerMenuOpen((v) => !v)
       }
+      if (isEnded && resolvedNext && (e.key === 'n' || e.key === 'N' || e.key === 'Enter')) {
+        e.preventDefault()
+        handlePlayNextNow()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes])
+  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, isEnded, resolvedNext, handlePlayNextNow])
 
   useEffect(() => {
     if (id && kind && title) {
@@ -615,6 +740,10 @@ export default function WatchPlayer({
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
   const currentEpInfo = activeEpisodes.find((ep) => ep.n === curEpisode)
   const currentEpTitle = currentEpInfo?.title || ''
+
+  const nextSeasonEpisodes = episodesMap[resolvedNext?.s] || (curSeason === resolvedNext?.s ? initialEpisodes : null) || []
+  const nextEpInfo = nextSeasonEpisodes.find((ep) => ep.n === resolvedNext?.e)
+  const nextEpTitle = nextEpInfo?.title || ''
 
   const label =
     hasEpisodes
@@ -959,15 +1088,7 @@ export default function WatchPlayer({
             initialTime={initialTime}
             next={resolvedNext}
             onNext={() => onNext?.(resolvedNext)}
-            onEnded={() => {
-              if (resolvedNext) {
-                try {
-                  const ap = localStorage.getItem('4movie.autoplay')
-                  if (ap === 'false') return
-                } catch {}
-                onNext?.(resolvedNext)
-              }
-            }}
+            onEnded={() => setIsEnded(true)}
             onTime={onTime}
             onError={handleStreamError}
             onActivity={showChrome}
@@ -989,6 +1110,43 @@ export default function WatchPlayer({
             onLoad={() => {}}
           />
         ))}
+
+      {/* Auto Next Button Card (When Episode Ends) */}
+      {hasEpisodes && resolvedNext && isEnded && (
+        <div className="autoNextCard" onClick={(e) => e.stopPropagation()}>
+          <div className="autoNextHeader">
+            <span className="autoNextBadge">UP NEXT</span>
+            {nextCountdown !== null && (
+              <span className="autoNextCountdown">
+                in <strong>{nextCountdown}s</strong>
+              </span>
+            )}
+          </div>
+          <div className="autoNextTitle">
+            <strong>S{resolvedNext.s} E{resolvedNext.e}</strong>
+            {nextEpTitle ? <span className="autoNextEpName">{nextEpTitle}</span> : null}
+          </div>
+          <div className="autoNextActions">
+            <button
+              type="button"
+              className="autoNextPlayBtn"
+              onClick={handlePlayNextNow}
+            >
+              <Icon name="play" size={13} />
+              <span>Next Episode</span>
+            </button>
+            {nextCountdown !== null && (
+              <button
+                type="button"
+                className="autoNextCancelBtn"
+                onClick={handleCancelAutoNext}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -402,6 +402,9 @@ export default function StreamPlayer({
         lastReportedSec = sec
         onTime?.({ current: art.currentTime, duration: art.duration })
       }
+      if (art.duration > 10 && art.currentTime >= art.duration - 0.4) {
+        onEnded?.()
+      }
     })
     art.on('video:ended', () => onEnded?.())
 
