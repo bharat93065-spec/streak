@@ -108,35 +108,43 @@ function selectAudioTrackInTs(data, targetLang) {
   return data;
 }
 
-function proxyUrl(abs, audio) {
+function proxyUrl(abs, audio, referer) {
   if (!abs) return abs;
   const audioParam = audio ? `&audio=${encodeURIComponent(audio)}` : "";
+  const refererParam = referer ? `&referer=${encodeURIComponent(referer)}` : "";
   if (abs.startsWith('/api/hls-proxy') || abs.includes('/api/hls-proxy?')) {
-    return abs.includes('&audio=') ? abs : `${abs}${audioParam}`;
+    let res = abs;
+    if (audio && !res.includes('&audio=')) res += audioParam;
+    if (referer && !res.includes('&referer=')) res += refererParam;
+    return res;
   }
-  return `/api/hls-proxy?url=${encodeURIComponent(abs)}${audioParam}`;
+  return `/api/hls-proxy?url=${encodeURIComponent(abs)}${audioParam}${refererParam}`;
 }
 
-function rewriteUri(raw, base, audio) {
+function rewriteUri(raw, base, audio, referer) {
   try {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return raw;
     if (trimmed.startsWith('/api/hls-proxy') || trimmed.includes('/api/hls-proxy?')) {
       const audioParam = audio ? `&audio=${encodeURIComponent(audio)}` : "";
-      return trimmed.includes('&audio=') ? trimmed : `${trimmed}${audioParam}`;
+      const refererParam = referer ? `&referer=${encodeURIComponent(referer)}` : "";
+      let res = trimmed;
+      if (audio && !res.includes('&audio=')) res += audioParam;
+      if (referer && !res.includes('&referer=')) res += refererParam;
+      return res;
     }
     const u = new URL(trimmed, base);
     // Inherit auth tokens if the segment URL has none but parent playlist does
     if (!u.search && base.search) {
       u.search = base.search;
     }
-    return proxyUrl(u.href, audio);
+    return proxyUrl(u.href, audio, referer);
   } catch {
     return raw;
   }
 }
 
-function rewritePlaylist(text, sourceUrl, audio) {
+function rewritePlaylist(text, sourceUrl, audio, referer) {
   const base = new URL(sourceUrl);
   return text
     .split(/\r?\n/)
@@ -146,10 +154,10 @@ function rewritePlaylist(text, sourceUrl, audio) {
         return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
           const val = d || s || u;
           const q = d != null ? '"' : s != null ? "'" : "";
-          return `URI=${q}${rewriteUri(val, base, audio)}${q}`;
+          return `URI=${q}${rewriteUri(val, base, audio, referer)}${q}`;
         });
       }
-      return rewriteUri(line, base, audio);
+      return rewriteUri(line, base, audio, referer);
     })
     .join("\n");
 }
@@ -159,6 +167,7 @@ async function fetchUpstream(url, extra = {}) {
   const referers = [
     "",
     extra.referer,
+    "https://net52.cc/",
     `${origin}/`,
     "https://cloudorchestranova.com/",
     "https://vidsrc.pm/",
@@ -240,11 +249,13 @@ export async function GET(request) {
     "Accept-Ranges": "bytes",
   };
 
+  const refererParam = request.nextUrl.searchParams.get("referer") || "";
+
   if (isPlaylist) {
     const text = await upstream.text();
     headers["Content-Type"] = "application/vnd.apple.mpegurl";
     headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
-    return new Response(rewritePlaylist(text, parsed.href, audio), { headers });
+    return new Response(rewritePlaylist(text, parsed.href, audio, refererParam), { headers });
   }
 
   if (isVtt || isSrt) {

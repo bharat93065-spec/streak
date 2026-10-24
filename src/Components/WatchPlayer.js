@@ -18,14 +18,20 @@ const EMBED_SERVERS = [
 ]
 
 const DIRECT_SERVERS = [
-  { id: 'castle', name: 'Direct (No Ads)' },
+  { id: 'castle', name: 'Castle (Direct)' },
+  { id: 'hubcloud', name: 'Multi-Audio (Direct)' },
   { id: 'auto', name: 'Auto (Prefer Direct)' },
 ]
 
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Direct (No Ads)',
+    name: 'Castle (Direct)',
+    isDirect: true,
+  },
+  {
+    id: 'hubcloud',
+    name: 'Multi-Audio (Direct)',
     isDirect: true,
   },
   {
@@ -110,7 +116,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return s !== 'castle' && s !== 'auto' ? s : 'vidsrc'
+    return s !== 'castle' && s !== 'hubcloud' && s !== 'auto' ? s : 'vidsrc'
   })
 
   // Internal season and episode tracking
@@ -158,7 +164,7 @@ export default function WatchPlayer({
   const countdownTimerRef = useRef(null)
   const embedStartTimeRef = useRef(Date.now())
 
-  const isDirectMode = server === 'castle' || server === 'auto'
+  const isDirectMode = server === 'castle' || server === 'hubcloud' || server === 'auto'
   const currentEmbedServer =
     EMBED_SERVERS.find((s) => s.id === server) ||
     EMBED_SERVERS.find((s) => s.id === lastEmbedServer) ||
@@ -366,7 +372,7 @@ export default function WatchPlayer({
 
   function pickServer(v) {
     setServer(v)
-    if (v !== 'castle' && v !== 'auto') {
+    if (v !== 'castle' && v !== 'hubcloud' && v !== 'auto') {
       setLastEmbedServer(v)
     }
     try {
@@ -380,7 +386,7 @@ export default function WatchPlayer({
     setSelectedTrack(track)
     setAudioMenuOpen(false)
     setSource((prev) => ({
-      type: 'hls',
+      type: track.url?.includes('.m3u8') ? 'hls' : (track.format || 'video'),
       url: track.url,
       subtitles: track.subtitles || prev?.subtitles || [],
       module: { name: track.name },
@@ -397,7 +403,7 @@ export default function WatchPlayer({
         const nextTrack = otherTracks[0]
         setSelectedTrack(nextTrack)
         setSource({
-          type: 'hls',
+          type: nextTrack.url?.includes('.m3u8') ? 'hls' : (nextTrack.format || 'video'),
           url: nextTrack.url,
           subtitles: nextTrack.subtitles || [],
           module: { name: nextTrack.name },
@@ -405,7 +411,7 @@ export default function WatchPlayer({
         return
       }
     }
-    const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[1]
+    const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
     if (fallback?.url) {
       setServer(fallback.id)
       setLastEmbedServer(fallback.id)
@@ -483,10 +489,11 @@ export default function WatchPlayer({
         }
         return null
       }
-      if (picked && (picked.id === 'castle' || picked.id === 'auto')) {
-        report({ message: 'Resolving Castle multi-audio stream…', pct: 35 })
+      if (picked && (picked.id === 'castle' || picked.id === 'hubcloud' || picked.id === 'auto')) {
         let streams = []
-        try {
+
+        const tryCastle = async () => {
+          report({ message: 'Resolving Castle multi-audio stream…', pct: 35 })
           const q = new URLSearchParams({
             tmdb: String(id),
             type: kind,
@@ -499,19 +506,55 @@ export default function WatchPlayer({
           if (res.ok) {
             const data = await res.json()
             if (data?.ok && Array.isArray(data.streams)) {
-              streams = data.streams
+              return data.streams
+            }
+          }
+          return []
+        }
+
+        const tryHubCloud = async () => {
+          report({ message: 'Resolving multi-audio stream…', pct: 45 })
+          const q = new URLSearchParams({
+            tmdb: String(id),
+            type: kind,
+            season: String(curSeason),
+            episode: String(curEpisode),
+          })
+          if (title) q.set('title', title)
+          if (year) q.set('year', String(year))
+          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(9000) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams)) {
+              return data.streams
+            }
+          }
+          return []
+        }
+
+        try {
+          if (picked.id === 'hubcloud') {
+            streams = await tryHubCloud()
+          } else if (picked.id === 'castle') {
+            streams = await tryCastle()
+          } else {
+            // 'auto': try Castle first, then HubCloud
+            streams = await tryCastle()
+            if (!streams.length) {
+              streams = await tryHubCloud()
             }
           }
         } catch (e) {
-          console.warn('Castle stream fetch failed:', e)
+          console.warn('Direct stream fetch failed:', e)
         }
+
         if (cancelled) return
         if (streams.length > 0) {
           const primary = streams[0]
           setAvailableTracks(streams)
           setSelectedTrack(primary)
           setSource({
-            type: 'hls',
+            type: primary.url?.includes('.m3u8') ? 'hls' : (primary.format || 'video'),
             url: primary.url,
             subtitles: primary.subtitles || [],
             module: { name: primary.name },
@@ -519,8 +562,8 @@ export default function WatchPlayer({
           setProgress({ message: 'Stream ready!', pct: 100 })
           return
         }
-        // Fallback to Server 2 (VidSrc) if Castle has no stream for this title
-        const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[1]
+        // Fallback to Server 2 (VidSrc) if Direct has no stream for this title
+        const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
         if (fallback?.url) {
           report({ message: 'Direct stream unavailable — switching to mirror server…', pct: 85 })
           setAvailableTracks([])
@@ -872,7 +915,7 @@ export default function WatchPlayer({
               >
                 <span>
                   {isDirectMode
-                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : 'Direct (No Ads)')
+                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'Multi-Audio (Direct)' : 'Castle (Direct)'))
                     : (currentEmbedServer?.name || 'Server')}
                 </span>
                 <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />

@@ -293,6 +293,32 @@ export default function StreamPlayer({
                 }
               }
 
+              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. NetMirror / Castle HLS)
+              if (hls.audioTracks && hls.audioTracks.length > 1 && (!tracks || tracks.length <= 1)) {
+                const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
+                const audioObj = {
+                  name: 'audio_lang',
+                  html: 'Audio Language',
+                  tooltip: hls.audioTracks[curTrackIdx]?.name || 'Original',
+                  width: 230,
+                  selector: hls.audioTracks.map((t, idx) => ({
+                    html: t.name || t.lang || `Track ${idx + 1}`,
+                    trackId: idx,
+                    default: idx === curTrackIdx,
+                  })),
+                  onSelect(item) {
+                    hls.audioTrack = item.trackId
+                    art.notice.show = `Audio switched to: ${item.html}`
+                    return item.html
+                  },
+                }
+                if (art.setting.find?.('audio_lang')) {
+                  art.setting.update(audioObj)
+                } else {
+                  art.setting.add(audioObj)
+                }
+              }
+
               // Restore playback position on track switch or continue watching
               const resumeTime = lastTimeRef.current || initialTime || 0
               if (resumeTime > 2 && Math.abs(video.currentTime - resumeTime) > 2) {
@@ -378,6 +404,12 @@ export default function StreamPlayer({
           } else {
             art.notice.show = 'HLS is not supported'
           }
+        },
+        mkv(video, src) {
+          video.src = src
+        },
+        mp4(video, src) {
+          video.src = src
         },
       },
     })

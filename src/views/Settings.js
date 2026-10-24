@@ -11,10 +11,17 @@ import toast, { Toaster } from 'react-hot-toast'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Direct (No Ads)',
+    name: 'Castle (Direct)',
     speed: 'Ultra Fast',
     badge: 'Recommended',
     desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
+  },
+  {
+    id: 'hubcloud',
+    name: 'Multi-Audio (Direct)',
+    speed: 'Ultra Fast',
+    badge: 'Direct',
+    desc: 'Direct multi-audio HLS streams (Hindi, English, Tamil, Telugu) with multi-language subtitles and zero ads.',
   },
   {
     id: 'vidsrc',
@@ -89,7 +96,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'yapgrid', 'auto'].includes(s)) {
+      if (s && ['castle', 'hubcloud', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'yapgrid', 'auto'].includes(s)) {
         setServer(s)
       } else {
         setServer('castle')
