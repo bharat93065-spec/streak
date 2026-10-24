@@ -3502,32 +3502,6 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 12px rgba(168, 85, 247, 0.35);
 }
 
-.watchNextEpBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(229, 9, 20, 0.88);
-    color: #ffffff;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.16s ease;
-    margin-left: 6px;
-    white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-}
-
-.watchNextEpBtn:hover {
-    background: #e50914;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(229, 9, 20, 0.45);
-}
-
 .tidbVerifiedBadge {
     display: inline-flex;
     align-items: center;
@@ -3581,12 +3555,6 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 @media (max-width: 640px) {
-    .watchNextEpBtn span {
-        display: none;
-    }
-    .watchNextEpBtn {
-        padding: 0 8px;
-    }
     .autoNextCard {
         bottom: 74px;
         right: 14px;

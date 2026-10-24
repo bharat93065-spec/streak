@@ -1269,26 +1269,6 @@ export default function WatchPlayer({
               </div>
             )}
           </div>
-
-          {/* Right Group: Next Episode Action */}
-          <div className="watchRightGroup">
-            {hasEpisodes && resolvedNext && (
-              <button
-                type="button"
-                className="watchNextEpBtn"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  handlePlayNextNow()
-                }}
-                title={`Next Episode: S${resolvedNext.s} E${resolvedNext.e} (N)`}
-                aria-label="Next Episode"
-              >
-                <Icon name="skip-forward" size={13} />
-                <span>Next Ep</span>
-              </button>
-            )}
-          </div>
         </div>
 
       {/* Floating Episodes FAB (Right Edge) for Episodic Media */}
