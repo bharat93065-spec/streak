@@ -18,20 +18,20 @@ const EMBED_SERVERS = [
 ]
 
 const DIRECT_SERVERS = [
-  { id: 'castle', name: 'Castle (Direct)' },
-  { id: 'hubcloud', name: 'Multi-Audio (Direct)' },
+  { id: 'castle', name: 'EARTH (NO ADS)' },
+  { id: 'hubcloud', name: 'MOON (NO ADS)' },
   { id: 'auto', name: 'Auto (Prefer Direct)' },
 ]
 
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Castle (Direct)',
+    name: 'EARTH (NO ADS)',
     isDirect: true,
   },
   {
     id: 'hubcloud',
-    name: 'Multi-Audio (Direct)',
+    name: 'MOON (NO ADS)',
     isDirect: true,
   },
   {
@@ -940,7 +940,7 @@ export default function WatchPlayer({
               >
                 <span>
                   {isDirectMode
-                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'Multi-Audio (Direct)' : 'Castle (Direct)'))
+                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'MOON (NO ADS)' : 'EARTH (NO ADS)'))
                     : (currentEmbedServer?.name || 'Server')}
                 </span>
                 <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />

@@ -11,14 +11,14 @@ import toast, { Toaster } from 'react-hot-toast'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'Castle (Direct)',
+    name: 'EARTH (NO ADS)',
     speed: 'Ultra Fast',
     badge: 'Recommended',
     desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
   },
   {
     id: 'hubcloud',
-    name: 'Multi-Audio (Direct)',
+    name: 'MOON (NO ADS)',
     speed: 'Ultra Fast',
     badge: 'Direct',
     desc: 'Direct multi-audio HLS streams (Hindi, English, Tamil, Telugu) with multi-language subtitles and zero ads.',
