@@ -158,11 +158,19 @@ export default function WatchPlayer({
     })()
 
   const containerRef = useRef(null)
+  const playerRef = useRef(null)
   const [isEnded, setIsEnded] = useState(false)
   const [nextCountdown, setNextCountdown] = useState(null)
   const [cancelledAutoNext, setCancelledAutoNext] = useState(false)
   const countdownTimerRef = useRef(null)
   const embedStartTimeRef = useRef(Date.now())
+
+  // TheIntroDB skip timestamps & playback tracking
+  const [introData, setIntroData] = useState(null)
+  const [hasSkippedIntro, setHasSkippedIntro] = useState(false)
+  const [hasSkippedRecap, setHasSkippedRecap] = useState(false)
+  const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0)
+  const [videoDuration, setVideoDuration] = useState(0)
 
   const isDirectMode = server === 'castle' || server === 'hubcloud' || server === 'auto'
   const currentEmbedServer =
@@ -178,11 +186,16 @@ export default function WatchPlayer({
     }
   }
 
-  // Reset episode end and countdown states on episode change
+  // Reset episode end, intro, and countdown states on episode change
   useEffect(() => {
     setIsEnded(false)
     setCancelledAutoNext(false)
     setNextCountdown(null)
+    setHasSkippedIntro(false)
+    setHasSkippedRecap(false)
+    setCurrentPlaybackTime(0)
+    setVideoDuration(0)
+    setIntroData(null)
     embedStartTimeRef.current = Date.now()
     if (countdownTimerRef.current) {
       clearInterval(countdownTimerRef.current)
@@ -190,19 +203,140 @@ export default function WatchPlayer({
     }
   }, [curSeason, curEpisode])
 
-  // Embed servers: trigger ended state when elapsed playback reaches episode runtime
+  // Fetch verified intro/credits timestamps from TheIntroDB via our Edge API
+  useEffect(() => {
+    if (!hasEpisodes || !id) {
+      setIntroData(null)
+      return
+    }
+    let cancelled = false
+    const fetchIntro = async () => {
+      try {
+        const q = new URLSearchParams({
+          tmdb: String(id),
+          season: String(curSeason),
+          episode: String(curEpisode),
+        })
+        const res = await fetch(`/api/intro?${q.toString()}`, {
+          signal: AbortSignal.timeout(6000),
+        })
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled && data?.ok) {
+          setIntroData(data)
+        }
+      } catch {
+        if (!cancelled) setIntroData(null)
+      }
+    }
+    fetchIntro()
+    return () => {
+      cancelled = true
+    }
+  }, [hasEpisodes, id, curSeason, curEpisode])
+
+  // Skip Intro visibility (Exact TheIntroDB timestamps, or universal fallback for all episodic media)
+  const showSkipIntro = Boolean(
+    hasEpisodes &&
+    !hasSkippedIntro &&
+    (
+      (introData?.intro?.start != null && introData?.intro?.end != null &&
+       currentPlaybackTime >= introData.intro.start && currentPlaybackTime < introData.intro.end) ||
+      (!introData?.intro && currentPlaybackTime >= 45 && currentPlaybackTime <= 150)
+    )
+  )
+
+  // Skip Recap visibility
+  const showSkipRecap = Boolean(
+    hasEpisodes &&
+    !hasSkippedRecap &&
+    introData?.recap?.start != null &&
+    introData?.recap?.end != null &&
+    currentPlaybackTime >= introData.recap.start &&
+    currentPlaybackTime < introData.recap.end
+  )
+
+  const handleSkipIntro = useCallback(() => {
+    setHasSkippedIntro(true)
+    const target = introData?.intro?.end || (currentPlaybackTime + 85)
+    if (playerRef.current?.seek) {
+      playerRef.current.seek(target)
+    }
+  }, [introData, currentPlaybackTime])
+
+  const handleSkipRecap = useCallback(() => {
+    setHasSkippedRecap(true)
+    const target = introData?.recap?.end || (currentPlaybackTime + 60)
+    if (playerRef.current?.seek) {
+      playerRef.current.seek(target)
+    }
+  }, [introData, currentPlaybackTime])
+
+  // Reset skipped intro flag if user rewinds back
+  useEffect(() => {
+    if (hasSkippedIntro && currentPlaybackTime > 0) {
+      const introStart = introData?.intro?.start != null ? introData.intro.start : 45
+      if (currentPlaybackTime < introStart - 5) {
+        setHasSkippedIntro(false)
+      }
+    }
+  }, [currentPlaybackTime, hasSkippedIntro, introData])
+
+  useEffect(() => {
+    if (hasSkippedRecap && currentPlaybackTime > 0) {
+      const recapStart = introData?.recap?.start != null ? introData.recap.start : 0
+      if (currentPlaybackTime < recapStart - 5) {
+        setHasSkippedRecap(false)
+      }
+    }
+  }, [currentPlaybackTime, hasSkippedRecap, introData])
+
+  // Credits / Outro detection (TheIntroDB timestamp, or 45s before video ends)
+  const isCreditsTime = Boolean(
+    hasEpisodes &&
+    resolvedNext &&
+    (
+      (introData?.credits?.start != null &&
+       currentPlaybackTime >= introData.credits.start &&
+       currentPlaybackTime > 30) ||
+      (videoDuration > 60 && currentPlaybackTime >= videoDuration - 45)
+    )
+  )
+
+  // Show Netflix Up Next card when credits start or episode ends
+  const showAutoNext = Boolean(
+    hasEpisodes &&
+    resolvedNext &&
+    !cancelledAutoNext &&
+    (isCreditsTime || isEnded)
+  )
+
+  // Reset dismissed auto-next if user rewinds back before credits
+  useEffect(() => {
+    if (cancelledAutoNext && currentPlaybackTime > 0) {
+      const creditsStart = introData?.credits?.start || (videoDuration > 60 ? videoDuration - 50 : 0)
+      if (creditsStart > 10 && currentPlaybackTime < creditsStart - 10) {
+        setCancelledAutoNext(false)
+      }
+    }
+  }, [currentPlaybackTime, cancelledAutoNext, introData, videoDuration])
+
+  // Embed servers: trigger ended/credits state when elapsed playback reaches episode runtime
   useEffect(() => {
     if (isDirectMode || !hasEpisodes) return
     embedStartTimeRef.current = Date.now()
     const targetDuration = runtime && runtime > 0 ? runtime * 60 : 2700
+    const creditsTrigger = introData?.credits?.start
+      ? introData.credits.start
+      : Math.max(targetDuration - 45, 60)
     const timer = setInterval(() => {
       const elapsed = Math.floor((Date.now() - embedStartTimeRef.current) / 1000)
-      if (elapsed >= targetDuration && !isEnded) {
+      if (elapsed >= creditsTrigger && !isEnded) {
         setIsEnded(true)
       }
     }, 1000)
     return () => clearInterval(timer)
-  }, [isDirectMode, hasEpisodes, runtime, isEnded])
+  }, [isDirectMode, hasEpisodes, runtime, isEnded, introData])
 
   // Listen for iframe ended events
   useEffect(() => {
@@ -237,9 +371,9 @@ export default function WatchPlayer({
     }
   }
 
-  // Auto-next countdown timer when episode ends
+  // Auto-next countdown timer when credits or episode end is reached
   useEffect(() => {
-    if (!isEnded || !resolvedNext || cancelledAutoNext) {
+    if (!showAutoNext) {
       if (countdownTimerRef.current) {
         clearInterval(countdownTimerRef.current)
         countdownTimerRef.current = null
@@ -261,30 +395,30 @@ export default function WatchPlayer({
       return
     }
 
-    setNextCountdown(5)
-
-    if (countdownTimerRef.current) {
-      clearInterval(countdownTimerRef.current)
+    if (nextCountdown === null) {
+      setNextCountdown(5)
     }
 
-    countdownTimerRef.current = setInterval(() => {
-      setNextCountdown((prev) => {
-        if (prev === null) return 5
-        const nextVal = prev - 1
-        if (nextVal <= 0) {
-          if (countdownTimerRef.current) {
-            clearInterval(countdownTimerRef.current)
-            countdownTimerRef.current = null
+    if (!countdownTimerRef.current) {
+      countdownTimerRef.current = setInterval(() => {
+        setNextCountdown((prev) => {
+          if (prev === null) return 5
+          const nextVal = prev - 1
+          if (nextVal <= 0) {
+            if (countdownTimerRef.current) {
+              clearInterval(countdownTimerRef.current)
+              countdownTimerRef.current = null
+            }
+            setTimeout(() => {
+              setIsEnded(false)
+              onNext?.(resolvedNext)
+            }, 0)
+            return 0
           }
-          setTimeout(() => {
-            setIsEnded(false)
-            onNext?.(resolvedNext)
-          }, 0)
-          return 0
-        }
-        return nextVal
-      })
-    }, 1000)
+          return nextVal
+        })
+      }, 1000)
+    }
 
     return () => {
       if (countdownTimerRef.current) {
@@ -292,7 +426,7 @@ export default function WatchPlayer({
         countdownTimerRef.current = null
       }
     }
-  }, [isEnded, resolvedNext, cancelledAutoNext, onNext])
+  }, [showAutoNext, resolvedNext, onNext])
 
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
@@ -759,15 +893,21 @@ export default function WatchPlayer({
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault()
         setServerMenuOpen((v) => !v)
+      } else if (showSkipIntro && (e.key === 'i' || e.key === 'I')) {
+        e.preventDefault()
+        handleSkipIntro()
+      } else if (showSkipRecap && (e.key === 'i' || e.key === 'I')) {
+        e.preventDefault()
+        handleSkipRecap()
       }
-      if (isEnded && resolvedNext && (e.key === 'n' || e.key === 'N' || e.key === 'Enter')) {
+      if (showAutoNext && resolvedNext && (e.key === 'n' || e.key === 'N' || e.key === 'Enter')) {
         e.preventDefault()
         handlePlayNextNow()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, isEnded, resolvedNext, handlePlayNextNow])
+  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, showAutoNext, resolvedNext, handlePlayNextNow, showSkipIntro, showSkipRecap, handleSkipIntro, handleSkipRecap])
 
   // Completely stop all video, audio, and iframe playback when WatchPlayer closes or unmounts (e.g. going back)
   useEffect(() => {
@@ -806,6 +946,8 @@ export default function WatchPlayer({
 
   const onTime = useCallback(
     ({ current, duration }) => {
+      if (typeof current === 'number') setCurrentPlaybackTime(current)
+      if (typeof duration === 'number') setVideoDuration(duration)
       saveContinueWatching({
         id,
         kind,
@@ -827,6 +969,9 @@ export default function WatchPlayer({
   const nextSeasonEpisodes = episodesMap[resolvedNext?.s] || (curSeason === resolvedNext?.s ? initialEpisodes : null) || []
   const nextEpInfo = nextSeasonEpisodes.find((ep) => ep.n === resolvedNext?.e)
   const nextEpTitle = nextEpInfo?.title || ''
+  const nextStillUrl = nextEpInfo?.still
+    ? `https://image.tmdb.org/t/p/w300${nextEpInfo.still}`
+    : backdrop || ''
 
   const label =
     hasEpisodes
@@ -1175,6 +1320,7 @@ export default function WatchPlayer({
             onTime={onTime}
             onError={handleStreamError}
             onActivity={showChrome}
+            playerRef={playerRef}
           />
         ) : (
           <IframeWithFallback
@@ -1194,8 +1340,42 @@ export default function WatchPlayer({
           />
         ))}
 
-      {/* Auto Next Button Card (When Episode Ends) */}
-      {hasEpisodes && resolvedNext && isEnded && (
+      {/* Netflix-Style Skip Intro Button */}
+      {showSkipIntro && (
+        <button
+          type="button"
+          className="netflixSkipBtn"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleSkipIntro()
+          }}
+          title="Skip Intro (I)"
+          aria-label="Skip Intro"
+        >
+          <Icon name="fast-forward" size={15} />
+          <span>Skip Intro</span>
+        </button>
+      )}
+
+      {/* Netflix-Style Skip Recap Button */}
+      {showSkipRecap && (
+        <button
+          type="button"
+          className="netflixSkipBtn"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleSkipRecap()
+          }}
+          title="Skip Recap (I)"
+          aria-label="Skip Recap"
+        >
+          <Icon name="fast-forward" size={15} />
+          <span>Skip Recap</span>
+        </button>
+      )}
+
+      {/* Netflix-Style Up Next / Auto-Next Card */}
+      {showAutoNext && (
         <div className="autoNextCard" onClick={(e) => e.stopPropagation()}>
           <div className="autoNextHeader">
             <span className="autoNextBadge">UP NEXT</span>
@@ -1205,9 +1385,17 @@ export default function WatchPlayer({
               </span>
             )}
           </div>
-          <div className="autoNextTitle">
-            <strong>S{resolvedNext.s} E{resolvedNext.e}</strong>
-            {nextEpTitle ? <span className="autoNextEpName">{nextEpTitle}</span> : null}
+          <div className="autoNextBody">
+            {nextStillUrl ? (
+              <div className="autoNextThumb">
+                <img src={nextStillUrl} alt={nextEpTitle || `Episode ${resolvedNext.e}`} loading="lazy" />
+                <span className="autoNextThumbEp">E{resolvedNext.e}</span>
+              </div>
+            ) : null}
+            <div className="autoNextTitle">
+              <strong>S{resolvedNext.s} E{resolvedNext.e}</strong>
+              {nextEpTitle ? <span className="autoNextEpName">{nextEpTitle}</span> : null}
+            </div>
           </div>
           <div className="autoNextActions">
             <button
@@ -1218,15 +1406,13 @@ export default function WatchPlayer({
               <Icon name="play" size={13} />
               <span>Next Episode</span>
             </button>
-            {nextCountdown !== null && (
-              <button
-                type="button"
-                className="autoNextCancelBtn"
-                onClick={handleCancelAutoNext}
-              >
-                Cancel
-              </button>
-            )}
+            <button
+              type="button"
+              className="autoNextCancelBtn"
+              onClick={handleCancelAutoNext}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}

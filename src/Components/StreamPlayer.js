@@ -80,6 +80,7 @@ export default function StreamPlayer({
   onTime,
   onError,
   onActivity,
+  playerRef,
 }) {
   const el = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
@@ -357,6 +358,25 @@ export default function StreamPlayer({
       },
     })
 
+    if (playerRef) {
+      playerRef.current = {
+        seek(time) {
+          if (art && typeof time === 'number' && !isNaN(time)) {
+            art.currentTime = time
+            if (art.notice) {
+              art.notice.show = 'Skipped'
+            }
+          }
+        },
+        getCurrentTime() {
+          return art?.currentTime || 0
+        },
+        getDuration() {
+          return art?.duration || 0
+        },
+      }
+    }
+
     // Load default subtitle asynchronously in background without delaying video
     if (englishSub?.url) {
       loadSub(englishSub.url).then((subUrl) => {
@@ -396,6 +416,9 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
+      if (playerRef) {
+        playerRef.current = null
+      }
       try {
         if (document.pictureInPictureElement) {
           document.exitPictureInPicture().catch(() => {})
