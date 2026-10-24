@@ -13,15 +13,15 @@ const SERVERS = [
     id: 'castle',
     name: 'EARTH (NO ADS)',
     speed: 'Ultra Fast',
-    badge: 'Recommended',
-    desc: 'Direct HLS streams with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
+    badge: 'Primary Direct',
+    desc: 'Primary direct HLS engine with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
   },
   {
     id: 'hubcloud',
     name: 'MOON (NO ADS)',
     speed: 'Ultra Fast',
-    badge: 'Direct',
-    desc: 'Direct multi-audio HLS streams (Hindi, English, Tamil, Telugu) with multi-language subtitles and zero ads.',
+    badge: 'Secondary Direct',
+    desc: 'Secondary direct multi-audio HLS engine (Hindi, English, Tamil, Telugu) with multi-language subtitles and zero ads.',
   },
   {
     id: 'vidsrc',
@@ -63,7 +63,7 @@ const SERVERS = [
     name: 'Auto (Prefer Direct)',
     speed: 'Adaptive',
     badge: 'Auto',
-    desc: 'Prioritizes Direct multi-audio streams first, smoothly falling back to fast mirrors if unavailable.',
+    desc: 'Prioritizes EARTH (Primary) and MOON (Secondary), smoothly auto-shifting to fast mirrors if unavailable on both.',
   },
 ]
 

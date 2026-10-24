@@ -302,10 +302,16 @@ export default function WatchPlayer({
     }
   }
 
-  // Maintain user server preference across media
+  // Prefer EARTH as primary direct server when opening media
   useEffect(() => {
     const s = readServer()
-    setServer(s)
+    if (s === 'hubcloud') {
+      setServer('hubcloud')
+    } else if (s === 'auto') {
+      setServer('auto')
+    } else {
+      setServer('castle')
+    }
   }, [id, kind])
 
   useEffect(() => {
@@ -414,6 +420,8 @@ export default function WatchPlayer({
     }
     const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
     if (fallback?.url) {
+      setServer(fallback.id)
+      setLastEmbedServer(fallback.id)
       setSource({
         type: 'iframe',
         url: fallback.url(kind, id, curSeason, curEpisode),
@@ -492,7 +500,7 @@ export default function WatchPlayer({
         let streams = []
 
         const tryCastle = async () => {
-          report({ message: 'Resolving Castle multi-audio stream…', pct: 35 })
+          report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
           const q = new URLSearchParams({
             tmdb: String(id),
             type: kind,
@@ -512,7 +520,7 @@ export default function WatchPlayer({
         }
 
         const tryHubCloud = async () => {
-          report({ message: 'Resolving multi-audio stream…', pct: 45 })
+          report({ message: 'Resolving MOON (Secondary Direct)…', pct: 50 })
           const q = new URLSearchParams({
             tmdb: String(id),
             type: kind,
@@ -532,20 +540,25 @@ export default function WatchPlayer({
         }
 
         try {
-          if (picked.id === 'hubcloud') {
-            streams = await tryHubCloud()
-            if (!streams.length) {
-              streams = await tryCastle()
-            }
-          } else if (picked.id === 'castle') {
+          if (picked.id === 'castle') {
+            // EARTH is Primary
             streams = await tryCastle()
             if (!streams.length) {
+              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 60 })
               streams = await tryHubCloud()
             }
+          } else if (picked.id === 'hubcloud') {
+            // MOON is Secondary
+            streams = await tryHubCloud()
+            if (!streams.length) {
+              report({ message: 'MOON unavailable — switching to EARTH (Primary)…', pct: 60 })
+              streams = await tryCastle()
+            }
           } else {
-            // 'auto': try Castle first, then HubCloud
+            // 'auto': Prefer EARTH (Primary) first, then MOON (Secondary)
             streams = await tryCastle()
             if (!streams.length) {
+              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 60 })
               streams = await tryHubCloud()
             }
           }
@@ -567,12 +580,14 @@ export default function WatchPlayer({
           setProgress({ message: 'Stream ready!', pct: 100 })
           return
         }
-        // Fallback to mirror server if Direct has no stream for this title
+        // Auto shift to mirror server if media is unavailable on both direct servers (Earth & Moon)
         const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
         if (fallback?.url) {
-          report({ message: 'Direct stream unavailable — playing from mirror server…', pct: 85 })
+          report({ message: 'Direct stream unavailable on Earth & Moon — auto shifting to mirror server…', pct: 85 })
           setAvailableTracks([])
           setSelectedTrack(null)
+          setServer(fallback.id)
+          setLastEmbedServer(fallback.id)
           setSource({
             type: 'iframe',
             url: fallback.url(kind, id, curSeason, curEpisode),
