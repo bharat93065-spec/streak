@@ -302,9 +302,10 @@ export default function WatchPlayer({
     }
   }
 
-  // Always prefer Server 1 (Castle - Multi-Audio) as most preferable
+  // Maintain user server preference across media
   useEffect(() => {
-    setServer('castle')
+    const s = readServer()
+    setServer(s)
   }, [id, kind])
 
   useEffect(() => {
@@ -413,8 +414,6 @@ export default function WatchPlayer({
     }
     const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
     if (fallback?.url) {
-      setServer(fallback.id)
-      setLastEmbedServer(fallback.id)
       setSource({
         type: 'iframe',
         url: fallback.url(kind, id, curSeason, curEpisode),
@@ -535,8 +534,14 @@ export default function WatchPlayer({
         try {
           if (picked.id === 'hubcloud') {
             streams = await tryHubCloud()
+            if (!streams.length) {
+              streams = await tryCastle()
+            }
           } else if (picked.id === 'castle') {
             streams = await tryCastle()
+            if (!streams.length) {
+              streams = await tryHubCloud()
+            }
           } else {
             // 'auto': try Castle first, then HubCloud
             streams = await tryCastle()
@@ -562,14 +567,12 @@ export default function WatchPlayer({
           setProgress({ message: 'Stream ready!', pct: 100 })
           return
         }
-        // Fallback to Server 2 (VidSrc) if Direct has no stream for this title
+        // Fallback to mirror server if Direct has no stream for this title
         const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
         if (fallback?.url) {
-          report({ message: 'Direct stream unavailable — switching to mirror server…', pct: 85 })
+          report({ message: 'Direct stream unavailable — playing from mirror server…', pct: 85 })
           setAvailableTracks([])
           setSelectedTrack(null)
-          setServer(fallback.id)
-          setLastEmbedServer(fallback.id)
           setSource({
             type: 'iframe',
             url: fallback.url(kind, id, curSeason, curEpisode),
@@ -1118,7 +1121,7 @@ export default function WatchPlayer({
         /\.m3u8(\?|$)/i.test(source.url) ||
         source.url.includes('/api/hls-proxy') ? (
           <StreamPlayer
-            key={`${kind}-${id}-${curSeason}-${curEpisode}`}
+            key={`${kind}-${id}-${curSeason}-${curEpisode}-${server}`}
             url={source.url}
             title={label}
             subtitles={source.subtitles}

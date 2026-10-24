@@ -1,6 +1,8 @@
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
+import { getCastleStreams } from "@/lib/castle";
+
 const TMDB_API_KEY = "84120436235fe71398e95a662f44db8b";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const FOURK_HOST = "https://4khdhub.one";
@@ -42,9 +44,78 @@ async function decryptOneTouch(encoded) {
   }
 }
 
-async function resolveOneTouch({ title, type, season = 1, episode = 1 }) {
+function matchOneTouchItem(items, title, type, season = 1, year = null) {
+  if (!items || !items.length) return null;
+  const cleanTitle = title.toLowerCase().replace(/[:!?\-]/g, " ").replace(/\s+/g, " ").trim();
+  const qTokens = cleanTitle.split(/\s+/).filter(Boolean);
+
+  const scored = items.map((item) => {
+    const itTitle = (item.title || "").toLowerCase();
+    let score = 0;
+
+    // Word boundary token matching
+    let matchedTokens = 0;
+    for (const token of qTokens) {
+      const reg = new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`, "i");
+      if (reg.test(itTitle)) {
+        matchedTokens++;
+      }
+    }
+
+    if (qTokens.length > 0 && matchedTokens < qTokens.length) {
+      return { item, score: -1 };
+    }
+
+    score += matchedTokens * 10;
+
+    if (type === "tv") {
+      const sNum = parseInt(season, 10);
+      const hasExactSeason =
+        new RegExp(`(^|[^a-z0-9])(season\\s*${sNum}|s0?${sNum})([^a-z0-9]|$)`, "i").test(itTitle);
+      const hasOtherSeason =
+        new RegExp(`(^|[^a-z0-9])(season\\s*(?!${sNum}\\b)\\d+|s0?(?!${sNum}\\b)\\d+)([^a-z0-9]|$)`, "i").test(itTitle);
+
+      if (hasExactSeason) {
+        score += 50;
+      } else if (hasOtherSeason) {
+        score -= 100;
+      } else if (sNum === 1) {
+        score += 15;
+      } else {
+        score -= 50;
+      }
+    } else {
+      // Movie check: reject title if item has extra leading words (e.g. "Zombie Fight Club" for "Fight Club")
+      const normQ = cleanTitle.replace(/[^a-z0-9]/g, "");
+      const normIt = itTitle.replace(/\s*\(\d{4}\)/, "").replace(/[^a-z0-9]/g, "");
+      if (normIt !== normQ && !normIt.startsWith(normQ)) {
+        return { item, score: -1 };
+      }
+    }
+
+    if (year && itTitle.includes(String(year))) {
+      score += 20;
+    }
+
+    return { item, score };
+  });
+
+  const valid = scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+  return valid[0]?.item || null;
+}
+
+async function resolveOneTouch({ title, type, season = 1, episode = 1, year = null }) {
   const cleanTitle = title.replace(/[:!?\-]/g, " ").replace(/\s+/g, " ").trim();
-  const queries = [title, cleanTitle].filter(Boolean);
+  const queries = [];
+  if (type === "tv") {
+    queries.push(`${cleanTitle} Season ${season}`);
+    queries.push(`${title} Season ${season}`);
+    queries.push(`${cleanTitle} S${season}`);
+    queries.push(`${cleanTitle}`);
+  } else {
+    queries.push(cleanTitle);
+    if (year) queries.push(`${cleanTitle} ${year}`);
+  }
 
   for (const q of queries) {
     try {
@@ -57,22 +128,7 @@ async function resolveOneTouch({ title, type, season = 1, episode = 1 }) {
       const items = sData?.result || [];
       if (!items.length) continue;
 
-      let matchedItem = null;
-      if (type === "tv") {
-        matchedItem =
-          items.find((i) => {
-            const t = (i.title || "").toLowerCase();
-            return t.includes(`season ${season}`) || t.includes(`s${season}`);
-          }) || (season === 1 ? items[0] : null);
-      } else {
-        matchedItem =
-          items.find((i) => {
-            const t = (i.title || "").toLowerCase();
-            const qLower = cleanTitle.toLowerCase();
-            return t.includes(qLower) || qLower.includes(t.replace(/\s*\(\d{4}\)/, ""));
-          }) || items[0];
-      }
-
+      const matchedItem = matchOneTouchItem(items, title, type, season, year);
       if (!matchedItem) continue;
 
       const dRes = await fetch(`https://api3.devcorp.me/vod/${matchedItem.id}/detail`, {
@@ -84,9 +140,14 @@ async function resolveOneTouch({ title, type, season = 1, episode = 1 }) {
       const episodes = dData?.result?.episodes || [];
       if (!episodes.length) continue;
 
+      const epNum = parseInt(episode, 10);
       const targetEp =
         type === "tv"
-          ? episodes.find((e) => parseInt(e.episode, 10) === episode) || episodes[episode - 1] || episodes[0]
+          ? episodes.find((e) => parseInt(e.episode, 10) === epNum) ||
+            episodes.find((e) => e.playId && parseInt(e.playId, 10) === epNum) ||
+            episodes.find((e) => e.id && e.id.endsWith(`-episode-${epNum}`)) ||
+            episodes[episodes.length - epNum] ||
+            episodes[0]
           : episodes[0];
 
       if (!targetEp) continue;
@@ -281,16 +342,15 @@ export async function GET(request) {
     const streams = [];
     let postTitle = title;
 
-    // 2. Primary Provider: OneTouchTV (Fast HLS + 37 Subtitle Languages including Hindi)
+    // 2. Primary Provider: OneTouchTV (Fast 1080p HLS + 37 Subtitle Languages including Hindi)
     try {
-      const ot = await resolveOneTouch({ title, type, season, episode });
+      const ot = await resolveOneTouch({ title, type, season, episode, year });
       if (ot && ot.sources && ot.sources.length > 0) {
         postTitle = ot.title || title;
         const mainSource = ot.sources.find((s) => s.url) || ot.sources[0];
         if (mainSource?.url) {
           const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(mainSource.url)}`;
 
-          // Format subtitles with proxy URL
           const subTracks = (ot.track || [])
             .filter((t) => t.file)
             .map((t) => ({
@@ -299,7 +359,6 @@ export async function GET(request) {
               url: `/api/hls-proxy?url=${encodeURIComponent(t.file)}`,
             }));
 
-          // Discover subtitle language highlights
           const hasHindi = subTracks.some((s) => s.lang === "hi");
           const hasEng = subTracks.some((s) => s.lang === "en");
           const langBadge = hasHindi && hasEng ? "Hindi Subs + Multi-Lang" : (hasHindi ? "Hindi Subs" : "Multi-Subtitles");
@@ -507,6 +566,30 @@ export async function GET(request) {
                 }
               }
             }
+          }
+        }
+      } catch {
+        /* continue */
+      }
+    }
+
+    // 5. Direct Multi-Audio Fallback Provider: Castle Multi-Audio
+    if (!streams.length) {
+      try {
+        const castleStreams = await getCastleStreams({
+          tmdbId,
+          type,
+          season,
+          episode,
+          title,
+          year,
+        });
+        if (castleStreams && castleStreams.length > 0) {
+          for (const cs of castleStreams) {
+            streams.push({
+              ...cs,
+              name: cs.name.replace(/^Castle\s*/, "Multi-Audio "),
+            });
           }
         }
       } catch {
