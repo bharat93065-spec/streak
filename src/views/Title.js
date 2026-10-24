@@ -461,8 +461,8 @@ export default function Title({ kind }) {
           <WatchPlayer
             kind={kind}
             id={id}
-            season={player.s}
-            episode={player.e}
+            season={isTv ? player.s : null}
+            episode={isTv ? player.e : null}
             title={title}
             year={year}
             backdrop={backdrop}

@@ -81,6 +81,13 @@ export async function GET(request) {
         if (!item) continue;
         const start = item.start_ms != null ? item.start_ms / 1000 : null;
         const end = item.end_ms != null ? item.end_ms / 1000 : null;
+        // Ignore opening credits wrongly categorized as end credits (e.g. credits under 10 minutes)
+        if (start !== null && end !== null && end <= 600) {
+          continue;
+        }
+        if (start !== null && start < 600 && end !== null) {
+          continue;
+        }
         if (start !== null && start > 0) {
           return {
             start: Math.round(start * 10) / 10,
@@ -94,7 +101,8 @@ export async function GET(request) {
     const intro = parseIntro(data.intro);
     const recap = parseIntro(data.recap);
     const credits = parseCredits(data.credits);
-    const hasData = Boolean(intro || recap || credits);
+    const preview = parseIntro(data.preview);
+    const hasData = Boolean(intro || recap || credits || preview);
 
     return Response.json(
       {
@@ -103,7 +111,9 @@ export async function GET(request) {
         intro,
         recap,
         credits,
+        preview,
         tvdb_id: data.tvdb_id || null,
+        source: "TheIntroDB",
       },
       {
         headers: {
@@ -121,7 +131,9 @@ export async function GET(request) {
         hasData: false,
         error: err?.message || "Internal error",
         intro: null,
+        recap: null,
         credits: null,
+        preview: null,
       },
       {
         status: 200,

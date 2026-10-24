@@ -129,15 +129,16 @@ export default function WatchPlayer({
 
   // Universal check: Does this media have episodes?
   const hasEpisodes = Boolean(
-    kind === 'tv' ||
-    kind === 'series' ||
-    kind === 'show' ||
-    kind === 'anime' ||
-    season != null ||
-    episode != null ||
-    (initialEpisodes && initialEpisodes.length > 0) ||
-    (initialSeasons && initialSeasons.length > 0) ||
-    Boolean(next)
+    kind !== 'movie' &&
+    (
+      kind === 'tv' ||
+      kind === 'series' ||
+      kind === 'show' ||
+      kind === 'anime' ||
+      (initialEpisodes && initialEpisodes.length > 0) ||
+      (initialSeasons && initialSeasons.length > 0) ||
+      Boolean(next)
+    )
   )
 
   // Compute resolved next episode with robust fallback across all episodic media
@@ -169,6 +170,8 @@ export default function WatchPlayer({
   const [introData, setIntroData] = useState(null)
   const [hasSkippedIntro, setHasSkippedIntro] = useState(false)
   const [hasSkippedRecap, setHasSkippedRecap] = useState(false)
+  const [hasSkippedPreview, setHasSkippedPreview] = useState(false)
+  const [hasSkippedCredits, setHasSkippedCredits] = useState(false)
   const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0)
   const [videoDuration, setVideoDuration] = useState(0)
 
@@ -193,6 +196,8 @@ export default function WatchPlayer({
     setNextCountdown(null)
     setHasSkippedIntro(false)
     setHasSkippedRecap(false)
+    setHasSkippedPreview(false)
+    setHasSkippedCredits(false)
     setCurrentPlaybackTime(0)
     setVideoDuration(0)
     setIntroData(null)
@@ -203,9 +208,9 @@ export default function WatchPlayer({
     }
   }, [curSeason, curEpisode])
 
-  // Fetch verified intro/credits timestamps from TheIntroDB via our Edge API
+  // Fetch verified intro/credits timestamps from TheIntroDB via our Edge API (TV Shows & Movies)
   useEffect(() => {
-    if (!hasEpisodes || !id) {
+    if (!id) {
       setIntroData(null)
       return
     }
@@ -214,9 +219,14 @@ export default function WatchPlayer({
       try {
         const q = new URLSearchParams({
           tmdb: String(id),
-          season: String(curSeason),
-          episode: String(curEpisode),
         })
+        if (hasEpisodes && curSeason && curEpisode) {
+          q.set('season', String(curSeason))
+          q.set('episode', String(curEpisode))
+        }
+        if (runtime && runtime > 0) {
+          q.set('duration_ms', String(runtime * 60 * 1000))
+        }
         const res = await fetch(`/api/intro?${q.toString()}`, {
           signal: AbortSignal.timeout(6000),
         })
@@ -233,16 +243,16 @@ export default function WatchPlayer({
     return () => {
       cancelled = true
     }
-  }, [hasEpisodes, id, curSeason, curEpisode])
+  }, [hasEpisodes, id, curSeason, curEpisode, runtime])
 
   // Skip Intro visibility (Exact TheIntroDB timestamps, or universal fallback for all episodic media)
   const showSkipIntro = Boolean(
-    hasEpisodes &&
     !hasSkippedIntro &&
     (
       (introData?.intro?.start != null && introData?.intro?.end != null &&
-       currentPlaybackTime >= introData.intro.start && currentPlaybackTime < introData.intro.end) ||
-      (!introData?.intro && currentPlaybackTime >= 45 && currentPlaybackTime <= 150)
+       currentPlaybackTime >= (introData.intro.start <= 30 ? 0 : introData.intro.start) &&
+       currentPlaybackTime < introData.intro.end) ||
+      (hasEpisodes && !introData?.intro && currentPlaybackTime >= 0 && currentPlaybackTime <= 180)
     )
   )
 
@@ -254,6 +264,24 @@ export default function WatchPlayer({
     introData?.recap?.end != null &&
     currentPlaybackTime >= introData.recap.start &&
     currentPlaybackTime < introData.recap.end
+  )
+
+  // Skip Preview visibility
+  const showSkipPreview = Boolean(
+    hasEpisodes &&
+    !hasSkippedPreview &&
+    introData?.preview?.start != null &&
+    currentPlaybackTime >= introData.preview.start &&
+    (!introData?.preview?.end || currentPlaybackTime < introData.preview.end)
+  )
+
+  // Skip Credits visibility (for Movies when end credits roll)
+  const showSkipCredits = Boolean(
+    !hasEpisodes &&
+    !hasSkippedCredits &&
+    introData?.credits?.start != null &&
+    introData.credits.start >= 300 &&
+    currentPlaybackTime >= introData.credits.start
   )
 
   const handleSkipIntro = useCallback(() => {
@@ -272,10 +300,26 @@ export default function WatchPlayer({
     }
   }, [introData, currentPlaybackTime])
 
+  const handleSkipPreview = useCallback(() => {
+    setHasSkippedPreview(true)
+    const target = introData?.preview?.end || (videoDuration > 60 ? videoDuration - 1 : currentPlaybackTime + 30)
+    if (playerRef.current?.seek) {
+      playerRef.current.seek(target)
+    }
+  }, [introData, currentPlaybackTime, videoDuration])
+
+  const handleSkipCredits = useCallback(() => {
+    setHasSkippedCredits(true)
+    const target = introData?.credits?.end || (videoDuration > 10 ? videoDuration - 1 : currentPlaybackTime + 180)
+    if (playerRef.current?.seek) {
+      playerRef.current.seek(target)
+    }
+  }, [introData, currentPlaybackTime, videoDuration])
+
   // Reset skipped intro flag if user rewinds back
   useEffect(() => {
     if (hasSkippedIntro && currentPlaybackTime > 0) {
-      const introStart = introData?.intro?.start != null ? introData.intro.start : 45
+      const introStart = introData?.intro?.start != null ? introData.intro.start : 0
       if (currentPlaybackTime < introStart - 5) {
         setHasSkippedIntro(false)
       }
@@ -291,14 +335,33 @@ export default function WatchPlayer({
     }
   }, [currentPlaybackTime, hasSkippedRecap, introData])
 
+  useEffect(() => {
+    if (hasSkippedPreview && currentPlaybackTime > 0) {
+      const previewStart = introData?.preview?.start != null ? introData.preview.start : 0
+      if (currentPlaybackTime < previewStart - 5) {
+        setHasSkippedPreview(false)
+      }
+    }
+  }, [currentPlaybackTime, hasSkippedPreview, introData])
+
+  useEffect(() => {
+    if (hasSkippedCredits && currentPlaybackTime > 0) {
+      const creditsStart = introData?.credits?.start != null ? introData.credits.start : 0
+      if (currentPlaybackTime < creditsStart - 5) {
+        setHasSkippedCredits(false)
+      }
+    }
+  }, [currentPlaybackTime, hasSkippedCredits, introData])
+
   // Credits / Outro detection (TheIntroDB timestamp, or 45s before video ends)
+  // Must be at least 300s (5m) into the episode to prevent triggering during opening credits!
   const isCreditsTime = Boolean(
     hasEpisodes &&
     resolvedNext &&
     (
       (introData?.credits?.start != null &&
-       currentPlaybackTime >= introData.credits.start &&
-       currentPlaybackTime > 30) ||
+       introData.credits.start >= 300 &&
+       currentPlaybackTime >= introData.credits.start) ||
       (videoDuration > 60 && currentPlaybackTime >= videoDuration - 45)
     )
   )
@@ -429,8 +492,11 @@ export default function WatchPlayer({
   }, [showAutoNext, resolvedNext, onNext])
 
   function toggleFullscreen() {
+    const target = containerRef.current || document.documentElement
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {})
+      target.requestFullscreen?.().catch(() => {
+        document.documentElement.requestFullscreen?.().catch(() => {})
+      })
     } else {
       document.exitFullscreen?.().catch(() => {})
     }
@@ -890,15 +956,21 @@ export default function WatchPlayer({
           e.preventDefault()
           setDrawerOpen((v) => !v)
         }
+      } else if (showSkipIntro && (e.key === 'i' || e.key === 'I' || e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        handleSkipIntro()
+      } else if (showSkipRecap && (e.key === 'i' || e.key === 'I' || e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        handleSkipRecap()
+      } else if (showSkipPreview && (e.key === 'i' || e.key === 'I' || e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        handleSkipPreview()
+      } else if (showSkipCredits && (e.key === 'i' || e.key === 'I' || e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        handleSkipCredits()
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault()
         setServerMenuOpen((v) => !v)
-      } else if (showSkipIntro && (e.key === 'i' || e.key === 'I')) {
-        e.preventDefault()
-        handleSkipIntro()
-      } else if (showSkipRecap && (e.key === 'i' || e.key === 'I')) {
-        e.preventDefault()
-        handleSkipRecap()
       }
       if (showAutoNext && resolvedNext && (e.key === 'n' || e.key === 'N' || e.key === 'Enter')) {
         e.preventDefault()
@@ -907,7 +979,7 @@ export default function WatchPlayer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, showAutoNext, resolvedNext, handlePlayNextNow, showSkipIntro, showSkipRecap, handleSkipIntro, handleSkipRecap])
+  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, showAutoNext, resolvedNext, handlePlayNextNow, showSkipIntro, showSkipRecap, showSkipPreview, showSkipCredits, handleSkipIntro, handleSkipRecap, handleSkipPreview, handleSkipCredits])
 
   // Completely stop all video, audio, and iframe playback when WatchPlayer closes or unmounts (e.g. going back)
   useEffect(() => {
@@ -1026,7 +1098,30 @@ export default function WatchPlayer({
               <Icon name="chevron-left" size={20} />
             </button>
             <div className="watchTop">
-              <p>{title}</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <p>{title}</p>
+                {introData?.hasData ? (
+                  <a
+                    href={
+                      introData.tvdb_id
+                        ? hasEpisodes
+                          ? `https://theintrodb.org/tv/${introData.tvdb_id}`
+                          : `https://theintrodb.org/movie/${introData.tvdb_id}`
+                        : `https://theintrodb.org/search?q=${encodeURIComponent(title || '')}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tidbVerifiedBadge"
+                    title="Verified skip timestamps by TheIntroDB • Click to view database entry"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" style={{ marginRight: 3 }}>
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    <span>TIDB</span>
+                  </a>
+                ) : null}
+              </div>
               {hasEpisodes ? (
                 <span>{label}</span>
               ) : year ? (
@@ -1172,6 +1267,26 @@ export default function WatchPlayer({
                   </div>
                 )}
               </div>
+            )}
+          </div>
+
+          {/* Right Group: Next Episode Action */}
+          <div className="watchRightGroup">
+            {hasEpisodes && resolvedNext && (
+              <button
+                type="button"
+                className="watchNextEpBtn"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  handlePlayNextNow()
+                }}
+                title={`Next Episode: S${resolvedNext.s} E${resolvedNext.e} (N)`}
+                aria-label="Next Episode"
+              >
+                <Icon name="skip-forward" size={13} />
+                <span>Next Ep</span>
+              </button>
             )}
           </div>
         </div>
@@ -1321,6 +1436,15 @@ export default function WatchPlayer({
             onError={handleStreamError}
             onActivity={showChrome}
             playerRef={playerRef}
+            introData={introData}
+            showSkipIntro={showSkipIntro}
+            onSkipIntro={handleSkipIntro}
+            showSkipRecap={showSkipRecap}
+            onSkipRecap={handleSkipRecap}
+            showSkipPreview={showSkipPreview}
+            onSkipPreview={handleSkipPreview}
+            showSkipCredits={showSkipCredits}
+            onSkipCredits={handleSkipCredits}
           />
         ) : (
           <IframeWithFallback
@@ -1349,7 +1473,7 @@ export default function WatchPlayer({
             e.stopPropagation()
             handleSkipIntro()
           }}
-          title="Skip Intro (I)"
+          title="Skip Intro (I or S)"
           aria-label="Skip Intro"
         >
           <Icon name="fast-forward" size={15} />
@@ -1361,16 +1485,50 @@ export default function WatchPlayer({
       {showSkipRecap && (
         <button
           type="button"
-          className="netflixSkipBtn"
+          className="netflixSkipBtn is-recap"
           onClick={(e) => {
             e.stopPropagation()
             handleSkipRecap()
           }}
-          title="Skip Recap (I)"
+          title="Skip Recap (I or S)"
           aria-label="Skip Recap"
         >
           <Icon name="fast-forward" size={15} />
           <span>Skip Recap</span>
+        </button>
+      )}
+
+      {/* Netflix-Style Skip Preview Button */}
+      {showSkipPreview && (
+        <button
+          type="button"
+          className="netflixSkipBtn is-preview"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleSkipPreview()
+          }}
+          title="Skip Preview (I or S)"
+          aria-label="Skip Preview"
+        >
+          <Icon name="fast-forward" size={15} />
+          <span>Skip Preview</span>
+        </button>
+      )}
+
+      {/* Netflix-Style Skip Credits Button (For Movies) */}
+      {showSkipCredits && (
+        <button
+          type="button"
+          className="netflixSkipBtn is-credits"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleSkipCredits()
+          }}
+          title="Skip Credits (I or S)"
+          aria-label="Skip Credits"
+        >
+          <Icon name="fast-forward" size={15} />
+          <span>Skip Credits</span>
         </button>
       )}
 
