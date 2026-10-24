@@ -113,6 +113,9 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
       iframe.removeEventListener('load', handleLoad)
       iframe.removeEventListener('error', handleError)
+      try {
+        iframe.src = 'about:blank'
+      } catch {}
     }
   }, [src])
 

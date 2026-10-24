@@ -210,61 +210,34 @@ export default function StreamPlayer({
       settings: settingsList,
       customType: {
         m3u8(video, src) {
+          if (hls) {
+            try {
+              hls.stopLoad()
+              hls.detachMedia()
+              hls.destroy()
+            } catch {}
+            hls = null
+          }
+
           if (Ctor?.isSupported()) {
             const resumePos = lastTimeRef.current || initialTime || 0
             hls = new Ctor({
               enableWorker: true,
               lowLatencyMode: false,
               startPosition: resumePos > 2 ? resumePos : -1,
-              stretchShortVideoTrack: true,
-              maxAudioFramesDrift: 4,
-              maxBufferHole: 0.5,
-              maxSeekHole: 2,
-              highBufferWatchdogPeriod: 2,
-              nudgeOnVideoHole: true,
-              nudgeOffset: 0.05,
-              nudgeMaxRetry: 5,
-              maxFragLookUpTolerance: 0.25,
-              startFragPrefetch: true,
-              backBufferLength: 45,
-              maxBufferLength: 60,
-              maxMaxBufferLength: 120,
-              maxBufferSize: 60 * 1000 * 1000,
-              fragLoadingTimeOut: 15000,
-              manifestLoadingTimeOut: 10000,
-              fragLoadingMaxRetry: 5,
-              fragLoadingRetryDelay: 300,
-              manifestLoadingMaxRetry: 4,
-              appendErrorMaxRetry: 5,
-              forceKeyFrameOnDiscontinuity: true,
+              backBufferLength: 30,
+              maxBufferLength: 30,
+              maxMaxBufferLength: 60,
+              maxBufferSize: 30 * 1000 * 1000,
+              fragLoadingTimeOut: 20000,
+              manifestLoadingTimeOut: 15000,
+              fragLoadingMaxRetry: 6,
+              fragLoadingRetryDelay: 500,
+              manifestLoadingMaxRetry: 5,
             })
+            art.hls = hls
             hls.loadSource(src)
             hls.attachMedia(video)
-
-            // Smooth bridge for initial PTS offset gap (Castle MPEG-TS segments start around ~0.1s)
-            hls.on(Ctor.Events.BUFFER_APPENDED, () => {
-              if (dead || !video) return
-              if (video.currentTime === 0 && video.buffered.length > 0) {
-                const start = video.buffered.start(0)
-                if (start > 0.02 && start < 1.0) {
-                  video.currentTime = start
-                }
-              }
-            })
-
-            // Fast smooth stall / hole recovery without freezing
-            const onWaitingOrStalled = () => {
-              if (dead || !video || video.paused) return
-              for (let i = 0; i < video.buffered.length; i++) {
-                const start = video.buffered.start(i)
-                if (video.currentTime < start && start - video.currentTime < 0.6) {
-                  video.currentTime = start + 0.02
-                  break
-                }
-              }
-            }
-            video.addEventListener('waiting', onWaitingOrStalled)
-            video.addEventListener('stalled', onWaitingOrStalled)
 
             hls.on(Ctor.Events.MANIFEST_PARSED, () => {
               if (dead) return
@@ -293,7 +266,7 @@ export default function StreamPlayer({
                 }
               }
 
-              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. NetMirror / Castle HLS)
+              // In-Player Audio Language Selector for multi-audio HLS streams
               if (hls.audioTracks && hls.audioTracks.length > 1 && (!tracks || tracks.length <= 1)) {
                 const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
                 const audioObj = {
@@ -325,24 +298,6 @@ export default function StreamPlayer({
                 video.currentTime = resumeTime
                 art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
               }
-
-              // Resilient Autoplay with Browser Policy Catch
-              const p = video.play()
-              if (p !== undefined) {
-                p.catch(() => {
-                  video.muted = true
-                  video.play().then(() => {
-                    art.notice.show = 'Muted by browser policy — tap anywhere to unmute'
-                    const unmute = () => {
-                      video.muted = false
-                      window.removeEventListener('click', unmute)
-                      window.removeEventListener('keydown', unmute)
-                    }
-                    window.addEventListener('click', unmute, { once: true })
-                    window.addEventListener('keydown', unmute, { once: true })
-                  }).catch(() => {})
-                })
-              }
             })
 
             let mediaErrorCount = 0
@@ -350,11 +305,6 @@ export default function StreamPlayer({
             hls.on(Ctor.Events.ERROR, (_e, data) => {
               if (dead) return
               if (!data?.fatal) {
-                if (data.details === Ctor.ErrorDetails.BUFFER_STALLED_ERROR) {
-                  if (video && video.paused && !art.isPause) {
-                    video.play().catch(() => {})
-                  }
-                }
                 return
               }
               if (data.type === Ctor.ErrorTypes.MEDIA_ERROR) {
@@ -391,13 +341,6 @@ export default function StreamPlayer({
               if (resumeTime > 2) {
                 video.currentTime = resumeTime
                 art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
-              }
-              const p = video.play()
-              if (p !== undefined) {
-                p.catch(() => {
-                  video.muted = true
-                  video.play().catch(() => {})
-                })
               }
             }
             video.addEventListener('loadedmetadata', onMeta, { once: true })
@@ -457,22 +400,43 @@ export default function StreamPlayer({
         if (document.pictureInPictureElement) {
           document.exitPictureInPicture().catch(() => {})
         }
-        const video = art?.video
-        if (video) {
-          video.pause()
-          video.removeAttribute('src')
-          video.load()
-        }
-        hls?.stopLoad?.()
-        hls?.detachMedia?.()
-        hls?.destroy()
-        hls = null
-        art?.destroy(true)
-      } catch {
+      } catch {}
+
+      // 1. Immediately stop HLS loading, detach and destroy
+      if (hls) {
         try {
-          art?.destroy(true)
+          hls.stopLoad()
+          hls.detachMedia()
+          hls.destroy()
+        } catch {}
+        hls = null
+      }
+
+      // 2. Pause, mute and clear the video element
+      const video = art?.video || el.current?.querySelector('video')
+      if (video) {
+        try {
+          video.pause()
+          video.muted = true
+          video.removeAttribute('src')
+          video.srcObject = null
+          video.load()
         } catch {}
       }
+
+      // 3. Destroy Artplayer instance
+      if (art) {
+        try {
+          art.destroy(true)
+        } catch {}
+        art = null
+      }
+
+      // 4. Wipe container element completely
+      if (el.current) {
+        el.current.innerHTML = ''
+      }
+
       blobs.forEach((b) => URL.revokeObjectURL(b))
     }
   }, [url])

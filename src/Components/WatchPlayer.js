@@ -754,6 +754,28 @@ export default function WatchPlayer({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, isEnded, resolvedNext, handlePlayNextNow])
 
+  // Completely stop all video, audio, and iframe playback when WatchPlayer closes or unmounts (e.g. going back)
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.querySelectorAll('video, audio').forEach((el) => {
+          try {
+            el.pause()
+            el.muted = true
+            el.removeAttribute('src')
+            el.srcObject = null
+            el.load()
+          } catch {}
+        })
+        document.querySelectorAll('iframe').forEach((el) => {
+          try {
+            el.src = 'about:blank'
+          } catch {}
+        })
+      }
+    }
+  }, [])
+
   useEffect(() => {
     if (id && kind && title) {
       saveContinueWatching({
@@ -1121,7 +1143,7 @@ export default function WatchPlayer({
         /\.m3u8(\?|$)/i.test(source.url) ||
         source.url.includes('/api/hls-proxy') ? (
           <StreamPlayer
-            key={`${kind}-${id}-${curSeason}-${curEpisode}-${server}`}
+            key={`${kind}-${id}-${curSeason}-${curEpisode}-${server}-${source.url}`}
             url={source.url}
             title={label}
             subtitles={source.subtitles}
