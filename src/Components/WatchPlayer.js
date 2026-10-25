@@ -5,6 +5,7 @@ import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
+import { fetchMarsDirect } from '../lib/mars'
 
 const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
@@ -20,6 +21,7 @@ const EMBED_SERVERS = [
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)' },
   { id: 'hubcloud', name: 'MOON (NO ADS)' },
+  { id: 'mars', name: 'MARS (NO ADS)' },
   { id: 'auto', name: 'Auto (Prefer Direct)' },
 ]
 
@@ -32,6 +34,11 @@ const SERVERS = [
   {
     id: 'hubcloud',
     name: 'MOON (NO ADS)',
+    isDirect: true,
+  },
+  {
+    id: 'mars',
+    name: 'MARS (NO ADS)',
     isDirect: true,
   },
   {
@@ -116,7 +123,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return s !== 'castle' && s !== 'hubcloud' && s !== 'auto' ? s : 'vidsrc'
+    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidsrc'
   })
 
   // Internal season and episode tracking
@@ -175,7 +182,7 @@ export default function WatchPlayer({
   const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0)
   const [videoDuration, setVideoDuration] = useState(0)
 
-  const isDirectMode = server === 'castle' || server === 'hubcloud' || server === 'auto'
+  const isDirectMode = server === 'castle' || server === 'hubcloud' || server === 'mars' || server === 'auto'
   const currentEmbedServer =
     EMBED_SERVERS.find((s) => s.id === server) ||
     EMBED_SERVERS.find((s) => s.id === lastEmbedServer) ||
@@ -507,8 +514,12 @@ export default function WatchPlayer({
     const s = readServer()
     if (s === 'hubcloud') {
       setServer('hubcloud')
+    } else if (s === 'mars') {
+      setServer('mars')
     } else if (s === 'auto') {
       setServer('auto')
+    } else if (EMBED_SERVERS.some((x) => x.id === s)) {
+      setServer(s)
     } else {
       setServer('castle')
     }
@@ -579,7 +590,7 @@ export default function WatchPlayer({
 
   function pickServer(v) {
     setServer(v)
-    if (v !== 'castle' && v !== 'hubcloud' && v !== 'auto') {
+    if (v !== 'castle' && v !== 'hubcloud' && v !== 'mars' && v !== 'auto') {
       setLastEmbedServer(v)
     }
     try {
@@ -696,7 +707,7 @@ export default function WatchPlayer({
         }
         return null
       }
-      if (picked && (picked.id === 'castle' || picked.id === 'hubcloud' || picked.id === 'auto')) {
+      if (picked && (picked.id === 'castle' || picked.id === 'hubcloud' || picked.id === 'mars' || picked.id === 'auto')) {
         let streams = []
 
         const tryCastle = async () => {
@@ -739,27 +750,88 @@ export default function WatchPlayer({
           return []
         }
 
+        const tryMars = async () => {
+          report({ message: 'Resolving MARS (Direct)…', pct: 65 })
+          try {
+            const q = new URLSearchParams({
+              id: String(id),
+              type: kind,
+              season: String(curSeason),
+              episode: String(curEpisode),
+            })
+            if (title) q.set('title', title)
+            if (year) q.set('year', String(year))
+            const res = await fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(6000) })
+            if (res.ok) {
+              const data = await res.json()
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
+            }
+          } catch {}
+
+          // Client-side direct fallback: fetchMarsDirect (bypasses Cloudflare datacenter IP limits)
+          try {
+            const clientStreams = await fetchMarsDirect({
+              tmdbId: id,
+              type: kind,
+              season: curSeason,
+              episode: curEpisode,
+              title,
+              year,
+            })
+            if (clientStreams && clientStreams.length > 0) {
+              return clientStreams
+            }
+          } catch {}
+
+          return []
+        }
+
         try {
           if (picked.id === 'castle') {
             // EARTH is Primary
             streams = await tryCastle()
             if (!streams.length) {
-              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 60 })
+              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 50 })
               streams = await tryHubCloud()
+            }
+            if (!streams.length) {
+              report({ message: 'MOON unavailable — switching to MARS…', pct: 70 })
+              streams = await tryMars()
             }
           } else if (picked.id === 'hubcloud') {
             // MOON is Secondary
             streams = await tryHubCloud()
             if (!streams.length) {
-              report({ message: 'MOON unavailable — switching to EARTH (Primary)…', pct: 60 })
+              report({ message: 'MOON unavailable — switching to EARTH (Primary)…', pct: 50 })
               streams = await tryCastle()
             }
+            if (!streams.length) {
+              report({ message: 'EARTH unavailable — switching to MARS…', pct: 70 })
+              streams = await tryMars()
+            }
+          } else if (picked.id === 'mars') {
+            // MARS requested
+            streams = await tryMars()
+            if (!streams.length) {
+              report({ message: 'MARS unavailable — switching to EARTH (Primary)…', pct: 50 })
+              streams = await tryCastle()
+            }
+            if (!streams.length) {
+              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 70 })
+              streams = await tryHubCloud()
+            }
           } else {
-            // 'auto': Prefer EARTH (Primary) first, then MOON (Secondary)
+            // 'auto': Prefer EARTH (Primary) first, then MOON (Secondary), then MARS (Tertiary)
             streams = await tryCastle()
             if (!streams.length) {
-              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 60 })
+              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 50 })
               streams = await tryHubCloud()
+            }
+            if (!streams.length) {
+              report({ message: 'MOON unavailable — switching to MARS…', pct: 70 })
+              streams = await tryMars()
             }
           }
         } catch (e) {
@@ -780,10 +852,10 @@ export default function WatchPlayer({
           setProgress({ message: 'Stream ready!', pct: 100 })
           return
         }
-        // Auto shift to mirror server if media is unavailable on both direct servers (Earth & Moon)
-        const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
+        // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon & Mars)
+        const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[3]
         if (fallback?.url) {
-          report({ message: 'Direct stream unavailable on Earth & Moon — auto shifting to mirror server…', pct: 85 })
+          report({ message: 'Direct stream unavailable on Earth, Moon & Mars — auto shifting to mirror server…', pct: 85 })
           setAvailableTracks([])
           setSelectedTrack(null)
           setServer(fallback.id)
@@ -1211,7 +1283,7 @@ export default function WatchPlayer({
               >
                 <span>
                   {isDirectMode
-                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'MOON (NO ADS)' : 'EARTH (NO ADS)'))
+                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'MOON (NO ADS)' : (server === 'mars' ? 'MARS (NO ADS)' : 'EARTH (NO ADS)')))
                     : (currentEmbedServer?.name || 'Server')}
                 </span>
                 <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
