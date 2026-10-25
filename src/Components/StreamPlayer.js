@@ -490,69 +490,25 @@ export default function StreamPlayer({
 
     artRef.current = art
 
+    // Ensure fullscreen toggles expand the entire .watchPlayer UI so all controls, overlays, and drawer remain visible
     try {
-      art.layers.add({
-        name: 'skip_intro_btn',
-        html: `<button type="button" class="art-layer-skip-intro" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:4px;border:1.5px solid rgba(255,255,255,0.7);background:rgba(14,16,22,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#ffffff;font-size:14px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,0.8);transition:all 0.16s ease;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg><span>Skip Intro</span></button>`,
-        style: {
-          position: 'absolute',
-          bottom: '84px',
-          right: '28px',
-          zIndex: 99,
-          display: showSkipIntro ? 'block' : 'none',
-          pointerEvents: 'auto',
+      Object.defineProperty(art, 'fullscreen', {
+        get() {
+          return Boolean(document.fullscreenElement)
         },
-        click() {
-          onSkipIntro?.()
+        set(val) {
+          const target = el.current?.closest('.watchPlayer') || el.current
+          if (val) {
+            if (!document.fullscreenElement) {
+              target?.requestFullscreen?.().catch(() => {})
+            }
+          } else {
+            if (document.fullscreenElement) {
+              document.exitFullscreen?.().catch(() => {})
+            }
+          }
         },
-      })
-
-      art.layers.add({
-        name: 'skip_recap_btn',
-        html: `<button type="button" class="art-layer-skip-recap" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:4px;border:1.5px solid rgba(192,132,252,0.85);background:rgba(14,16,22,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#ffffff;font-size:14px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,0.8), 0 0 14px rgba(168,85,247,0.35);transition:all 0.16s ease;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg><span>Skip Recap</span></button>`,
-        style: {
-          position: 'absolute',
-          bottom: '84px',
-          right: '28px',
-          zIndex: 99,
-          display: showSkipRecap ? 'block' : 'none',
-          pointerEvents: 'auto',
-        },
-        click() {
-          onSkipRecap?.()
-        },
-      })
-
-      art.layers.add({
-        name: 'skip_preview_btn',
-        html: `<button type="button" class="art-layer-skip-preview" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:4px;border:1.5px solid rgba(56,189,248,0.85);background:rgba(14,16,22,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#ffffff;font-size:14px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,0.8), 0 0 14px rgba(56,189,248,0.35);transition:all 0.16s ease;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg><span>Skip Preview</span></button>`,
-        style: {
-          position: 'absolute',
-          bottom: '84px',
-          right: '28px',
-          zIndex: 99,
-          display: showSkipPreview ? 'block' : 'none',
-          pointerEvents: 'auto',
-        },
-        click() {
-          onSkipPreview?.()
-        },
-      })
-
-      art.layers.add({
-        name: 'skip_credits_btn',
-        html: `<button type="button" class="art-layer-skip-credits" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:4px;border:1.5px solid rgba(192,132,252,0.85);background:rgba(14,16,22,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#ffffff;font-size:14px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,0.8), 0 0 14px rgba(168,85,247,0.35);transition:all 0.16s ease;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg><span>Skip Credits</span></button>`,
-        style: {
-          position: 'absolute',
-          bottom: '84px',
-          right: '28px',
-          zIndex: 99,
-          display: showSkipCredits ? 'block' : 'none',
-          pointerEvents: 'auto',
-        },
-        click() {
-          onSkipCredits?.()
-        },
+        configurable: true,
       })
     } catch {}
 
@@ -694,22 +650,6 @@ export default function StreamPlayer({
       blobs.forEach((b) => URL.revokeObjectURL(b))
     }
   }, [url])
-
-  useEffect(() => {
-    if (artRef.current) {
-      try {
-        const introLayer = artRef.current.layers?.['skip_intro_btn']
-        if (introLayer) introLayer.style.display = showSkipIntro ? 'block' : 'none'
-        const recapLayer = artRef.current.layers?.['skip_recap_btn']
-        if (recapLayer) recapLayer.style.display = showSkipRecap ? 'block' : 'none'
-        const previewLayer = artRef.current.layers?.['skip_preview_btn']
-        if (previewLayer) previewLayer.style.display = showSkipPreview ? 'block' : 'none'
-        const creditsLayer = artRef.current.layers?.['skip_credits_btn']
-        if (creditsLayer) creditsLayer.style.display = showSkipCredits ? 'block' : 'none'
-      } catch {}
-    }
-  }, [showSkipIntro, showSkipRecap, showSkipPreview, showSkipCredits])
-
   // Dynamically update timeline highlight markers on Artplayer scrubber when TheIntroDB data arrives
   useEffect(() => {
     if (!artRef.current) return

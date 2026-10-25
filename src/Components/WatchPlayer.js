@@ -922,7 +922,11 @@ export default function WatchPlayer({
       }
     }
     document.addEventListener('click', handleDocumentClick)
-    return () => document.removeEventListener('click', handleDocumentClick)
+    document.addEventListener('touchend', handleDocumentClick)
+    return () => {
+      document.removeEventListener('click', handleDocumentClick)
+      document.removeEventListener('touchend', handleDocumentClick)
+    }
   }, [])
 
   useEffect(() => {
@@ -1082,7 +1086,11 @@ export default function WatchPlayer({
       }}
     >
       {/* Top Watch Header */}
-      <div className="watchBar" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="watchBar"
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
           <div className="watchLeftGroup">
             <button
               type="button"
@@ -1131,7 +1139,11 @@ export default function WatchPlayer({
           </div>
 
           {/* 7movies-Style Center Dropdown Selectors */}
-          <div className="unified-server-control" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="unified-server-control"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
             {/* Mode Dropdown (Direct / Embed) */}
             <div className="server-dropdown-wrapper">
               <button
@@ -1151,7 +1163,11 @@ export default function WatchPlayer({
                 <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
               </button>
               {modeMenuOpen && (
-                <div className="unified-server-menu mode-menu" onClick={(e) => e.stopPropagation()}>
+                <div
+                  className="unified-server-menu mode-menu"
+                  onClick={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                >
                   <button
                     type="button"
                     className={`unified-server-item ${isDirectMode ? 'is-selected' : ''}`}
@@ -1201,7 +1217,11 @@ export default function WatchPlayer({
                 <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
               </button>
               {serverMenuOpen && (
-                <div className="unified-server-menu server-menu" onClick={(e) => e.stopPropagation()}>
+                <div
+                  className="unified-server-menu server-menu"
+                  onClick={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                >
                   {(!isDirectMode ? EMBED_SERVERS : DIRECT_SERVERS).map((s) => {
                     const isSelected = s.id === server
                     return (
@@ -1245,7 +1265,11 @@ export default function WatchPlayer({
                   <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
                 </button>
                 {audioMenuOpen && (
-                  <div className="unified-server-menu audio-menu" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="unified-server-menu audio-menu"
+                    onClick={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                  >
                     {availableTracks.map((tr) => {
                       const isSelected = selectedTrack
                         ? (selectedTrack.language && tr.language
@@ -1257,7 +1281,10 @@ export default function WatchPlayer({
                           key={tr.id || tr.language || tr.name}
                           type="button"
                           className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
-                          onClick={() => handleSelectTrack(tr)}
+                          onClick={() => {
+                            handleSelectTrack(tr)
+                            setAudioMenuOpen(false)
+                          }}
                         >
                           <span>{tr.languageName || tr.name}</span>
                           {isSelected && <Icon name="check" size={14} />}

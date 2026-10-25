@@ -2635,27 +2635,69 @@ body:has(:fullscreen) .HeaderNav {
         display: none;
     }
     .unified-server-control {
-        position: static;
+        position: relative;
+        left: auto;
+        top: auto;
+        right: auto;
+        bottom: auto;
         transform: none;
         margin-left: auto;
-        gap: 5px;
+        gap: 6px;
+        display: flex;
+        align-items: center;
+        overflow: visible;
         max-width: calc(100% - 44px);
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
+        z-index: 90;
+        pointer-events: auto;
     }
-    .unified-server-control::-webkit-scrollbar {
-        display: none;
+    .server-dropdown-wrapper {
+        position: relative;
+        display: inline-flex;
     }
     .unified-server-pill {
-        height: 30px;
-        padding: 0 8px;
+        height: 32px;
+        padding: 0 10px;
         font-size: 11px;
         gap: 4px;
         flex-shrink: 0;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
     }
     .unified-server-pill span {
-        max-width: 90px;
+        max-width: 95px;
+    }
+    .unified-server-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        z-index: 9999;
+        max-width: calc(100vw - 24px);
+    }
+    .unified-server-menu.mode-menu {
+        left: 0;
+        right: auto;
+        transform-origin: top left;
+        min-width: 110px;
+    }
+    .unified-server-menu.server-menu {
+        right: 0;
+        left: auto;
+        transform-origin: top right;
+        min-width: 195px;
+        max-width: min(270px, calc(100vw - 24px));
+    }
+    .unified-server-menu.audio-menu {
+        right: 0;
+        left: auto;
+        transform-origin: top right;
+        min-width: 160px;
+        max-width: min(240px, calc(100vw - 24px));
+    }
+    .unified-server-item {
+        height: 38px;
+        padding: 0 12px;
+        font-size: 13px;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
     }
     .watchClose {
         width: 36px;
@@ -3160,11 +3202,6 @@ body:has(:fullscreen) .HeaderNav {
     .watchTop {
         display: none;
     }
-    .unified-server-pill {
-        height: 34px;
-        padding: 0 12px;
-        font-size: 12px;
-    }
     .unified-episodes-toggle-btn {
         height: 34px;
         padding: 0 10px;
@@ -3567,6 +3604,9 @@ body:has(:fullscreen) .HeaderNav {
         right: 14px;
         padding: 8px 14px;
         font-size: 0.82rem;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        z-index: 60;
     }
 }
 
