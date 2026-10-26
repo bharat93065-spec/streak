@@ -148,27 +148,60 @@ function DropdownPill({ label, activeLabel, options, value, onChange, isOpen, on
       </button>
 
       {isOpen && (
-        <div className={`discoverDropdownMenu ${align === 'right' ? 'align-right' : ''}`} role="menu" onClick={(e) => e.stopPropagation()}>
-          {options.map((opt) => {
-            const optVal = opt.value !== undefined ? opt.value : opt.id
-            const isOptActive = String(optVal) === String(value || '')
-            return (
+        <>
+          {/* Mobile backdrop */}
+          <div
+            className="discoverDrawerBackdrop"
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggle()
+            }}
+            aria-hidden="true"
+          />
+
+          <div
+            className={`discoverDropdownMenu ${align === 'right' ? 'align-right' : ''}`}
+            role="menu"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="discoverDrawerHeader">
+              <span className="discoverDrawerTitle">{label}</span>
               <button
                 type="button"
-                key={optVal || 'all'}
-                className={`discoverDropdownItem ${isOptActive ? 'is-selected' : ''}`}
-                onClick={() => {
-                  onChange(optVal)
+                className="discoverDrawerClose"
+                onClick={(e) => {
+                  e.stopPropagation()
                   onToggle()
                 }}
-                role="menuitem"
+                aria-label="Close"
               >
-                <span>{opt.label || opt.name}</span>
-                {isOptActive && <Icon name="check" className="checkIcon" />}
+                <Icon name="x" />
               </button>
-            )
-          })}
-        </div>
+            </div>
+
+            <div className="discoverDrawerList">
+              {options.map((opt) => {
+                const optVal = opt.value !== undefined ? opt.value : opt.id
+                const isOptActive = String(optVal) === String(value || '')
+                return (
+                  <button
+                    type="button"
+                    key={optVal || 'all'}
+                    className={`discoverDropdownItem ${isOptActive ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      onChange(optVal)
+                      onToggle()
+                    }}
+                    role="menuitem"
+                  >
+                    <span>{opt.label || opt.name}</span>
+                    {isOptActive && <Icon name="check" className="checkIcon" />}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </>
       )}
     </div>
   )
@@ -471,7 +504,7 @@ export default function Explore() {
       <main className="discoverPage">
         {/* Top Filter Bar */}
         <div className="discoverTopBar">
-          <div className="discoverFiltersGroup">
+          <div className="discoverTopControlsRow">
             {/* Type Toggle: [ Movies | TV shows ] */}
             <div className="discoverTypeToggle" role="tablist" aria-label="Media type">
               <button
@@ -494,7 +527,24 @@ export default function Explore() {
               </button>
             </div>
 
-            {/* Filter Pills */}
+            {/* Sort Dropdown */}
+            <div className="discoverSortGroup">
+              <span className="sortLabel">Sort:</span>
+              <DropdownPill
+                label="Sort"
+                activeLabel={activeSortLabel}
+                options={SORTS}
+                value={sort}
+                onChange={(val) => setFilters({ sort: val })}
+                isOpen={activeDropdown === 'sort'}
+                onToggle={() => toggleDropdown('sort')}
+                align="right"
+              />
+            </div>
+          </div>
+
+          {/* Filter Pills row */}
+          <div className="discoverFiltersGroup">
             <DropdownPill
               label="Genre"
               activeLabel={activeGenreLabel}
@@ -553,21 +603,6 @@ export default function Explore() {
               onChange={(val) => setFilters({ service: val })}
               isOpen={activeDropdown === 'service'}
               onToggle={() => toggleDropdown('service')}
-            />
-          </div>
-
-          {/* Sort Dropdown on Right */}
-          <div className="discoverSortGroup">
-            <span className="sortLabel">Sort:</span>
-            <DropdownPill
-              label="Most popular"
-              activeLabel={activeSortLabel}
-              options={SORTS}
-              value={sort}
-              onChange={(val) => setFilters({ sort: val })}
-              isOpen={activeDropdown === 'sort'}
-              onToggle={() => toggleDropdown('sort')}
-              align="right"
             />
           </div>
         </div>

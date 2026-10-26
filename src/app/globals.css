@@ -650,6 +650,10 @@ a {
     }
     .homePage,
     .browsePage,
+    .discoverPage,
+    .searchPage,
+    .moviesPage,
+    .tvPage,
     .listPage,
     .settingsPage,
     .modulesGuide,
@@ -8518,6 +8522,15 @@ body:has(:fullscreen) .HeaderNav {
     gap: 16px;
     margin-bottom: 22px;
     flex-wrap: wrap;
+    width: 100%;
+}
+
+.discoverTopControlsRow {
+    display: contents;
+}
+
+.discoverTypeToggle {
+    order: 1;
 }
 
 .discoverFiltersGroup {
@@ -8525,6 +8538,12 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
+    order: 2;
+}
+
+.discoverDrawerBackdrop,
+.discoverDrawerHeader {
+    display: none;
 }
 
 /* Media Type Toggle: [ Movies | TV shows ] */
@@ -8694,6 +8713,8 @@ body:has(:fullscreen) .HeaderNav {
     display: flex;
     align-items: center;
     gap: 8px;
+    order: 3;
+    margin-left: auto;
 }
 
 .discoverSortGroup .sortLabel {
@@ -8890,60 +8911,204 @@ body:has(:fullscreen) .HeaderNav {
 
 @media (max-width: 768px) {
     .discoverPage {
-        padding-top: calc(var(--header-h, 72px) + 16px);
-        padding-bottom: 60px;
+        padding-top: calc(var(--header-h, 72px) + 12px) !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
     }
 
     .discoverTopBar {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 14px;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-bottom: 14px !important;
     }
 
-    .discoverFiltersGroup {
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        padding-bottom: 6px;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        gap: 8px;
+    .discoverTopControlsRow {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+        gap: 8px !important;
     }
 
-    .discoverFiltersGroup::-webkit-scrollbar {
-        display: none;
+    .discoverTypeToggle {
+        padding: 3px !important;
+    }
+
+    .discoverTypeBtn {
+        padding: 5px 14px !important;
+        font-size: 12.5px !important;
     }
 
     .discoverSortGroup {
-        align-self: flex-end;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
     }
 
-    .discoverGrid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
+    .discoverSortGroup .sortLabel {
+        font-size: 12px !important;
+    }
+
+    .discoverSortGroup .discoverFilterPill {
+        padding: 5px 12px !important;
+        font-size: 12.5px !important;
+    }
+
+    .discoverFiltersGroup {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow-x: auto !important;
+        flex-wrap: nowrap !important;
+        padding: 2px 0 6px 0 !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none !important;
+    }
+
+    .discoverFiltersGroup::-webkit-scrollbar {
+        display: none !important;
+    }
+
+    .discoverFilterPill {
+        padding: 6px 13px !important;
+        font-size: 12.5px !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* Mobile Drawer Sheet */
+    .discoverDrawerBackdrop {
+        display: block !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(0, 0, 0, 0.75) !important;
+        backdrop-filter: blur(4px) !important;
+        -webkit-backdrop-filter: blur(4px) !important;
+        z-index: 9998 !important;
     }
 
     .discoverDropdownMenu {
-        max-width: 85vw;
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 68vh !important;
+        background: rgba(16, 17, 24, 0.98) !important;
+        backdrop-filter: blur(28px) !important;
+        -webkit-backdrop-filter: blur(28px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        border-bottom: none !important;
+        border-radius: 20px 20px 0 0 !important;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.85) !important;
+        padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        z-index: 9999 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        animation: discoverSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        box-sizing: border-box !important;
     }
-}
 
-@media (max-width: 480px) {
+    @keyframes discoverSlideUp {
+        from {
+            transform: translateY(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .discoverDrawerHeader {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding-bottom: 12px !important;
+        margin-bottom: 8px !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .discoverDrawerTitle {
+        font-size: 15.5px !important;
+        font-weight: 700 !important;
+        color: #ffffff !important;
+        text-transform: capitalize !important;
+    }
+
+    .discoverDrawerClose {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: none !important;
+        border-radius: 50% !important;
+        width: 28px !important;
+        height: 28px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        color: #cbd5e1 !important;
+        cursor: pointer !important;
+    }
+
+    .discoverDrawerList {
+        overflow-y: auto !important;
+        max-height: calc(68vh - 72px) !important;
+        -webkit-overflow-scrolling: touch !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+    }
+
+    .discoverDropdownItem {
+        padding: 11px 14px !important;
+        font-size: 14.5px !important;
+        border-radius: 8px !important;
+    }
+
+    /* Mobile Grid: 3 crisp columns */
     .discoverGrid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 9px !important;
+        margin-bottom: 24px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .discoverGrid .movieCard {
+        border-radius: 9px !important;
+    }
+
+    .discoverGrid .movieCard img {
+        border-radius: 9px !important;
     }
 
     .discoverSubhead {
-        margin-bottom: 16px;
+        margin-top: 2px !important;
+        margin-bottom: 14px !important;
+        padding: 0 2px !important;
     }
 
     .discoverTitleCount {
-        font-size: 10.5px;
+        font-size: 10.5px !important;
     }
 
     .discoverPickBtn {
-        padding: 6px 14px;
-        font-size: 10.5px;
+        padding: 6px 13px !important;
+        font-size: 10.5px !important;
+        gap: 5px !important;
     }
 }
 
