@@ -14,8 +14,9 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
 
     function isActive(href) {
         if (href === '/') return pathname === '/'
-        if (href === '/browse?type=tv') return pathname === '/browse' && type === 'tv'
-        if (href === '/browse?type=movie') return pathname === '/browse' && type === 'movie'
+        if (href === '/movie') return pathname === '/movie' || pathname === '/movies' || (pathname === '/browse' && type === 'movie')
+        if (href === '/tv') return pathname === '/tv' || (pathname === '/browse' && type === 'tv')
+        if (href === '/browse') return pathname === '/browse' && !type
         if (href === '/list') return pathname === '/list'
         if (href === '/settings') return pathname === '/settings'
         return false
@@ -27,13 +28,17 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
                 <Icon name="home" />
                 <span className="navLabel">Home</span>
             </Link>
-            <Link href="/browse?type=movie" className={isActive('/browse?type=movie') ? 'is-active' : ''} aria-label="Movies">
+            <Link href="/movie" className={isActive('/movie') ? 'is-active' : ''} aria-label="Movies">
                 <Icon name="film" />
                 <span className="navLabel">Movies</span>
             </Link>
-            <Link href="/browse?type=tv" className={isActive('/browse?type=tv') ? 'is-active' : ''} aria-label="Shows">
+            <Link href="/browse?type=tv" className={isActive('/tv') ? 'is-active' : ''} aria-label="TV">
                 <Icon name="tv" />
-                <span className="navLabel">Shows</span>
+                <span className="navLabel">TV</span>
+            </Link>
+            <Link href="/browse" className={isActive('/browse') ? 'is-active' : ''} aria-label="Discover">
+                <Icon name="globe" />
+                <span className="navLabel">Discover</span>
             </Link>
             <Link href="/list" className={isActive('/list') ? 'is-active' : ''} aria-label="My List">
                 <Icon name="bookmark" />
@@ -42,15 +47,26 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
 
             <span className="navDiv" aria-hidden="true" />
 
+            <a
+                href="https://discord.gg"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Discord"
+                className="navIcon navDiscord"
+                title="Discord"
+            >
+                <Icon name="discord" />
+                <span className="navLabel">Discord</span>
+            </a>
+
             <button
                 type="button"
                 aria-label="Search"
                 title="Search"
-                className={`navSearchBtn ${cmdOpen ? 'is-active' : ''}`}
+                className={`navIcon navSearchIconBtn ${cmdOpen ? 'is-active' : ''}`}
                 onClick={openSearch}
             >
                 <Icon name="search" />
-                <span className="navSearchPlaceholder">Search…</span>
                 <span className="navLabel">Search</span>
             </button>
 
@@ -74,13 +90,17 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
                 <Icon name="home" />
                 <span className="navLabel">Home</span>
             </Link>
-            <Link href="/browse?type=movie" className={pathname === '/browse' ? 'is-active' : ''} aria-label="Movies">
+            <Link href="/movie" className={pathname === '/movie' || pathname === '/movies' ? 'is-active' : ''} aria-label="Movies">
                 <Icon name="film" />
                 <span className="navLabel">Movies</span>
             </Link>
-            <Link href="/browse?type=tv" aria-label="Shows">
+            <Link href="/browse?type=tv" className={pathname === '/tv' ? 'is-active' : ''} aria-label="TV">
                 <Icon name="tv" />
-                <span className="navLabel">Shows</span>
+                <span className="navLabel">TV</span>
+            </Link>
+            <Link href="/browse" className={pathname === '/browse' ? 'is-active' : ''} aria-label="Discover">
+                <Icon name="globe" />
+                <span className="navLabel">Discover</span>
             </Link>
             <Link href="/list" className={pathname === '/list' ? 'is-active' : ''} aria-label="My List">
                 <Icon name="bookmark" />
@@ -89,15 +109,26 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
 
             <span className="navDiv" aria-hidden="true" />
 
+            <a
+                href="https://discord.gg"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Discord"
+                className="navIcon navDiscord"
+                title="Discord"
+            >
+                <Icon name="discord" />
+                <span className="navLabel">Discord</span>
+            </a>
+
             <button
                 type="button"
                 aria-label="Search"
                 title="Search"
-                className={`navSearchBtn ${cmdOpen ? 'is-active' : ''}`}
+                className={`navIcon navSearchIconBtn ${cmdOpen ? 'is-active' : ''}`}
                 onClick={openSearch}
             >
                 <Icon name="search" />
-                <span className="navSearchPlaceholder">Search…</span>
                 <span className="navLabel">Search</span>
             </button>
 
