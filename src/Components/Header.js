@@ -47,18 +47,6 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
 
             <span className="navDiv" aria-hidden="true" />
 
-            <a
-                href="https://discord.gg"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Discord"
-                className="navIcon navDiscord"
-                title="Discord"
-            >
-                <Icon name="discord" />
-                <span className="navLabel">Discord</span>
-            </a>
-
             <button
                 type="button"
                 aria-label="Search"
@@ -108,18 +96,6 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
             </Link>
 
             <span className="navDiv" aria-hidden="true" />
-
-            <a
-                href="https://discord.gg"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Discord"
-                className="navIcon navDiscord"
-                title="Discord"
-            >
-                <Icon name="discord" />
-                <span className="navLabel">Discord</span>
-            </a>
 
             <button
                 type="button"
