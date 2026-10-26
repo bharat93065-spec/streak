@@ -32,7 +32,7 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
                 <Icon name="film" />
                 <span className="navLabel">Movies</span>
             </Link>
-            <Link href="/browse?type=tv" className={isActive('/tv') ? 'is-active' : ''} aria-label="TV">
+            <Link href="/tv" className={isActive('/tv') ? 'is-active' : ''} aria-label="TV">
                 <Icon name="tv" />
                 <span className="navLabel">TV</span>
             </Link>
@@ -82,7 +82,7 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
                 <Icon name="film" />
                 <span className="navLabel">Movies</span>
             </Link>
-            <Link href="/browse?type=tv" className={pathname === '/tv' ? 'is-active' : ''} aria-label="TV">
+            <Link href="/tv" className={pathname === '/tv' || pathname === '/shows' ? 'is-active' : ''} aria-label="TV">
                 <Icon name="tv" />
                 <span className="navLabel">TV</span>
             </Link>
