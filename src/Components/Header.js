@@ -14,9 +14,9 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
 
     function isActive(href) {
         if (href === '/') return pathname === '/'
-        if (href === '/movie') return pathname === '/movie' || pathname === '/movies' || (pathname === '/browse' && type === 'movie')
-        if (href === '/tv') return pathname === '/tv' || (pathname === '/browse' && type === 'tv')
-        if (href === '/browse') return pathname === '/browse' && !type
+        if (href === '/movie') return pathname === '/movie' || pathname === '/movies'
+        if (href === '/tv') return pathname === '/tv' || pathname === '/shows'
+        if (href === '/discover' || href === '/browse') return pathname === '/discover' || pathname === '/browse'
         if (href === '/list') return pathname === '/list'
         if (href === '/settings') return pathname === '/settings'
         return false
@@ -36,7 +36,7 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
                 <Icon name="tv" />
                 <span className="navLabel">TV</span>
             </Link>
-            <Link href="/browse" className={isActive('/browse') ? 'is-active' : ''} aria-label="Discover">
+            <Link href="/discover" className={isActive('/discover') ? 'is-active' : ''} aria-label="Discover">
                 <Icon name="globe" />
                 <span className="navLabel">Discover</span>
             </Link>
@@ -86,7 +86,7 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
                 <Icon name="tv" />
                 <span className="navLabel">TV</span>
             </Link>
-            <Link href="/browse" className={pathname === '/browse' ? 'is-active' : ''} aria-label="Discover">
+            <Link href="/discover" className={pathname === '/discover' || pathname === '/browse' ? 'is-active' : ''} aria-label="Discover">
                 <Icon name="globe" />
                 <span className="navLabel">Discover</span>
             </Link>

@@ -5,33 +5,122 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
+import SurpriseModal from '../Components/SurpriseModal'
 
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
 
-const SORTS = {
-  movie: [
-    { value: 'popularity.desc', label: 'Popular' },
-    { value: 'vote_average.desc', label: 'Top rated' },
-    { value: 'primary_release_date.desc', label: 'Newest' },
-  ],
-  tv: [
-    { value: 'popularity.desc', label: 'Popular' },
-    { value: 'vote_average.desc', label: 'Top rated' },
-    { value: 'first_air_date.desc', label: 'Newest' },
-  ],
-}
+const MOVIE_GENRES = [
+  { id: '', label: 'All Genres' },
+  { id: '28', label: 'Action' },
+  { id: '12', label: 'Adventure' },
+  { id: '16', label: 'Animation' },
+  { id: '35', label: 'Comedy' },
+  { id: '80', label: 'Crime' },
+  { id: '99', label: 'Documentary' },
+  { id: '18', label: 'Drama' },
+  { id: '10751', label: 'Family' },
+  { id: '14', label: 'Fantasy' },
+  { id: '36', label: 'History' },
+  { id: '27', label: 'Horror' },
+  { id: '10402', label: 'Music' },
+  { id: '9648', label: 'Mystery' },
+  { id: '10749', label: 'Romance' },
+  { id: '878', label: 'Sci-Fi' },
+  { id: '53', label: 'Thriller' },
+  { id: '10752', label: 'War' },
+  { id: '37', label: 'Western' },
+]
+
+const TV_GENRES = [
+  { id: '', label: 'All Genres' },
+  { id: '10759', label: 'Action & Adventure' },
+  { id: '16', label: 'Animation' },
+  { id: '35', label: 'Comedy' },
+  { id: '80', label: 'Crime' },
+  { id: '99', label: 'Documentary' },
+  { id: '18', label: 'Drama' },
+  { id: '10751', label: 'Family' },
+  { id: '10762', label: 'Kids' },
+  { id: '9648', label: 'Mystery' },
+  { id: '10764', label: 'Reality' },
+  { id: '10765', label: 'Sci-Fi & Fantasy' },
+  { id: '10768', label: 'War & Politics' },
+  { id: '37', label: 'Western' },
+]
+
+const YEARS = [
+  { value: '', label: 'All Years' },
+  { value: '2026', label: '2026' },
+  { value: '2025', label: '2025' },
+  { value: '2024', label: '2024' },
+  { value: '2023', label: '2023' },
+  { value: '2022', label: '2022' },
+  { value: '2021', label: '2021' },
+  { value: '2020', label: '2020' },
+  { value: '2010s', label: '2010s' },
+  { value: '2000s', label: '2000s' },
+  { value: '1990s', label: '1990s' },
+  { value: 'older', label: 'Older' },
+]
+
+const RATINGS = [
+  { value: '', label: 'All Ratings' },
+  { value: '8', label: '★ 8.0+ Exceptional' },
+  { value: '7', label: '★ 7.0+ Great' },
+  { value: '6', label: '★ 6.0+ Good' },
+  { value: '5', label: '★ 5.0+ Average' },
+]
+
+const LANGUAGES = [
+  { value: '', label: 'All Languages' },
+  { value: 'en', label: 'English' },
+  { value: 'ja', label: 'Japanese' },
+  { value: 'ko', label: 'Korean' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'hi', label: 'Hindi' },
+  { value: 'it', label: 'Italian' },
+  { value: 'zh', label: 'Chinese' },
+]
+
+const LENGTHS = [
+  { value: '', label: 'All Lengths' },
+  { value: 'short', label: '< 90 min' },
+  { value: 'standard', label: '90 - 120 min' },
+  { value: 'long', label: '120 - 150 min' },
+  { value: 'epic', label: '> 150 min' },
+]
+
+const SERVICES = [
+  { value: '', label: 'All Services' },
+  { value: '8', label: 'Netflix' },
+  { value: '337', label: 'Disney+' },
+  { value: '350', label: 'Apple TV+' },
+  { value: '9', label: 'Amazon Prime' },
+  { value: '1899', label: 'Max (HBO)' },
+  { value: '15', label: 'Hulu' },
+  { value: '531', label: 'Paramount+' },
+]
+
+const SORTS = [
+  { value: 'popularity.desc', label: 'Most popular' },
+  { value: 'vote_average.desc', label: 'Highest rated' },
+  { value: 'release_date.desc', label: 'Newest release' },
+  { value: 'release_date.asc', label: 'Oldest' },
+]
 
 function toCards(results) {
   return (results || [])
     .filter(
       (r) =>
-        (r.poster_path || r.backdrop_path) &&
+        r.poster_path &&
         !r.adult &&
         (r.media_type ? r.media_type === 'movie' || r.media_type === 'tv' : true)
     )
     .map((r) => ({
-      img: r.poster_path || r.backdrop_path,
+      img: r.poster_path,
       id: r.id,
       title: r.title || r.name || '',
       vote: r.vote_average,
@@ -39,88 +128,127 @@ function toCards(results) {
     }))
 }
 
+function DropdownPill({ label, activeLabel, options, value, onChange, isOpen, onToggle, align = 'left' }) {
+  const isSelected = !!value && value !== ''
+  const displayLabel = isSelected ? (activeLabel || label) : label
+
+  return (
+    <div className="discoverFilterDropdown">
+      <button
+        type="button"
+        className={`discoverFilterPill ${isSelected ? 'is-active' : ''} ${isOpen ? 'is-open' : ''}`}
+        onClick={(e) => {
+          e.stopPropagation()
+          onToggle()
+        }}
+        aria-expanded={isOpen}
+      >
+        <span>{displayLabel}</span>
+        <Icon name="chevron-down" className="pillChevron" />
+      </button>
+
+      {isOpen && (
+        <div className={`discoverDropdownMenu ${align === 'right' ? 'align-right' : ''}`} role="menu" onClick={(e) => e.stopPropagation()}>
+          {options.map((opt) => {
+            const optVal = opt.value !== undefined ? opt.value : opt.id
+            const isOptActive = String(optVal) === String(value || '')
+            return (
+              <button
+                type="button"
+                key={optVal || 'all'}
+                className={`discoverDropdownItem ${isOptActive ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(optVal)
+                  onToggle()
+                }}
+                role="menuitem"
+              >
+                <span>{opt.label || opt.name}</span>
+                {isOptActive && <Icon name="check" className="checkIcon" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Explore() {
   const router = useRouter()
   const sp = useSearchParams()
+
   const rawType = sp.get('type')
   const type = rawType === 'tv' ? 'tv' : 'movie'
   const q = sp.get('q') || ''
+  const genre = sp.get('genre') || sp.get('genres') || ''
+  const year = sp.get('year') || ''
+  const rating = sp.get('rating') || ''
+  const language = sp.get('language') || ''
+  const length = sp.get('length') || ''
+  const service = sp.get('service') || ''
   const sort = sp.get('sort') || 'popularity.desc'
-  const genre = sp.get('genre') || ''
 
-  const [draft, setDraft] = useState(q)
   const [items, setItems] = useState([])
   const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
+  const [total, setTotal] = useState(10000)
   const [hasMore, setHasMore] = useState(true)
-  const [genres, setGenres] = useState([])
   const [status, setStatus] = useState('loading')
+  const [dynamicGenres, setDynamicGenres] = useState([])
+  const [activeDropdown, setActiveDropdown] = useState(null)
+  const [surpriseOpen, setSurpriseOpen] = useState(false)
 
-  // Search suggestions state
-  const [suggestions, setSuggestions] = useState([])
-  const [isSuggesting, setIsSuggesting] = useState(false)
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const [selectedIndex, setSelectedIndex] = useState(-1)
-  const [hasSearchedSuggestions, setHasSearchedSuggestions] = useState(false)
-
-  const searchContainerRef = useRef(null)
-  const inputRef = useRef(null)
-  const cacheRef = useRef(new Map())
   const sentinelRef = useRef(null)
-
-  const [showCategorySearch, setShowCategorySearch] = useState(false)
-
-  const sorts = SORTS[type]
-
-  const queryKey = useMemo(() => `${rawType || ''}|${q}|${sort}|${genre}`, [rawType, q, sort, genre])
+  const queryKey = useMemo(
+    () => `${type}|${q}|${genre}|${year}|${rating}|${language}|${length}|${service}|${sort}`,
+    [type, q, genre, year, rating, language, length, service, sort]
+  )
   const prevQueryKeyRef = useRef(queryKey)
 
   function setFilters(patch, replace = true) {
     const next = new URLSearchParams(sp.toString())
     Object.entries(patch).forEach(([k, v]) => {
-      if (!v) next.delete(k)
-      else next.set(k, v)
+      if (!v) {
+        next.delete(k)
+        if (k === 'genre') next.delete('genres')
+      } else {
+        next.set(k, v)
+        if (k === 'genre') next.delete('genres')
+      }
     })
-    const href = `/browse?${next.toString()}`
+    const pathname = typeof window !== 'undefined' && window.location.pathname.includes('/discover') ? '/discover' : '/browse'
+    const href = `${pathname}?${next.toString()}`
     if (replace) router.replace(href, { scroll: false })
     else router.push(href, { scroll: false })
   }
 
-  const isSearchPage = !rawType || !!q
-
-  // Auto-focus search input only on the dedicated search tab
+  // Close dropdown on outside click or escape
   useEffect(() => {
-    if (isSearchPage && typeof window !== 'undefined' && window.innerWidth > 768) {
-      inputRef.current?.focus()
-    }
-  }, [isSearchPage])
-
-  // Close suggestions on outside click or touch
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
-        setShowSuggestions(false)
+    function handleGlobalClick(e) {
+      if (!e.target.closest('.discoverFilterDropdown')) {
+        setActiveDropdown(null)
       }
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    document.addEventListener('touchstart', handleClickOutside)
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') setActiveDropdown(null)
+    }
+    document.addEventListener('click', handleGlobalClick)
+    document.addEventListener('keydown', handleKeyDown)
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-      document.removeEventListener('touchstart', handleClickOutside)
+      document.removeEventListener('click', handleGlobalClick)
+      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [])
 
+  // Fetch dynamic TMDB genres
   useEffect(() => {
-    setDraft(q)
-  }, [q])
-
-  useEffect(() => {
-    document.title = type === 'tv' ? '4movie · Shows' : '4movie · Movies'
     let cancelled = false
     fetch(`${API}/genre/${type}/list?api_key=${KEY}`)
       .then((r) => r.json())
       .then((data) => {
-        if (!cancelled) setGenres(data.genres || [])
+        if (!cancelled && data.genres && data.genres.length > 0) {
+          setDynamicGenres(data.genres)
+        }
       })
       .catch(() => {})
     return () => {
@@ -128,83 +256,25 @@ export default function Explore() {
     }
   }, [type])
 
+  const currentGenres = useMemo(() => {
+    if (dynamicGenres.length > 0) {
+      return [{ id: '', label: 'All Genres' }, ...dynamicGenres]
+    }
+    return type === 'tv' ? TV_GENRES : MOVIE_GENRES
+  }, [dynamicGenres, type])
+
+  // Reset pagination on query changes
   useEffect(() => {
     setPage(1)
     setItems([])
     setHasMore(true)
   }, [queryKey])
 
-  // Live debounced suggestions fetching
-  useEffect(() => {
-    const query = draft.trim()
-    if (query.length < 2) {
-      setSuggestions([])
-      setShowSuggestions(false)
-      setIsSuggesting(false)
-      setHasSearchedSuggestions(false)
-      return
-    }
-
-    const cacheKey = query.toLowerCase()
-    if (cacheRef.current.has(cacheKey)) {
-      setSuggestions(cacheRef.current.get(cacheKey))
-      setShowSuggestions(true)
-      setIsSuggesting(false)
-      setHasSearchedSuggestions(true)
-      return
-    }
-
-    setIsSuggesting(true)
-    const controller = new AbortController()
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `${API}/search/multi?api_key=${KEY}&query=${encodeURIComponent(query)}&include_adult=false&page=1`,
-          { signal: controller.signal }
-        )
-        if (!res.ok) throw new Error('Failed to fetch')
-        const data = await res.json()
-        const rawResults = data.results || []
-        const filtered = rawResults
-          .filter(
-            (r) =>
-              (r.media_type === 'movie' || r.media_type === 'tv') &&
-              (r.title || r.name)
-          )
-          .slice(0, 8)
-          .map((r) => ({
-            id: r.id,
-            type: r.media_type,
-            title: r.title || r.name || 'Untitled',
-            year: (r.release_date || r.first_air_date || '').slice(0, 4),
-            poster: r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : null,
-            rating: r.vote_average ? Number(r.vote_average).toFixed(1) : null,
-            href: r.media_type === 'tv' ? `/tv/${r.id}` : `/movie/${r.id}`,
-          }))
-
-        cacheRef.current.set(cacheKey, filtered)
-        setSuggestions(filtered)
-        setShowSuggestions(true)
-        setHasSearchedSuggestions(true)
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          setSuggestions([])
-        }
-      } finally {
-        setIsSuggesting(false)
-      }
-    }, 200)
-
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [draft])
-
   // Catalog loading
   useEffect(() => {
     let cancelled = false
-    async function run() {
+
+    async function loadCatalog() {
       if (prevQueryKeyRef.current !== queryKey) {
         prevQueryKeyRef.current = queryKey
         if (page !== 1) {
@@ -214,6 +284,7 @@ export default function Explore() {
       }
 
       setStatus(page === 1 ? 'loading' : 'more')
+
       try {
         const buildUrl = (p) => {
           const params = new URLSearchParams({
@@ -221,24 +292,96 @@ export default function Explore() {
             include_adult: 'false',
             page: String(p),
           })
+
           if (q.trim()) {
             params.set('query', q.trim())
-            const isExplicit = rawType === 'tv' || rawType === 'movie'
-            return isExplicit ? `${API}/search/${type}?${params}` : `${API}/search/multi?${params}`
-          } else {
-            params.set('sort_by', sort)
-            if (type === 'tv') {
-              params.set('without_genres', '10763,10767,10766')
-              params.set('vote_count.gte', sort.includes('vote') ? '80' : '15')
-            } else {
-              params.set('vote_count.gte', sort.includes('vote') ? '80' : '0')
-            }
-            if (genre) params.set('with_genres', genre)
-            return `${API}/discover/${type}?${params}`
+            return `${API}/search/${type}?${params}`
           }
+
+          // Discover mode:
+          // Sort
+          if (sort === 'release_date.desc') {
+            params.set('sort_by', type === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc')
+          } else if (sort === 'release_date.asc') {
+            params.set('sort_by', type === 'tv' ? 'first_air_date.asc' : 'primary_release_date.asc')
+          } else {
+            params.set('sort_by', sort || 'popularity.desc')
+          }
+
+          // Genre
+          if (genre) {
+            params.set('with_genres', genre)
+          }
+
+          // Year
+          if (year) {
+            if (year === '2010s') {
+              const gteKey = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'
+              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
+              params.set(gteKey, '2010-01-01')
+              params.set(lteKey, '2019-12-31')
+            } else if (year === '2000s') {
+              const gteKey = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'
+              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
+              params.set(gteKey, '2000-01-01')
+              params.set(lteKey, '2009-12-31')
+            } else if (year === '1990s') {
+              const gteKey = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'
+              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
+              params.set(gteKey, '1990-01-01')
+              params.set(lteKey, '1999-12-31')
+            } else if (year === 'older') {
+              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
+              params.set(lteKey, '1989-12-31')
+            } else {
+              const yrKey = type === 'tv' ? 'first_air_date_year' : 'primary_release_year'
+              params.set(yrKey, year)
+            }
+          }
+
+          // Rating
+          if (rating) {
+            params.set('vote_average.gte', rating)
+            params.set('vote_count.gte', Number(rating) >= 7 ? '50' : '20')
+          } else if (sort.includes('vote')) {
+            params.set('vote_count.gte', '80')
+          }
+
+          // Language
+          if (language) {
+            params.set('with_original_language', language)
+          }
+
+          // Length (Runtime)
+          if (length) {
+            if (length === 'short') {
+              params.set('with_runtime.lte', '90')
+            } else if (length === 'standard') {
+              params.set('with_runtime.gte', '90')
+              params.set('with_runtime.lte', '120')
+            } else if (length === 'long') {
+              params.set('with_runtime.gte', '120')
+              params.set('with_runtime.lte', '150')
+            } else if (length === 'epic') {
+              params.set('with_runtime.gte', '150')
+            }
+          }
+
+          // Service (Watch provider)
+          if (service) {
+            params.set('with_watch_providers', service)
+            params.set('watch_region', 'US')
+          }
+
+          // TV talk/reality exclusions
+          if (type === 'tv' && !genre) {
+            params.set('without_genres', '10763,10767,10766')
+          }
+
+          return `${API}/discover/${type}?${params}`
         }
 
-        // Fetch 2 TMDB pages per batch (40 items total)
+        // Fetch 2 pages (40 items) per load
         const p1 = (page - 1) * 2 + 1
         const p2 = p1 + 1
 
@@ -255,8 +398,8 @@ export default function Explore() {
 
         const combinedResults = [...(data1.results || []), ...(data2.results || [])]
         const next = toCards(combinedResults)
-        const totalCount = data1.total_results || next.length
-        const totalPages = data1.total_pages || 1
+        const totalCount = data1.total_results || 10000
+        const totalPages = data1.total_pages || 500
 
         setTotal(totalCount)
         setHasMore(p2 < totalPages && next.length > 0)
@@ -275,22 +418,22 @@ export default function Explore() {
         }
       } catch {
         if (!cancelled) {
-          if (page === 1) {
-            setStatus('error')
-          } else {
+          if (page === 1) setStatus('error')
+          else {
             setStatus('ok')
             setHasMore(false)
           }
         }
       }
     }
-    run()
+
+    loadCatalog()
     return () => {
       cancelled = true
     }
-  }, [queryKey, page, type, q, sort, genre, rawType])
+  }, [queryKey, page, type, q, genre, year, rating, language, length, service, sort])
 
-  // Infinite scroll auto-loader
+  // Infinite scroll
   useEffect(() => {
     if (status !== 'ok' || !hasMore) return
     const el = sentinelRef.current
@@ -309,372 +452,189 @@ export default function Explore() {
     return () => observer.disconnect()
   }, [status, hasMore, items.length])
 
-  function handleKeyDown(e) {
-    if (!showSuggestions && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      if (suggestions.length > 0) setShowSuggestions(true)
-      return
-    }
+  // Active labels for dropdown pills
+  const activeGenreLabel = currentGenres.find((g) => String(g.id) === String(genre))?.label || currentGenres.find((g) => String(g.id) === String(genre))?.name
+  const activeYearLabel = YEARS.find((y) => y.value === year)?.label
+  const activeRatingLabel = RATINGS.find((r) => r.value === rating)?.label?.replace('★ ', '')
+  const activeLangLabel = LANGUAGES.find((l) => l.value === language)?.label
+  const activeLengthLabel = LENGTHS.find((len) => len.value === length)?.label
+  const activeServiceLabel = SERVICES.find((s) => s.value === service)?.label
+  const activeSortLabel = SORTS.find((s) => s.value === sort)?.label || 'Most popular'
 
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setSelectedIndex((prev) => (prev < suggestions.length ? prev + 1 : 0))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length))
-    } else if (e.key === 'Enter') {
-      if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
-        e.preventDefault()
-        const target = suggestions[selectedIndex]
-        setShowSuggestions(false)
-        router.push(target.href)
-      } else {
-        onSearch(e)
-      }
-    } else if (e.key === 'Escape') {
-      setShowSuggestions(false)
-    }
+  const toggleDropdown = (name) => {
+    setActiveDropdown((prev) => (prev === name ? null : name))
   }
-
-  function selectSuggestion(item) {
-    setShowSuggestions(false)
-    router.push(item.href)
-  }
-
-  function clearSearch() {
-    setDraft('')
-    setSuggestions([])
-    setShowSuggestions(false)
-    setSelectedIndex(-1)
-    if (q) setFilters({ q: '' })
-    inputRef.current?.focus()
-  }
-
-  function onSearch(e) {
-    if (e) e.preventDefault()
-    setShowSuggestions(false)
-    const val = draft.trim()
-    setFilters({ q: val, sort: '', genre: '' })
-  }
-
-  const heading = q
-    ? `Results for “${q}”`
-    : type === 'tv'
-      ? 'Shows'
-      : 'Movies'
-  const activeSort = sorts.some((s) => s.value === sort) ? sort : sorts[0].value
-  const genreName = genres.find((g) => String(g.id) === String(genre))?.name
 
   return (
     <>
       <Header />
-      <main className="browsePage">
-
-        {/* Dedicated Search Tab Layout */}
-        {isSearchPage && (
-          <div className="searchHeroHeader">
-            <div className="browseSearchWrap" ref={searchContainerRef}>
-              <form className="browseSearch" onSubmit={onSearch} role="search">
-                <Icon name="search" />
-                <input
-                  ref={inputRef}
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value)
-                    setSelectedIndex(-1)
-                  }}
-                  onFocus={() => {
-                    if (suggestions.length > 0) setShowSuggestions(true)
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder={
-                    rawType === 'tv'
-                      ? 'Search shows (e.g. Stranger Things)...'
-                      : rawType === 'movie'
-                        ? 'Search movies (e.g. Inception)...'
-                        : 'Search movies, shows & more...'
-                  }
-                  aria-label="Search"
-                  autoComplete="off"
-                  spellCheck="false"
-                />
-                {isSuggesting && <span className="browseSearchSpinner" aria-hidden="true" />}
-                {draft && (
-                  <button
-                    type="button"
-                    className="browseSearchClear"
-                    onClick={clearSearch}
-                    aria-label="Clear"
-                  >
-                    <Icon name="x" />
-                  </button>
-                )}
-              </form>
-
-              {showSuggestions && draft.trim().length >= 2 && (
-                <div className="searchSuggestionsDropdown" role="listbox" aria-label="Search suggestions">
-                  {isSuggesting && suggestions.length === 0 ? (
-                    <div className="searchSuggestionsLoading">
-                      <span className="browseSearchSpinner" aria-hidden="true" />
-                      <span>Searching matching titles...</span>
-                    </div>
-                  ) : suggestions.length === 0 && hasSearchedSuggestions ? (
-                    <div className="searchSuggestionsEmpty">
-                      <span>No matching movies or shows for “{draft}”. Press Enter to search library.</span>
-                    </div>
-                  ) : suggestions.length > 0 ? (
-                    <>
-                      <div className="searchSuggestionsHeader">
-                        <span>Matching suggestions</span>
-                        <span>{suggestions.length} results</span>
-                      </div>
-                      {suggestions.map((item, idx) => {
-                        const isSelected = selectedIndex === idx
-                        return (
-                          <div
-                            key={`${item.type}-${item.id}`}
-                            className={`searchSuggestionItem ${isSelected ? 'is-selected' : ''}`}
-                            onClick={() => selectSuggestion(item)}
-                            onMouseEnter={() => setSelectedIndex(idx)}
-                            role="option"
-                            aria-selected={isSelected}
-                          >
-                            {item.poster ? (
-                              <img
-                                src={item.poster}
-                                alt=""
-                                className="searchSuggestionPoster"
-                                loading="lazy"
-                                width={38}
-                                height={54}
-                              />
-                            ) : (
-                              <div className="searchSuggestionPosterFallback" aria-hidden="true">
-                                <Icon name={item.type === 'tv' ? 'tv' : 'film'} />
-                              </div>
-                            )}
-                            <div className="searchSuggestionInfo">
-                              <span className="searchSuggestionTitle">{item.title}</span>
-                              <div className="searchSuggestionMeta">
-                                <span className={`searchSuggestionBadge ${item.type}`}>
-                                  {item.type === 'tv' ? 'Series' : 'Movie'}
-                                </span>
-                                {item.year && <span className="searchSuggestionYear">{item.year}</span>}
-                                {item.rating && (
-                                  <span className="searchSuggestionRating">
-                                    <Icon name="star" /> {item.rating}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <span className="searchSuggestionAction" aria-hidden="true">
-                              <Icon name="arrow-right" />
-                            </span>
-                          </div>
-                        )
-                      })}
-                      <button
-                        type="button"
-                        className={`searchSuggestionFooter ${selectedIndex === suggestions.length ? 'is-selected' : ''}`}
-                        onClick={onSearch}
-                        onMouseEnter={() => setSelectedIndex(suggestions.length)}
-                      >
-                        <span>
-                          Search all results for “<strong>{draft}</strong>”
-                        </span>
-                        <Icon name="arrow-right" />
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-              )}
-            </div>
-
-            <div className="browseTypePills" role="tablist" aria-label="Filter results">
+      <main className="discoverPage">
+        {/* Top Filter Bar */}
+        <div className="discoverTopBar">
+          <div className="discoverFiltersGroup">
+            {/* Type Toggle: [ Movies | TV shows ] */}
+            <div className="discoverTypeToggle" role="tablist" aria-label="Media type">
               <button
                 type="button"
-                className={!rawType ? 'is-on' : ''}
-                onClick={() => setFilters({ type: '' })}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                className={rawType === 'movie' ? 'is-on' : ''}
+                className={`discoverTypeBtn ${type === 'movie' ? 'is-active' : ''}`}
                 onClick={() => setFilters({ type: 'movie' })}
+                role="tab"
+                aria-selected={type === 'movie'}
               >
                 Movies
               </button>
               <button
                 type="button"
-                className={rawType === 'tv' ? 'is-on' : ''}
+                className={`discoverTypeBtn ${type === 'tv' ? 'is-active' : ''}`}
                 onClick={() => setFilters({ type: 'tv' })}
+                role="tab"
+                aria-selected={type === 'tv'}
               >
-                Shows
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Dedicated Movies & Shows Category Tab Layout */}
-        {!isSearchPage && (
-          <div className="categoryHeroHeader">
-            <div className="categoryHeroTop">
-              <div className="categoryHeroTitleBlock">
-                <div className="categoryHeroIcon">
-                  <Icon name={type === 'tv' ? 'tv' : 'film'} />
-                </div>
-                <div>
-                  <h1 className="categoryHeroTitle">
-                    {type === 'tv' ? 'TV Shows' : 'Movies'}
-                    {genreName ? <span> · {genreName}</span> : null}
-                  </h1>
-                  {total > 0 && <p className="categoryHeroSub">{total.toLocaleString()} titles available</p>}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className={`categorySearchBtn ${showCategorySearch ? 'is-active' : ''}`}
-                onClick={() => {
-                  setShowCategorySearch((prev) => !prev)
-                  if (!showCategorySearch) {
-                    setTimeout(() => inputRef.current?.focus(), 80)
-                  }
-                }}
-                aria-label={`Search ${type === 'tv' ? 'shows' : 'movies'}`}
-              >
-                <Icon name="search" />
-                <span>{showCategorySearch ? 'Close' : 'Search'}</span>
+                TV shows
               </button>
             </div>
 
-            {showCategorySearch && (
-              <div className="browseSearchWrap categorySearchDrawer" ref={searchContainerRef}>
-                <form className="browseSearch" onSubmit={onSearch} role="search">
-                  <Icon name="search" />
-                  <input
-                    ref={inputRef}
-                    value={draft}
-                    onChange={(e) => {
-                      setDraft(e.target.value)
-                      setSelectedIndex(-1)
-                    }}
-                    onFocus={() => {
-                      if (suggestions.length > 0) setShowSuggestions(true)
-                    }}
-                    onKeyDown={handleKeyDown}
-                    placeholder={
-                      type === 'tv'
-                        ? 'Search shows (e.g. Stranger Things)...'
-                        : 'Search movies (e.g. Inception)...'
-                    }
-                    aria-label="Search"
-                    autoComplete="off"
-                    spellCheck="false"
-                  />
-                  {isSuggesting && <span className="browseSearchSpinner" aria-hidden="true" />}
-                  {draft && (
-                    <button
-                      type="button"
-                      className="browseSearchClear"
-                      onClick={clearSearch}
-                      aria-label="Clear"
-                    >
-                      <Icon name="x" />
-                    </button>
-                  )}
-                </form>
+            {/* Filter Pills */}
+            <DropdownPill
+              label="Genre"
+              activeLabel={activeGenreLabel}
+              options={currentGenres}
+              value={genre}
+              onChange={(val) => setFilters({ genre: val })}
+              isOpen={activeDropdown === 'genre'}
+              onToggle={() => toggleDropdown('genre')}
+            />
 
-                {showSuggestions && draft.trim().length >= 2 && (
-                  <div className="searchSuggestionsDropdown" role="listbox" aria-label="Search suggestions">
-                    {suggestions.map((item, idx) => (
-                      <div
-                        key={`${item.type}-${item.id}`}
-                        className={`searchSuggestionItem ${selectedIndex === idx ? 'is-selected' : ''}`}
-                        onClick={() => selectSuggestion(item)}
-                        role="option"
-                      >
-                        {item.poster ? (
-                          <img src={item.poster} alt="" className="searchSuggestionPoster" width={38} height={54} />
-                        ) : (
-                          <div className="searchSuggestionPosterFallback">
-                            <Icon name={item.type === 'tv' ? 'tv' : 'film'} />
-                          </div>
-                        )}
-                        <div className="searchSuggestionInfo">
-                          <span className="searchSuggestionTitle">{item.title}</span>
-                          <div className="searchSuggestionMeta">
-                            <span className={`searchSuggestionBadge ${item.type}`}>
-                              {item.type === 'tv' ? 'Series' : 'Movie'}
-                            </span>
-                            {item.year && <span className="searchSuggestionYear">{item.year}</span>}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            <DropdownPill
+              label="Year"
+              activeLabel={activeYearLabel}
+              options={YEARS}
+              value={year}
+              onChange={(val) => setFilters({ year: val })}
+              isOpen={activeDropdown === 'year'}
+              onToggle={() => toggleDropdown('year')}
+            />
 
-            <div className="categoryNavControls">
-              <div className="browseSorts" role="group" aria-label="Sort">
-                {sorts.map((s) => (
-                  <button
-                    type="button"
-                    key={s.value}
-                    className={activeSort === s.value ? 'is-on' : ''}
-                    onClick={() => setFilters({ sort: s.value })}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
+            <DropdownPill
+              label="Rating"
+              activeLabel={activeRatingLabel}
+              options={RATINGS}
+              value={rating}
+              onChange={(val) => setFilters({ rating: val })}
+              isOpen={activeDropdown === 'rating'}
+              onToggle={() => toggleDropdown('rating')}
+            />
 
-              {genres.length > 0 && (
-                <div className="browseChips" role="list">
-                  <button
-                    type="button"
-                    className={!genre ? 'is-on' : ''}
-                    onClick={() => setFilters({ genre: '' })}
-                  >
-                    All Genres
-                  </button>
-                  {genres.map((g) => (
-                    <button
-                      type="button"
-                      key={g.id}
-                      className={String(genre) === String(g.id) ? 'is-on' : ''}
-                      onClick={() => setFilters({ genre: String(g.id) })}
-                    >
-                      {g.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <DropdownPill
+              label="Language"
+              activeLabel={activeLangLabel}
+              options={LANGUAGES}
+              value={language}
+              onChange={(val) => setFilters({ language: val })}
+              isOpen={activeDropdown === 'language'}
+              onToggle={() => toggleDropdown('language')}
+            />
+
+            <DropdownPill
+              label="Length"
+              activeLabel={activeLengthLabel}
+              options={LENGTHS}
+              value={length}
+              onChange={(val) => setFilters({ length: val })}
+              isOpen={activeDropdown === 'length'}
+              onToggle={() => toggleDropdown('length')}
+            />
+
+            <DropdownPill
+              label="Service"
+              activeLabel={activeServiceLabel}
+              options={SERVICES}
+              value={service}
+              onChange={(val) => setFilters({ service: val })}
+              isOpen={activeDropdown === 'service'}
+              onToggle={() => toggleDropdown('service')}
+            />
+          </div>
+
+          {/* Sort Dropdown on Right */}
+          <div className="discoverSortGroup">
+            <span className="sortLabel">Sort:</span>
+            <DropdownPill
+              label="Most popular"
+              activeLabel={activeSortLabel}
+              options={SORTS}
+              value={sort}
+              onChange={(val) => setFilters({ sort: val })}
+              isOpen={activeDropdown === 'sort'}
+              onToggle={() => toggleDropdown('sort')}
+              align="right"
+            />
+          </div>
+        </div>
+
+        {/* Sub-header row: 10,000+ TITLES & [ PICK ONE FOR ME ] */}
+        <div className="discoverSubhead">
+          <div className="discoverTitleCount">
+            {total >= 10000 ? '10,000+ TITLES' : `${total.toLocaleString()} TITLES`}
+          </div>
+
+          <button
+            type="button"
+            className="discoverPickBtn"
+            onClick={() => setSurpriseOpen(true)}
+            aria-label="Pick one for me"
+          >
+            <Icon name="dice" />
+            <span>PICK ONE FOR ME</span>
+          </button>
+        </div>
+
+        {/* Search query banner if active search */}
+        {q && (
+          <div className="discoverSearchBanner">
+            <span>Results for “{q}”</span>
+            <button
+              type="button"
+              className="discoverSearchClearBtn"
+              onClick={() => setFilters({ q: '' })}
+            >
+              <Icon name="x" /> Clear search
+            </button>
           </div>
         )}
 
-        {isSearchPage && q && (
-          <div className="browseHead">
-            <h1>{heading}</h1>
-            {total > 0 && <p>{total.toLocaleString()} titles</p>}
-          </div>
-        )}
-
-        {status === 'error' && <p className="homeError">Could not load this catalog.</p>}
-        {status === 'empty' && <p className="browseEmpty">Nothing with a poster for these filters.</p>}
-
+        {/* Loading state for page 1 */}
         {status === 'loading' && items.length === 0 && (
-          <section className="browseGrid" aria-hidden="true">
-            {Array.from({ length: 12 }, (_, i) => (
-              <span key={i} className="browseSkel" />
+          <section className="discoverGrid" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, i) => (
+              <span key={i} className="discoverSkel" />
             ))}
           </section>
         )}
 
-        <section className="browseGrid">
+        {/* Empty & Error states */}
+        {status === 'empty' && (
+          <div className="discoverEmptyState">
+            <Icon name="film" />
+            <p>No titles matched your filters. Try adjusting your filter selection.</p>
+            <button
+              type="button"
+              className="discoverResetBtn"
+              onClick={() => setFilters({ genre: '', year: '', rating: '', language: '', length: '', service: '', q: '' })}
+            >
+              Reset all filters
+            </button>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="discoverEmptyState">
+            <p>Could not load titles right now. Please try again.</p>
+          </div>
+        )}
+
+        {/* Media Grid */}
+        <section className="discoverGrid">
           {items.map((m) => {
             const isShow = m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'
             return (
@@ -690,29 +650,24 @@ export default function Explore() {
           })}
         </section>
 
+        {/* Loading more skeleton */}
         {status === 'more' && (
-          <section className="browseGrid browseGrid--loadingMore" aria-hidden="true" style={{ marginTop: '14px' }}>
+          <section className="discoverGrid discoverGrid--loadingMore" aria-hidden="true">
             {Array.from({ length: 6 }, (_, i) => (
-              <span key={`more-skel-${i}`} className="browseSkel" />
+              <span key={`more-skel-${i}`} className="discoverSkel" />
             ))}
           </section>
         )}
 
+        {/* Infinite scroll sentinel */}
         {hasMore && status !== 'error' && status !== 'empty' && (
-          <div ref={sentinelRef} style={{ height: '20px', width: '100%', pointerEvents: 'none' }} />
-        )}
-
-        {status !== 'empty' && status !== 'error' && items.length > 0 && hasMore && (
-          <button
-            type="button"
-            className="browseMore"
-            disabled={status === 'more'}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {status === 'more' ? 'Loading…' : 'Load more'}
-          </button>
+          <div ref={sentinelRef} style={{ height: '30px', width: '100%', pointerEvents: 'none' }} />
         )}
       </main>
+
+      {/* Surprise / Random Title Modal */}
+      <SurpriseModal isOpen={surpriseOpen} onClose={() => setSurpriseOpen(false)} />
+
       <Footer />
     </>
   )

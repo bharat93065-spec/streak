@@ -137,6 +137,16 @@ const PATHS = {
       <rect x="3" y="14" width="7" height="7" rx="1.5" />
     </>
   ),
+  dice: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" ry="3" />
+      <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="8" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="16" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="16" r="1.5" fill="currentColor" stroke="none" />
+    </>
+  ),
   shuffle: (
     <>
       <polyline points="16 3 21 3 21 8" />
