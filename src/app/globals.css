@@ -121,27 +121,54 @@ a {
     align-items: center;
     text-decoration: none;
     line-height: 1;
-    background: rgba(18, 18, 24, 0.78);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    border-radius: 9999px;
-    padding: 5px 18px 3px;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.25s ease,
-                border-color 0.2s ease,
-                box-shadow 0.25s ease;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 0;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.2s ease;
 }
 .Header.is-scrolled .HeaderBrand {
-    background: rgba(22, 22, 30, 0.85);
-    border-color: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    background: transparent;
+    border: none;
+    box-shadow: none;
 }
 .HeaderBrand:hover {
-    transform: translateY(-1px);
-    border-color: rgba(229, 9, 20, 0.45);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 18px rgba(229, 9, 20, 0.25);
+    transform: translateY(-1px) scale(1.02);
+}
+
+.brandLogoWrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    line-height: 1;
+    user-select: none;
+}
+
+.brandLogoEmblem {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: block;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+}
+
+.HeaderBrand:hover .brandLogoEmblem,
+.titleBarBrand:hover .brandLogoEmblem {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 10px rgba(229, 9, 20, 0.75));
+}
+
+.brandLogoText {
+    font-family: var(--font-body);
+    font-size: 21.5px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    line-height: 1;
+    display: inline-block;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
 }
 .HeaderBrand .brandWord,
 .titleBarBrand .brandWord {
@@ -527,13 +554,21 @@ a {
         pointer-events: auto;
         top: auto;
         left: auto;
-        padding: 6px 14px 5px;
-        border-radius: 9999px;
-        background: rgba(14, 14, 20, 0.92);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+        padding: 0;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+    .brandLogoWrap {
+        gap: 7px;
+    }
+    .brandLogoEmblem {
+        width: 27px;
+        height: 27px;
+    }
+    .brandLogoText {
+        font-size: 18px;
+        letter-spacing: -0.02em;
     }
     .HeaderBrand .brandWord {
         font-size: 1.35rem;
@@ -1982,12 +2017,14 @@ a {
     align-items: center;
     text-decoration: none;
     line-height: 1;
-    background: #141418b3;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 3px 12px 2px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 0;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.titleBarBrand:hover {
+    transform: translateY(-1px) scale(1.02);
 }
 .titleBarBrand .brandWord {
     font-size: 1.35rem;

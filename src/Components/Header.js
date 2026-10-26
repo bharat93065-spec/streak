@@ -6,6 +6,7 @@ import Icon from "./Icon";
 import CommandPalette from "./CommandPalette";
 import SurpriseModal from "./SurpriseModal";
 import AdsToggle from "./AdsToggle";
+import BrandLogo from "./BrandLogo";
 
 function HeaderNavLinks({ openSearch, cmdOpen }) {
     const pathname = usePathname()
@@ -165,9 +166,7 @@ export default function Header(){
             <header className={`Header ${scrolled ? 'is-scrolled' : ''}`}>
                 <div className="HeaderInner">
                     <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
-                        <span className="brandWord">4MOVIE</span>
-                        <span className="brandDot" aria-hidden="true" />
-                        <span className="brandTld">IN</span>
+                        <BrandLogo />
                     </Link>
 
                     <Suspense fallback={<HeaderNavFallback openSearch={openSearch} cmdOpen={cmdOpen} />}>

@@ -13,6 +13,7 @@ import PersonModal from '../Components/PersonModal'
 import CommandPalette from '../Components/CommandPalette'
 import ShareModal from '../Components/ShareModal'
 import AdsToggle from '../Components/AdsToggle'
+import BrandLogo from '../Components/BrandLogo'
 
 const API = '/api/tmdb'
 const KEY = '84120436235fe71398e95a662f44db8b'
@@ -182,9 +183,7 @@ export default function Title({ kind }) {
         <Icon name="chevron-left" />
       </button>
       <Link href="/" className="titleBarBrand" aria-label="4movie.in Home">
-        <span className="brandWord">4MOVIE</span>
-        <span className="brandDot" aria-hidden="true" />
-        <span className="brandTld">IN</span>
+        <BrandLogo />
       </Link>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <AdsToggle />
