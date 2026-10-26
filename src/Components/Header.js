@@ -18,6 +18,7 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
         if (href === '/tv') return pathname === '/tv' || pathname === '/shows'
         if (href === '/discover' || href === '/browse') return pathname === '/discover' || pathname === '/browse'
         if (href === '/list') return pathname === '/list'
+        if (href === '/search') return pathname === '/search'
         if (href === '/settings') return pathname === '/settings'
         return false
     }
@@ -47,16 +48,15 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
 
             <span className="navDiv" aria-hidden="true" />
 
-            <button
-                type="button"
+            <Link
+                href="/search"
                 aria-label="Search"
                 title="Search"
-                className={`navIcon navSearchIconBtn ${cmdOpen ? 'is-active' : ''}`}
-                onClick={openSearch}
+                className={`navIcon navSearchIconBtn ${isActive('/search') || cmdOpen ? 'is-active' : ''}`}
             >
                 <Icon name="search" />
                 <span className="navLabel">Search</span>
-            </button>
+            </Link>
 
             <Link
                 href="/settings"
@@ -97,16 +97,15 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
 
             <span className="navDiv" aria-hidden="true" />
 
-            <button
-                type="button"
+            <Link
+                href="/search"
                 aria-label="Search"
                 title="Search"
-                className={`navIcon navSearchIconBtn ${cmdOpen ? 'is-active' : ''}`}
-                onClick={openSearch}
+                className={`navIcon navSearchIconBtn ${pathname === '/search' || cmdOpen ? 'is-active' : ''}`}
             >
                 <Icon name="search" />
                 <span className="navLabel">Search</span>
-            </button>
+            </Link>
 
             <Link
                 href="/settings"

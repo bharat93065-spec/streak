@@ -8946,3 +8946,359 @@ body:has(:fullscreen) .HeaderNav {
         font-size: 10.5px;
     }
 }
+
+/* =====================================================================
+   SEARCH PAGE (7movies style)
+   ===================================================================== */
+.searchPage {
+    min-height: 100vh;
+    padding-top: calc(var(--header-h, 72px) + 32px);
+    padding-left: clamp(16px, 4vw, 54px);
+    padding-right: clamp(16px, 4vw, 54px);
+    padding-bottom: 80px;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* Hero Section */
+.searchHero {
+    text-align: center;
+    margin-bottom: 50px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.searchTag {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: #8e95a5;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+}
+
+.searchHeroTitle {
+    font-size: clamp(2.4rem, 5vw, 3.8rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin-bottom: 12px;
+}
+
+.searchHeroSubtitle {
+    font-size: 15.5px;
+    color: #94a3b8;
+    line-height: 1.5;
+    max-width: 580px;
+    margin: 0 auto 36px auto;
+}
+
+/* Search Bar Input Container */
+.searchBarContainer {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.searchBarInput {
+    width: 100%;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    padding: 0 52px 0 54px;
+    font-size: 16px;
+    color: #ffffff;
+    outline: none;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.searchBarInput::placeholder {
+    color: #64748b;
+    font-size: 15.5px;
+}
+
+.searchBarInput:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.searchBarInput:focus {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.38);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+}
+
+.searchBarIcon {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #64748b;
+    width: 19px;
+    height: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.searchBarIcon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.searchBarSpinner {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: searchSpin 0.7s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes searchSpin {
+    to { transform: translateY(-50%) rotate(360deg); }
+}
+
+.searchBarClearBtn {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.searchBarClearBtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.searchBarClearBtn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* Filter pills when searching */
+.searchFilterPills {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9999px;
+    padding: 3px;
+    gap: 3px;
+    margin-top: 22px;
+}
+
+.searchFilterPill {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+}
+
+.searchFilterPill:hover {
+    color: #ffffff;
+}
+
+.searchFilterPill.is-active {
+    background: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Results & Trending Sections */
+.searchSection {
+    margin-top: 10px;
+}
+
+.searchSectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.searchSectionTitle {
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.searchSectionCount {
+    font-size: 13.5px;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+/* Media Grid */
+.searchGrid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+}
+
+.searchGrid .movieCard {
+    margin: 0;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14141c;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+}
+
+.searchGrid .movieCard:hover,
+.searchGrid .movieCard:focus-visible {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7), 0 0 16px rgba(229, 9, 20, 0.22);
+}
+
+.searchGrid .movieCard img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+/* Skeletons */
+.searchSkel {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #181922 25%, #242533 50%, #181922 75%);
+    background-size: 200% 100%;
+    animation: searchSkelShimmer 1.4s infinite;
+}
+
+@keyframes searchSkelShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Empty State */
+.searchEmptyState {
+    text-align: center;
+    padding: 70px 20px;
+    color: #94a3b8;
+}
+
+.searchEmptyState .ic {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.searchEmptyState h3 {
+    font-size: 19px;
+    color: #ffffff;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.searchEmptyState p {
+    font-size: 14.5px;
+    color: #94a3b8;
+    max-width: 440px;
+    margin: 0 auto 20px auto;
+    line-height: 1.5;
+}
+
+.searchResetBtn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9999px;
+    padding: 8px 22px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.searchResetBtn:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+/* Responsive Grid Breakpoints */
+@media (max-width: 1400px) {
+    .searchGrid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+    }
+}
+
+@media (max-width: 1050px) {
+    .searchGrid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    .searchPage {
+        padding-top: calc(var(--header-h, 72px) + 20px);
+        padding-bottom: 60px;
+    }
+
+    .searchHero {
+        margin-bottom: 32px;
+    }
+
+    .searchHeroSubtitle {
+        font-size: 14px;
+        margin-bottom: 24px;
+    }
+
+    .searchBarInput {
+        height: 50px;
+        font-size: 15px;
+    }
+
+    .searchGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .searchGrid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    .searchHeroTitle {
+        font-size: 2rem;
+    }
+}
