@@ -201,15 +201,29 @@ async function fetchUpstream(url, extra = {}) {
 }
 
 export async function GET(request) {
-  // Optional: proxy to full backend if configured
-  const backend = process.env.BACKEND_URL;
-  if (backend) {
-    const url = new URL("/api/hls-proxy", backend.replace(/\/$/, ""));
-    request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
-    const res = await fetch(url.href, {
-      headers: request.headers.get("range") ? { Range: request.headers.get("range") } : {},
-    });
-    return new Response(res.body, { status: res.status, headers: res.headers });
+  // Optional: proxy to multiple backends / external workers with load balancing & failover
+  const backendsRaw = process.env.BACKEND_URL || process.env.WORKER_STREAM_PROXY_URL || "";
+  const backends = backendsRaw
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  if (backends.length > 0) {
+    const shuffled = [...backends].sort(() => Math.random() - 0.5);
+    for (const backend of shuffled) {
+      try {
+        const pathname = backend.includes("workers.dev") ? "/hls-proxy" : "/api/hls-proxy";
+        const url = new URL(pathname, backend);
+        request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+        const res = await fetch(url.href, {
+          headers: request.headers.get("range") ? { Range: request.headers.get("range") } : {},
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.ok || res.status === 206) {
+          return new Response(res.body, { status: res.status, headers: res.headers });
+        }
+      } catch {}
+    }
   }
 
   const target = request.nextUrl.searchParams.get("url");

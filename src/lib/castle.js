@@ -110,6 +110,20 @@ async function decrypt(cryptoKey, iv, encText) {
   return safeJsonParse(new TextDecoder().decode(decryptedBuf));
 }
 
+function getWorkerUrls() {
+  const raw = process.env.WORKER_STREAM_PROXY_URL || process.env.WORKER_STREAM_PROXY_URLS || "";
+  return raw
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+}
+
+function pickWorkerUrl(urls, offset = 0) {
+  if (!urls || !urls.length) return "";
+  const idx = (Math.floor(Math.random() * urls.length) + offset) % urls.length;
+  return urls[idx];
+}
+
 export async function getCastleStreams({ tmdbId, type = "movie", season = 1, episode = 1, title = null, year = null }) {
   const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
   const cached = streamCache.get(cacheKey);
@@ -117,32 +131,36 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
     return cached.streams;
   }
 
-  // 1. External Worker stream proxy (if configured)
-  const workerUrl = (process.env.WORKER_STREAM_PROXY_URL || "").replace(/\/+$/, "");
+  // 1. External Worker stream proxy (supports multiple worker accounts for load balancing and failover)
+  const workerUrls = getWorkerUrls();
   const workerKey = process.env.WORKER_API_KEY || "";
-  if (workerUrl) {
-    try {
-      const p = new URLSearchParams({
-        tmdb: String(tmdbId || ""),
-        type,
-        season: String(season),
-        episode: String(episode),
-      });
-      if (title) p.set("title", title);
-      if (year) p.set("year", String(year));
+  if (workerUrls.length > 0) {
+    const p = new URLSearchParams({
+      tmdb: String(tmdbId || ""),
+      type,
+      season: String(season),
+      episode: String(episode),
+    });
+    if (title) p.set("title", title);
+    if (year) p.set("year", String(year));
 
-      const wRes = await fetch(`${workerUrl}/castle?${p.toString()}`, {
-        headers: workerKey ? { "X-API-Key": workerKey } : {},
-        signal: AbortSignal.timeout(6000),
-      });
-      if (wRes.ok) {
-        const wJson = await wRes.json();
-        if (wJson?.ok && Array.isArray(wJson.streams) && wJson.streams.length > 0) {
-          streamCache.set(cacheKey, { at: Date.now(), streams: wJson.streams });
-          return wJson.streams;
+    // Try workers in randomized order for 50/50 load balancing, with automatic failover
+    const shuffled = [...workerUrls].sort(() => Math.random() - 0.5);
+    for (const wUrl of shuffled) {
+      try {
+        const wRes = await fetch(`${wUrl}/castle?${p.toString()}`, {
+          headers: workerKey ? { "X-API-Key": workerKey } : {},
+          signal: AbortSignal.timeout(6000),
+        });
+        if (wRes.ok) {
+          const wJson = await wRes.json();
+          if (wJson?.ok && Array.isArray(wJson.streams) && wJson.streams.length > 0) {
+            streamCache.set(cacheKey, { at: Date.now(), streams: wJson.streams });
+            return wJson.streams;
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }
   }
 
   // 2. Fetch TMDB details if title or year are missing
@@ -342,8 +360,9 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
         const quality = resMatch ? `${resMatch[1]}p` : "720p";
 
         const audioParam = langCode ? `&audio=${encodeURIComponent(langCode)}` : "";
-        const proxiedUrl = workerUrl
-          ? `${workerUrl}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`
+        const chosenWorker = pickWorkerUrl(workerUrls, idx);
+        const proxiedUrl = chosenWorker
+          ? `${chosenWorker}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`
           : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`;
 
         return {
@@ -400,8 +419,9 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
           if (videoUrl && !videoUrl.includes("preview") && !videoUrl.includes("_preview_")) {
             const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
             const quality = resMatch ? `${resMatch[1]}p` : "720p";
-            const proxiedUrl = workerUrl
-              ? `${workerUrl}/hls-proxy?url=${encodeURIComponent(videoUrl)}`
+            const chosenWorker = pickWorkerUrl(workerUrls);
+            const proxiedUrl = chosenWorker
+              ? `${chosenWorker}/hls-proxy?url=${encodeURIComponent(videoUrl)}`
               : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}`;
 
             streams.push({

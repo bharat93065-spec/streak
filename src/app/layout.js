@@ -134,6 +134,41 @@ export default function RootLayout({ children }) {
       for(var b = 0; b < bad.length; b++) bad[b].remove();
     }catch(err){}
   }
+
+  // 6. Zero-downtime Cloudflare Worker limit resilience & automatic failover to direct TMDB API
+  try {
+    var origFetch = window.fetch;
+    var tmdbLimitExceeded = false;
+    window.fetch = function(input, init){
+      try {
+        var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
+        if(url && (url.indexOf('/api/tmdb/') !== -1 || url.indexOf('/api/tmdb?') !== -1)){
+          var directUrl = url.replace(/^https?:\/\/[^\/]+/, '');
+          directUrl = directUrl.replace(/^\/?api\/tmdb\/?/, 'https://api.themoviedb.org/3/');
+          if(!directUrl.startsWith('http')){
+            directUrl = 'https://api.themoviedb.org/3/' + directUrl;
+          }
+          if(tmdbLimitExceeded){
+            return origFetch.call(this, directUrl, init);
+          }
+          return origFetch.call(this, input, init).then(function(res){
+            if(res && (res.ok || (res.status >= 200 && res.status < 300))){
+              return res;
+            }
+            if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
+              tmdbLimitExceeded = true;
+              return origFetch(directUrl, init);
+            }
+            return res;
+          }).catch(function(){
+            tmdbLimitExceeded = true;
+            return origFetch(directUrl, init);
+          });
+        }
+      } catch(e){}
+      return origFetch.apply(this, arguments);
+    };
+  } catch(e){}
 })();
 }catch(e){}`
           }}
