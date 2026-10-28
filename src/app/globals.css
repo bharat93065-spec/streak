@@ -2389,6 +2389,11 @@ body:has(:fullscreen) .HeaderNav {
 .streamPlayerContainer:has(.playerGestureHUD.is-volume) .art-notice {
     display: none !important;
 }
+@media (max-width: 768px) {
+    .streamPlayerContainer .art-notice {
+        display: none !important;
+    }
+}
 
 /* Mobile Brightness Dimmer Overlay */
 .playerBrightnessDimmer {

@@ -144,11 +144,14 @@ export default function StreamPlayer({
 
     if (art) {
       try {
-        art.volume = clamped
         if (clamped > 0 && art.muted) {
           art.muted = false
         } else if (clamped === 0 && !art.muted) {
           art.muted = true
+        }
+        // Avoid triggering ArtPlayer's raw notice during active swipe
+        if (!wasSwipingRef.current) {
+          art.volume = clamped
         }
       } catch {}
     }
@@ -876,12 +879,14 @@ export default function StreamPlayer({
       const isMuted = Boolean(art?.muted || video?.muted)
       if (isMuted) {
         initialV = 0
+      } else if (typeof volumeRef.current === 'number' && !isNaN(volumeRef.current)) {
+        initialV = volumeRef.current
       } else if (typeof art?.volume === 'number') {
         initialV = art.volume
       } else if (typeof video?.volume === 'number') {
         initialV = video.volume
       } else {
-        initialV = volumeRef.current ?? 1.0
+        initialV = 1.0
       }
     }
 
