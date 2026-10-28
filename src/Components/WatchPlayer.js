@@ -196,6 +196,22 @@ export default function WatchPlayer({
     }
   }
 
+  // Lock mobile body & viewport to eliminate rubber-banding/elastic overflow and ensure 100dvh fit
+  useEffect(() => {
+    const origOverflow = document.body.style.overflow
+    const origTouchAction = document.body.style.touchAction
+    document.documentElement.classList.add('player-active')
+    document.body.classList.add('player-active')
+    document.body.style.overflow = 'hidden'
+    document.body.style.touchAction = 'none'
+    return () => {
+      document.documentElement.classList.remove('player-active')
+      document.body.classList.remove('player-active')
+      document.body.style.overflow = origOverflow
+      document.body.style.touchAction = origTouchAction
+    }
+  }, [])
+
   // Reset episode end, intro, and countdown states on episode change
   useEffect(() => {
     setIsEnded(false)

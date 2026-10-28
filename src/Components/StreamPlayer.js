@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 
@@ -92,9 +92,79 @@ export default function StreamPlayer({
   introData,
 }) {
   const el = useRef(null)
+  const containerRef = useRef(null)
+  const dimmerRef = useRef(null)
   const artRef = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
   const lastTitleRef = useRef(title)
+
+  // Mobile Brightness State & Persistence (range: 0.1 to 1.5, default: 1.0)
+  const initialBrightness = (() => {
+    if (typeof window === 'undefined') return 1.0
+    try {
+      const val = parseFloat(localStorage.getItem('4movie.brightness'))
+      if (!isNaN(val) && val >= 0.1 && val <= 1.5) return val
+    } catch {}
+    return 1.0
+  })()
+  const brightnessRef = useRef(initialBrightness)
+  const [brightness, setBrightness] = useState(initialBrightness)
+
+  // Mobile Gesture HUD State (left: brightness, right: volume)
+  const [hud, setHud] = useState({ visible: false, type: 'brightness', pct: 100 })
+  const hudTimerRef = useRef(null)
+
+  // Mobile Double-tap 10s Seek Ripple State
+  const [seekRipple, setSeekRipple] = useState({ visible: false, side: 'left', text: '' })
+  const seekRippleTimerRef = useRef(null)
+
+  // Click suppression flags after swiping
+  const wasSwipingRef = useRef(false)
+  const lastTapRef = useRef(null)
+
+  // Synchronize CSS brightness filter and physical dimmer overlay
+  const applyBrightness = useCallback((bVal) => {
+    if (dimmerRef.current) {
+      if (bVal < 1.0) {
+        const opacity = Math.min(Math.max((1.0 - bVal) * 0.85, 0), 0.85)
+        dimmerRef.current.style.opacity = String(opacity)
+      } else {
+        dimmerRef.current.style.opacity = '0'
+      }
+    }
+    const video = el.current?.querySelector('video')
+    if (video) {
+      if (bVal > 1.0) {
+        video.style.filter = `brightness(${bVal.toFixed(2)})`
+      } else if (bVal < 1.0) {
+        video.style.filter = `brightness(${Math.max(bVal, 0.4).toFixed(2)})`
+      } else {
+        video.style.filter = 'none'
+      }
+    }
+  }, [])
+
+  const triggerHud = useCallback((type, pct) => {
+    if (hudTimerRef.current) clearTimeout(hudTimerRef.current)
+    setHud({ visible: true, type, pct })
+  }, [])
+
+  const hideHudAfterDelay = useCallback((delay = 900) => {
+    if (hudTimerRef.current) clearTimeout(hudTimerRef.current)
+    hudTimerRef.current = setTimeout(() => {
+      setHud((prev) => ({ ...prev, visible: false }))
+      hudTimerRef.current = null
+    }, delay)
+  }, [])
+
+  const triggerSeekRipple = useCallback((side, text) => {
+    if (seekRippleTimerRef.current) clearTimeout(seekRippleTimerRef.current)
+    setSeekRipple({ visible: true, side, text })
+    seekRippleTimerRef.current = setTimeout(() => {
+      setSeekRipple((prev) => ({ ...prev, visible: false }))
+      seekRippleTimerRef.current = null
+    }, 650)
+  }, [])
 
   // If title changes (new movie/episode), reset playback position
   if (lastTitleRef.current !== title) {
@@ -490,6 +560,31 @@ export default function StreamPlayer({
 
     artRef.current = art
 
+    // Keep Artplayer responsive to mobile orientation changes and window resizes
+    const handleResize = () => {
+      if (art && !art.isDestroy) {
+        try { art.resize() } catch {}
+      }
+    }
+    window.addEventListener('resize', handleResize)
+    window.addEventListener('orientationchange', handleResize)
+    let ro = null
+    if (typeof ResizeObserver !== 'undefined' && el.current) {
+      ro = new ResizeObserver(() => {
+        handleResize()
+      })
+      ro.observe(el.current)
+    }
+
+    art.on('ready', () => {
+      applyBrightness(brightnessRef.current)
+      handleResize()
+    })
+    art.on('video:loadedmetadata', () => {
+      applyBrightness(brightnessRef.current)
+      handleResize()
+    })
+
     // Ensure fullscreen toggles expand the entire .watchPlayer UI so all controls, overlays, and drawer remain visible
     try {
       Object.defineProperty(art, 'fullscreen', {
@@ -602,6 +697,11 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
+      window.removeEventListener('resize', handleResize)
+      window.removeEventListener('orientationchange', handleResize)
+      if (ro) {
+        try { ro.disconnect() } catch {}
+      }
       if (playerRef) {
         playerRef.current = null
       }
@@ -687,5 +787,268 @@ export default function StreamPlayer({
     }
   }, [introData])
 
-  return <div ref={el} className="streamPlayer" />
+  // Touch Gestures Effect: Vertical swipes for Brightness (left) & Volume (right), Double-tap 10s seek
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    let startX = 0
+    let startY = 0
+    let startTime = 0
+    let isSwiping = false
+    let swipeSide = null // 'brightness' | 'volume'
+    let initialB = 1.0
+    let initialV = 1.0
+    let swipeClearTimer = null
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) return
+
+      // Don't hijack touches on control bars, menus, buttons, skip prompts, or episodes drawer
+      const target = e.target
+      if (
+        target.closest(
+          '.art-controls, .art-bottom, .art-settings, .art-contextmenu, .art-layer, .watchBar, .netflixSkipBtn, .autoNextCard, .unified-watch-episodes-panel, button, select, input, a'
+        )
+      ) {
+        return
+      }
+
+      const touch = e.touches[0]
+      const rect = container.getBoundingClientRect()
+      startX = touch.clientX
+      startY = touch.clientY
+      startTime = Date.now()
+      isSwiping = false
+
+      const relX = (startX - rect.left) / rect.width
+      swipeSide = relX < 0.5 ? 'brightness' : 'volume'
+      initialB = brightnessRef.current
+      initialV = artRef.current ? artRef.current.volume : 1.0
+    }
+
+    const onTouchMove = (e) => {
+      if (e.touches.length !== 1 || !swipeSide) return
+
+      const touch = e.touches[0]
+      const deltaX = touch.clientX - startX
+      const deltaY = startY - touch.clientY // Swiping up is positive (increase)
+
+      if (!isSwiping) {
+        if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX) * 1.1) {
+          isSwiping = true
+          wasSwipingRef.current = true
+        }
+      }
+
+      if (isSwiping) {
+        if (e.cancelable) e.preventDefault()
+        const rect = container.getBoundingClientRect()
+        const span = (rect.height || 350) * 0.75
+        const diff = deltaY / span
+
+        if (swipeSide === 'brightness') {
+          const nextB = Math.min(Math.max(initialB + diff, 0.1), 1.5)
+          brightnessRef.current = nextB
+          setBrightness(nextB)
+          applyBrightness(nextB)
+          const pct = Math.round(nextB * 100)
+          triggerHud('brightness', pct)
+        } else {
+          const nextV = Math.min(Math.max(initialV + diff, 0), 1.0)
+          if (artRef.current) {
+            artRef.current.volume = nextV
+            if (nextV > 0 && artRef.current.muted) artRef.current.muted = false
+            else if (nextV === 0 && !artRef.current.muted) artRef.current.muted = true
+          }
+          const pct = Math.round(nextV * 100)
+          triggerHud('volume', pct)
+        }
+      }
+    }
+
+    const onTouchEnd = (e) => {
+      if (isSwiping) {
+        if (e.cancelable) e.preventDefault()
+        isSwiping = false
+        hideHudAfterDelay(850)
+
+        // Block synthetic clicks from triggering play/pause
+        if (swipeClearTimer) clearTimeout(swipeClearTimer)
+        swipeClearTimer = setTimeout(() => {
+          wasSwipingRef.current = false
+        }, 350)
+
+        if (swipeSide === 'brightness') {
+          try {
+            localStorage.setItem('4movie.brightness', String(brightnessRef.current))
+          } catch {}
+        }
+        swipeSide = null
+        return
+      }
+
+      // Quick double-tap seek detection if not swiping
+      const now = Date.now()
+      const elapsed = now - startTime
+      const touch = e.changedTouches?.[0]
+      if (touch && elapsed < 300) {
+        const deltaX = Math.abs(touch.clientX - startX)
+        const deltaY = Math.abs(touch.clientY - startY)
+        if (deltaX < 18 && deltaY < 18) {
+          const lastTap = lastTapRef.current
+          if (
+            lastTap &&
+            now - lastTap.time < 320 &&
+            Math.abs(touch.clientX - lastTap.x) < 45 &&
+            Math.abs(touch.clientY - lastTap.y) < 45
+          ) {
+            lastTapRef.current = null
+            const rect = container.getBoundingClientRect()
+            const relX = (touch.clientX - rect.left) / rect.width
+            if (relX < 0.38) {
+              // 10s Rewind
+              if (artRef.current) {
+                artRef.current.currentTime = Math.max((artRef.current.currentTime || 0) - 10, 0)
+              }
+              triggerSeekRipple('left', '-10s')
+              wasSwipingRef.current = true
+              if (swipeClearTimer) clearTimeout(swipeClearTimer)
+              swipeClearTimer = setTimeout(() => {
+                wasSwipingRef.current = false
+              }, 350)
+            } else if (relX > 0.62) {
+              // 10s Forward
+              if (artRef.current) {
+                const dur = artRef.current.duration || 0
+                artRef.current.currentTime = Math.min((artRef.current.currentTime || 0) + 10, dur)
+              }
+              triggerSeekRipple('right', '+10s')
+              wasSwipingRef.current = true
+              if (swipeClearTimer) clearTimeout(swipeClearTimer)
+              swipeClearTimer = setTimeout(() => {
+                wasSwipingRef.current = false
+              }, 350)
+            }
+          } else {
+            lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY }
+          }
+        }
+      }
+      swipeSide = null
+    }
+
+    const onTouchCancel = () => {
+      isSwiping = false
+      swipeSide = null
+      hideHudAfterDelay(300)
+      if (swipeClearTimer) clearTimeout(swipeClearTimer)
+      swipeClearTimer = setTimeout(() => {
+        wasSwipingRef.current = false
+      }, 200)
+    }
+
+    container.addEventListener('touchstart', onTouchStart, { passive: true })
+    container.addEventListener('touchmove', onTouchMove, { passive: false })
+    container.addEventListener('touchend', onTouchEnd, { passive: false })
+    container.addEventListener('touchcancel', onTouchCancel, { passive: true })
+
+    return () => {
+      container.removeEventListener('touchstart', onTouchStart)
+      container.removeEventListener('touchmove', onTouchMove)
+      container.removeEventListener('touchend', onTouchEnd)
+      container.removeEventListener('touchcancel', onTouchCancel)
+      if (swipeClearTimer) clearTimeout(swipeClearTimer)
+    }
+  }, [applyBrightness, triggerHud, hideHudAfterDelay, triggerSeekRipple])
+
+  return (
+    <div
+      ref={containerRef}
+      className="streamPlayerContainer"
+      onClickCapture={(e) => {
+        if (wasSwipingRef.current) {
+          e.stopPropagation()
+          e.preventDefault()
+        }
+      }}
+    >
+      <div ref={el} className="streamPlayer" />
+
+      {/* Mobile Brightness Dimmer Overlay */}
+      <div
+        ref={dimmerRef}
+        className="playerBrightnessDimmer"
+        style={{
+          opacity:
+            brightness < 1.0 ? Math.min(Math.max((1.0 - brightness) * 0.85, 0), 0.85) : 0,
+        }}
+      />
+
+      {/* Floating Gesture HUD */}
+      {hud.visible && (
+        <div className={`playerGestureHUD is-${hud.type}`}>
+          <div className="hudIcon">
+            {hud.type === 'brightness' ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="5" fill="currentColor" fillOpacity="0.2"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+            ) : hud.pct === 0 ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fillOpacity="0.2"/>
+                <line x1="23" y1="9" x2="17" y2="15"/>
+                <line x1="17" y1="9" x2="23" y2="15"/>
+              </svg>
+            ) : hud.pct < 50 ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fillOpacity="0.2"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fillOpacity="0.2"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            )}
+          </div>
+          <div className="hudTrack">
+            <div
+              className="hudFill"
+              style={{
+                height: `${Math.min(Math.max(hud.pct, 0), 100)}%`,
+              }}
+            />
+          </div>
+          <div className="hudLabel">{hud.pct}%</div>
+        </div>
+      )}
+
+      {/* Double-Tap 10s Seek Ripple */}
+      {seekRipple.visible && (
+        <div className={`seekRipple is-${seekRipple.side}`}>
+          {seekRipple.side === 'left' ? (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="11 19 2 12 11 5 11 19"/>
+              <polygon points="22 19 13 12 22 5 22 19"/>
+            </svg>
+          ) : (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="13 19 22 12 13 5 13 19"/>
+              <polygon points="2 19 11 12 2 5 2 19"/>
+            </svg>
+          )}
+          <span>{seekRipple.text}</span>
+        </div>
+      )}
+    </div>
+  )
 }
