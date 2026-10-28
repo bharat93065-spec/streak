@@ -200,13 +200,21 @@ async function fetchUpstream(url, extra = {}) {
   return last;
 }
 
+const DEFAULT_WORKER_URLS = [
+  "https://stream-proxy-2.bharatbansal583.workers.dev",
+  "https://streak-stream-proxy.bharat93065.workers.dev",
+];
+
 export async function GET(request) {
   // Optional: proxy to multiple backends / external workers with load balancing & failover
   const backendsRaw = process.env.BACKEND_URL || process.env.WORKER_STREAM_PROXY_URL || "";
-  const backends = backendsRaw
+  let backends = backendsRaw
     .split(",")
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
+  if (backends.length === 0) {
+    backends = DEFAULT_WORKER_URLS;
+  }
 
   if (backends.length > 0) {
     const shuffled = [...backends].sort(() => Math.random() - 0.5);

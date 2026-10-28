@@ -736,11 +736,22 @@ export default function WatchPlayer({
           })
           if (title) q.set('title', title)
           if (year) q.set('year', String(year))
-          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(9000) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams)) {
-              return data.streams
+          const endpoints = [
+            'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
+            '/api/castle',
+            'https://streak-stream-proxy.bharat93065.workers.dev/castle',
+          ]
+          for (const ep of endpoints) {
+            try {
+              const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(6000) })
+              if (res.ok) {
+                const data = await res.json()
+                if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                  return data.streams
+                }
+              }
+            } catch {
+              /* try next endpoint */
             }
           }
           return []

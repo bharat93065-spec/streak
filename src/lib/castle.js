@@ -110,18 +110,24 @@ async function decrypt(cryptoKey, iv, encText) {
   return safeJsonParse(new TextDecoder().decode(decryptedBuf));
 }
 
+const DEFAULT_WORKER_URLS = [
+  "https://stream-proxy-2.bharatbansal583.workers.dev",
+  "https://streak-stream-proxy.bharat93065.workers.dev",
+];
+
 function getWorkerUrls() {
   const raw = process.env.WORKER_STREAM_PROXY_URL || process.env.WORKER_STREAM_PROXY_URLS || "";
-  return raw
+  const parsed = raw
     .split(",")
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
+  return parsed.length > 0 ? parsed : DEFAULT_WORKER_URLS;
 }
 
 function pickWorkerUrl(urls, offset = 0) {
-  if (!urls || !urls.length) return "";
-  const idx = (Math.floor(Math.random() * urls.length) + offset) % urls.length;
-  return urls[idx];
+  const list = urls && urls.length ? urls : DEFAULT_WORKER_URLS;
+  const idx = (Math.floor(Math.random() * list.length) + offset) % list.length;
+  return list[idx];
 }
 
 export async function getCastleStreams({ tmdbId, type = "movie", season = 1, episode = 1, title = null, year = null }) {

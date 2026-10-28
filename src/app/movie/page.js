@@ -1,6 +1,5 @@
 import Movies from '@/views/Movies'
 
-export const runtime = "edge"
 
 export const metadata = {
   title: 'Movies – 4movie',

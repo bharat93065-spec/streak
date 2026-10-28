@@ -1,6 +1,5 @@
 import TV from '@/views/TV'
 
-export const runtime = "edge"
 
 export const metadata = {
   title: 'TV Shows – 4movie',

@@ -138,6 +138,7 @@ export default function RootLayout({ children }) {
   // 6. Zero-downtime Cloudflare Worker limit resilience & automatic direct TMDB API routing
   try {
     var origFetch = window.fetch;
+    var ACTIVE_PROXY = 'https://stream-proxy-2.bharatbansal583.workers.dev';
     window.fetch = function(input, init){
       try {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
@@ -149,6 +150,36 @@ export default function RootLayout({ children }) {
           }
           var directUrl = 'https://api.themoviedb.org/3' + rest;
           return origFetch.call(window, directUrl, init);
+        }
+        var hlsIdx = url.indexOf('/api/hls-proxy');
+        if(hlsIdx !== -1){
+          var workerHls = ACTIVE_PROXY + '/hls-proxy' + url.slice(hlsIdx + 14);
+          return origFetch.call(this, input, init).then(function(res){
+            if(res && (res.ok || res.status === 206)){
+              return res;
+            }
+            if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
+              return origFetch.call(window, workerHls, init);
+            }
+            return res;
+          }).catch(function(){
+            return origFetch.call(window, workerHls, init);
+          });
+        }
+        var castleIdx = url.indexOf('/api/castle');
+        if(castleIdx !== -1){
+          var workerCastle = ACTIVE_PROXY + '/castle' + url.slice(castleIdx + 11);
+          return origFetch.call(this, input, init).then(function(res){
+            if(res && res.ok){
+              return res;
+            }
+            if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
+              return origFetch.call(window, workerCastle, init);
+            }
+            return res;
+          }).catch(function(){
+            return origFetch.call(window, workerCastle, init);
+          });
         }
       } catch(e){}
       return origFetch.apply(this, arguments);
