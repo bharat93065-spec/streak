@@ -110,6 +110,50 @@ export default function StreamPlayer({
   const brightnessRef = useRef(initialBrightness)
   const [brightness, setBrightness] = useState(initialBrightness)
 
+  // Mobile Volume State & Persistence (range: 0 to 1.0, default: 1.0)
+  const initialVolume = (() => {
+    if (typeof window === 'undefined') return 1.0
+    try {
+      const v = localStorage.getItem('4movie.volume')
+      if (v !== null) {
+        const parsed = parseFloat(v)
+        if (!isNaN(parsed) && parsed >= 0 && parsed <= 1.0) return parsed
+      }
+    } catch {}
+    return 1.0
+  })()
+  const volumeRef = useRef(initialVolume)
+
+  // Synchronize player volume and unmuting reliably
+  const applyVolume = useCallback((val) => {
+    const clamped = Math.min(Math.max(Number(val) || 0, 0), 1.0)
+    volumeRef.current = clamped
+    const art = artRef.current
+    const video = art?.video || containerRef.current?.querySelector('video')
+
+    if (video) {
+      try {
+        video.volume = clamped
+        if (clamped > 0) {
+          video.muted = false
+        } else {
+          video.muted = true
+        }
+      } catch {}
+    }
+
+    if (art) {
+      try {
+        art.volume = clamped
+        if (clamped > 0 && art.muted) {
+          art.muted = false
+        } else if (clamped === 0 && !art.muted) {
+          art.muted = true
+        }
+      } catch {}
+    }
+  }, [])
+
   // Mobile Gesture HUD State (left: brightness, right: volume)
   const [hud, setHud] = useState({ visible: false, type: 'brightness', pct: 100 })
   const hudTimerRef = useRef(null)
@@ -402,7 +446,7 @@ export default function StreamPlayer({
       airplay: true,
       theme: '#e50914',
       lang: 'en',
-      volume: 1,
+      volume: initialVolume,
       hotkey: true,
       moreVideoAttr: { playsInline: true },
       subtitleOffset: true,
@@ -808,7 +852,7 @@ export default function StreamPlayer({
       const target = e.target
       if (
         target.closest(
-          '.art-controls, .art-bottom, .art-settings, .art-contextmenu, .art-layer, .watchBar, .netflixSkipBtn, .autoNextCard, .unified-watch-episodes-panel, button, select, input, a'
+          '.art-bottom, .art-controls, .art-settings, .art-contextmenu, .watchBar, .netflixSkipBtn, .autoNextCard, .unified-watch-episodes-panel, button, select, input, a'
         )
       ) {
         return
@@ -821,10 +865,24 @@ export default function StreamPlayer({
       startTime = Date.now()
       isSwiping = false
 
-      const relX = (startX - rect.left) / rect.width
+      const width = rect.width || window.innerWidth || 390
+      const relX = Math.max(0, Math.min(1, (startX - rect.left) / width))
       swipeSide = relX < 0.5 ? 'brightness' : 'volume'
       initialB = brightnessRef.current
-      initialV = artRef.current ? artRef.current.volume : 1.0
+
+      // If muted or audio is 0, start volume swipe at 0 so swiping up increases sound cleanly
+      const art = artRef.current
+      const video = art?.video || container.querySelector('video')
+      const isMuted = Boolean(art?.muted || video?.muted)
+      if (isMuted) {
+        initialV = 0
+      } else if (typeof art?.volume === 'number') {
+        initialV = art.volume
+      } else if (typeof video?.volume === 'number') {
+        initialV = video.volume
+      } else {
+        initialV = volumeRef.current ?? 1.0
+      }
     }
 
     const onTouchMove = (e) => {
@@ -835,7 +893,7 @@ export default function StreamPlayer({
       const deltaY = startY - touch.clientY // Swiping up is positive (increase)
 
       if (!isSwiping) {
-        if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX) * 1.1) {
+        if (Math.abs(deltaY) > 6 && Math.abs(deltaY) > Math.abs(deltaX) * 0.7) {
           isSwiping = true
           wasSwipingRef.current = true
         }
@@ -844,7 +902,7 @@ export default function StreamPlayer({
       if (isSwiping) {
         if (e.cancelable) e.preventDefault()
         const rect = container.getBoundingClientRect()
-        const span = (rect.height || 350) * 0.75
+        const span = Math.max((rect.height || 350) * 0.65, 140)
         const diff = deltaY / span
 
         if (swipeSide === 'brightness') {
@@ -856,11 +914,7 @@ export default function StreamPlayer({
           triggerHud('brightness', pct)
         } else {
           const nextV = Math.min(Math.max(initialV + diff, 0), 1.0)
-          if (artRef.current) {
-            artRef.current.volume = nextV
-            if (nextV > 0 && artRef.current.muted) artRef.current.muted = false
-            else if (nextV === 0 && !artRef.current.muted) artRef.current.muted = true
-          }
+          applyVolume(nextV)
           const pct = Math.round(nextV * 100)
           triggerHud('volume', pct)
         }
@@ -882,6 +936,10 @@ export default function StreamPlayer({
         if (swipeSide === 'brightness') {
           try {
             localStorage.setItem('4movie.brightness', String(brightnessRef.current))
+          } catch {}
+        } else if (swipeSide === 'volume') {
+          try {
+            localStorage.setItem('4movie.volume', String(volumeRef.current))
           } catch {}
         }
         swipeSide = null
@@ -960,7 +1018,7 @@ export default function StreamPlayer({
       container.removeEventListener('touchcancel', onTouchCancel)
       if (swipeClearTimer) clearTimeout(swipeClearTimer)
     }
-  }, [applyBrightness, triggerHud, hideHudAfterDelay, triggerSeekRipple])
+  }, [applyBrightness, applyVolume, triggerHud, hideHudAfterDelay, triggerSeekRipple])
 
   return (
     <div
