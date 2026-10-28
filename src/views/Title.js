@@ -15,7 +15,7 @@ import ShareModal from '../Components/ShareModal'
 import AdsToggle from '../Components/AdsToggle'
 import BrandLogo from '../Components/BrandLogo'
 
-const API = '/api/tmdb'
+const API = 'https://api.themoviedb.org/3'
 const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w500'
 const STILL = 'https://image.tmdb.org/t/p/w300'
@@ -29,9 +29,11 @@ function posters(results) {
     .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
 }
 
-export default function Title({ kind }) {
+export default function Title({ kind, id: propId }) {
   const isTv = kind === 'tv'
-  const { id } = useParams()
+  const params = useParams()
+  const rawId = propId || params?.id
+  const id = rawId ? String(rawId).replace(/[^0-9]/g, '') : ''
   const router = useRouter()
   const [info, setInfo] = useState(null)
   const [recom, setRecom] = useState([])
