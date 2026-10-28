@@ -141,11 +141,13 @@ export default function RootLayout({ children }) {
     window.fetch = function(input, init){
       try {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
-        if(url && (url.indexOf('/api/tmdb/') !== -1 || url.indexOf('/api/tmdb?') !== -1)){
-          var directUrl = url.replace(/^https?:\/\/[^\/]+/, '').replace(/^\/?api\/tmdb\/?/, 'https://api.themoviedb.org/3/');
-          if(!directUrl.startsWith('http')){
-            directUrl = 'https://api.themoviedb.org/3/' + directUrl;
+        var idx = url.indexOf('/api/tmdb');
+        if(idx !== -1){
+          var rest = url.slice(idx + 9);
+          if(rest.length > 0 && !rest.startsWith('/') && !rest.startsWith('?')){
+            rest = '/' + rest;
           }
+          var directUrl = 'https://api.themoviedb.org/3' + rest;
           return origFetch.call(window, directUrl, init);
         }
       } catch(e){}
