@@ -160,8 +160,22 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
         if (wRes.ok) {
           const wJson = await wRes.json();
           if (wJson?.ok && Array.isArray(wJson.streams) && wJson.streams.length > 0) {
-            streamCache.set(cacheKey, { at: Date.now(), streams: wJson.streams });
-            return wJson.streams;
+            const normalizedStreams = wJson.streams.map((s, idx) => {
+              const lang = s.language || "und";
+              const audioIdx = typeof s.audioIndex === "number" ? s.audioIndex : idx;
+              let u = s.url || "";
+              if (u && !u.includes("audio=")) {
+                u += (u.includes("?") ? "&" : "?") + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`;
+              }
+              return {
+                ...s,
+                id: s.id || `${tmdbId || title}_${lang}_${audioIdx}`,
+                audioIndex: audioIdx,
+                url: u,
+              };
+            });
+            streamCache.set(cacheKey, { at: Date.now(), streams: normalizedStreams });
+            return normalizedStreams;
           }
         }
       } catch {}
