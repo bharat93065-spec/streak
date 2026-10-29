@@ -87,8 +87,13 @@ function selectAudioTrackInTs(data, targetLang) {
       if (!targetAudio) break;
 
       const nonAudio = streams.filter((s) => s.type !== 0x0f);
-      const audioStreams = streams.filter((s) => s.type === 0x0f);
-      const otherAudios = audioStreams.filter((s) => s !== targetAudio);
+      const otherAudios = streams.filter((s) => s.type === 0x0f && s !== targetAudio);
+
+      // Mask other audio streams as private data (0x06) so demuxers only detect and decode targetAudio
+      for (const s of otherAudios) {
+        s.bytes[0] = 0x06;
+      }
+
       const reordered = [...nonAudio, targetAudio, ...otherAudios];
 
       let writePos = esStart;
@@ -146,10 +151,39 @@ function rewriteUri(raw, base, audio, referer) {
 
 function rewritePlaylist(text, sourceUrl, audio, referer) {
   const base = new URL(sourceUrl);
+  let defaultAudioAssigned = false;
   return text
     .split(/\r?\n/)
     .map((line) => {
       if (!line) return line;
+      if (line.startsWith("#EXT-X-MEDIA:TYPE=AUDIO")) {
+        // Enforce single default audio track to eliminate overlapping audio
+        if (audio) {
+          const target3 = (LANG_MAP[audio.toLowerCase()] || audio.toLowerCase()).slice(0, 3);
+          const langMatch = line.match(/LANGUAGE="([^"]+)"/i);
+          const isTarget = langMatch && langMatch[1].toLowerCase().startsWith(target3.slice(0, 2));
+          if (isTarget) {
+            line = line.replace(/DEFAULT=(YES|NO)/i, 'DEFAULT=YES').replace(/AUTOSELECT=(YES|NO)/i, 'AUTOSELECT=YES');
+            defaultAudioAssigned = true;
+          } else {
+            line = line.replace(/DEFAULT=(YES|NO)/i, 'DEFAULT=NO').replace(/AUTOSELECT=(YES|NO)/i, 'AUTOSELECT=NO');
+          }
+        } else {
+          // If no specific audio requested, ensure ONLY ONE audio track has DEFAULT=YES
+          if (/DEFAULT=YES/i.test(line)) {
+            if (!defaultAudioAssigned) {
+              defaultAudioAssigned = true;
+            } else {
+              line = line.replace(/DEFAULT=YES/i, 'DEFAULT=NO');
+            }
+          }
+        }
+        return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
+          const val = d || s || u;
+          const q = d != null ? '"' : s != null ? "'" : "";
+          return `URI=${q}${rewriteUri(val, base, audio, referer)}${q}`;
+        });
+      }
       if (line.startsWith("#")) {
         return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
           const val = d || s || u;

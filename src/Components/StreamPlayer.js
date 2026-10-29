@@ -487,8 +487,93 @@ export default function StreamPlayer({
             hls.loadSource(src)
             hls.attachMedia(video)
 
+            // Synchronize audio tracks and enforce single-track exclusivity
+            const syncAudioTracks = () => {
+              if (dead || !hls) return
+              const aTracks = hls.audioTracks || []
+              if (aTracks.length > 0) {
+                // If hls.audioTrack is unselected (-1), explicitly select the default or first track.
+                // Setting hls.audioTrack activates alternate audio mode in Hls.js StreamController,
+                // which discards any in-band muxed audio from the video stream to prevent audio overlap.
+                if (hls.audioTrack < 0 || typeof hls.audioTrack !== 'number') {
+                  const defIdx = aTracks.findIndex((t) => t.default)
+                  hls.audioTrack = defIdx >= 0 ? defIdx : 0
+                }
+              }
+
+              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. MARS / MOON)
+              if (aTracks.length > 1 && (!tracks || tracks.length <= 1)) {
+                const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
+                const audioObj = {
+                  name: 'audio_lang',
+                  html: 'Audio Language',
+                  tooltip: aTracks[curTrackIdx]?.name || aTracks[curTrackIdx]?.lang || 'Original',
+                  width: 240,
+                  selector: aTracks.map((t, idx) => ({
+                    html: t.name || t.lang || `Track ${idx + 1}`,
+                    trackId: idx,
+                    default: idx === curTrackIdx,
+                  })),
+                  onSelect(item) {
+                    if (hls && hls.audioTrack !== item.trackId) {
+                      hls.audioTrack = item.trackId
+                      art.notice.show = `Audio: ${item.html}`
+                    }
+                    return item.html
+                  },
+                }
+                if (art.setting.find?.('audio_lang')) {
+                  art.setting.update(audioObj)
+                } else {
+                  art.setting.add(audioObj)
+                }
+              }
+            }
+
+            hls.on(Ctor.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks)
+            hls.on(Ctor.Events.AUDIO_TRACK_SWITCHING, (_e, data) => {
+              if (dead || !hls) return
+              const aTracks = hls.audioTracks || []
+              const target = aTracks[data.id]
+              if (target && art?.setting?.find?.('audio_lang')) {
+                art.setting.update({
+                  name: 'audio_lang',
+                  tooltip: target.name || target.lang || `Track ${data.id + 1}`,
+                })
+              }
+            })
+
+            // Guard against Safari/WebKit playing multiple in-band audio tracks simultaneously
+            const enforceSingleAudioTrack = () => {
+              try {
+                const nativeTracks = video.audioTracks
+                if (!nativeTracks || nativeTracks.length <= 1) return
+                let foundActive = false
+                for (let i = 0; i < nativeTracks.length; i++) {
+                  if (nativeTracks[i].enabled) {
+                    if (!foundActive) {
+                      foundActive = true
+                    } else {
+                      // Second track enabled in Safari! Force disable to eliminate audio overlapping
+                      nativeTracks[i].enabled = false
+                    }
+                  }
+                }
+                if (!foundActive && nativeTracks.length > 0) {
+                  nativeTracks[0].enabled = true
+                }
+              } catch {}
+            }
+
+            if (video.audioTracks) {
+              enforceSingleAudioTrack()
+              video.audioTracks.addEventListener('change', enforceSingleAudioTrack)
+            }
+            video.addEventListener('loadedmetadata', enforceSingleAudioTrack)
+
             hls.on(Ctor.Events.MANIFEST_PARSED, () => {
               if (dead) return
+              syncAudioTracks()
               const levels = (hls.levels || [])
                 .map((l, i) => ({
                   html: l.height ? `${l.height}p` : l.bitrate ? `${Math.round(l.bitrate / 1000)}kbps` : `Q${i + 1}`,
@@ -511,32 +596,6 @@ export default function StreamPlayer({
                   art.setting.update(settingObj)
                 } else {
                   art.setting.add(settingObj)
-                }
-              }
-
-              // In-Player Audio Language Selector for multi-audio HLS streams
-              if (hls.audioTracks && hls.audioTracks.length > 1 && (!tracks || tracks.length <= 1)) {
-                const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
-                const audioObj = {
-                  name: 'audio_lang',
-                  html: 'Audio Language',
-                  tooltip: hls.audioTracks[curTrackIdx]?.name || 'Original',
-                  width: 230,
-                  selector: hls.audioTracks.map((t, idx) => ({
-                    html: t.name || t.lang || `Track ${idx + 1}`,
-                    trackId: idx,
-                    default: idx === curTrackIdx,
-                  })),
-                  onSelect(item) {
-                    hls.audioTrack = item.trackId
-                    art.notice.show = `Audio switched to: ${item.html}`
-                    return item.html
-                  },
-                }
-                if (art.setting.find?.('audio_lang')) {
-                  art.setting.update(audioObj)
-                } else {
-                  art.setting.add(audioObj)
                 }
               }
 
@@ -583,8 +642,32 @@ export default function StreamPlayer({
             })
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = src
+            const enforceNativeAudio = () => {
+              try {
+                const nativeTracks = video.audioTracks
+                if (!nativeTracks || nativeTracks.length <= 1) return
+                let foundActive = false
+                for (let i = 0; i < nativeTracks.length; i++) {
+                  if (nativeTracks[i].enabled) {
+                    if (!foundActive) {
+                      foundActive = true
+                    } else {
+                      nativeTracks[i].enabled = false
+                    }
+                  }
+                }
+                if (!foundActive && nativeTracks.length > 0) {
+                  nativeTracks[0].enabled = true
+                }
+              } catch {}
+            }
+            if (video.audioTracks) {
+              enforceNativeAudio()
+              video.audioTracks.addEventListener('change', enforceNativeAudio)
+            }
             const onMeta = () => {
               if (dead) return
+              enforceNativeAudio()
               const resumeTime = lastTimeRef.current || initialTime || 0
               if (resumeTime > 2) {
                 video.currentTime = resumeTime
@@ -768,7 +851,17 @@ export default function StreamPlayer({
         hls = null
       }
 
-      // 2. Pause, mute and clear the video element
+      // 2. Pause, mute and clear all video and audio elements to prevent ghost/overlapping playback
+      const allMedia = (containerRef.current || el.current)?.querySelectorAll('video, audio') || []
+      allMedia.forEach((m) => {
+        try {
+          m.pause()
+          m.muted = true
+          m.removeAttribute('src')
+          m.srcObject = null
+          m.load()
+        } catch {}
+      })
       const video = art?.video || el.current?.querySelector('video')
       if (video) {
         try {

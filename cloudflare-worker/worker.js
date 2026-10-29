@@ -138,10 +138,31 @@ function sniffMime(bytes, ct, path = '') {
 
 function rewritePlaylist(text, sourceUrl, workerOrigin) {
   const base = new URL(sourceUrl);
+  let defaultAudioAssigned = false;
   return text
     .split(/\r?\n/)
     .map((line) => {
       if (!line) return line;
+      if (line.startsWith('#EXT-X-MEDIA:TYPE=AUDIO')) {
+        // Enforce single default audio track to eliminate overlapping audio
+        if (/DEFAULT=YES/i.test(line)) {
+          if (!defaultAudioAssigned) {
+            defaultAudioAssigned = true;
+          } else {
+            line = line.replace(/DEFAULT=YES/i, 'DEFAULT=NO');
+          }
+        }
+        return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
+          const val = d || s || u;
+          const q = d != null ? '"' : s != null ? "'" : '';
+          try {
+            const abs = new URL(val, base).href;
+            return `URI=${q}${workerOrigin}/hls-proxy?url=${encodeURIComponent(abs)}${q}`;
+          } catch {
+            return full;
+          }
+        });
+      }
       if (line.startsWith('#')) {
         return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
           const val = d || s || u;
