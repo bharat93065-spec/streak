@@ -9,7 +9,8 @@ const LANG_MAP = {
   ml: "mal", kn: "kan", bn: "ben", mr: "mar",
   pa: "pan", es: "spa", fr: "fra", de: "deu",
   it: "ita", pt: "por", ru: "rus", ja: "jpn",
-  ko: "kor", zh: "zho", ar: "ara", tr: "tur"
+  ko: "kor", zh: "zho", ar: "ara", tr: "tur",
+  ost: "eng", und: "und", original: "eng",
 };
 
 function mpegTsCrc32(data, start, end) {
@@ -28,9 +29,10 @@ function mpegTsCrc32(data, start, end) {
   return crc;
 }
 
-function selectAudioTrackInTs(data, targetLang) {
-  if (!targetLang || data.length < 188 * 2) return data;
-  const target3 = (LANG_MAP[targetLang.toLowerCase()] || targetLang.toLowerCase()).slice(0, 3);
+function selectAudioTrackInTs(data, targetLang, targetAudioIndex = null) {
+  if (data.length < 188 * 2) return data;
+  const target3 = targetLang ? (LANG_MAP[targetLang.toLowerCase()] || targetLang.toLowerCase()).slice(0, 3) : null;
+  const numIndex = targetAudioIndex != null && !isNaN(Number(targetAudioIndex)) ? Number(targetAudioIndex) : null;
 
   let pmtPid = null;
   const searchLimit = Math.min(data.length, 188 * 40);
@@ -79,15 +81,25 @@ function selectAudioTrackInTs(data, targetLang) {
           }
           d += 2 + len;
         }
-        streams.push({ type, esPid, lang, bytes: data.slice(cur, cur + totalLen) });
+        const isAudio = type === 0x0f || type === 0x03 || type === 0x04 || type === 0x81 || type === 0x87 || type === 0x11;
+        streams.push({ type, esPid, lang, isAudio, bytes: data.slice(cur, cur + totalLen) });
         cur += totalLen;
       }
 
-      const targetAudio = streams.find((s) => s.type === 0x0f && s.lang === target3);
+      const audioStreams = streams.filter((s) => s.isAudio);
+      if (audioStreams.length <= 1) break;
+
+      let targetAudio = null;
+      if (target3) {
+        targetAudio = audioStreams.find((s) => s.lang === target3 || s.lang.startsWith(target3.slice(0, 2)));
+      }
+      if (!targetAudio && numIndex != null && numIndex >= 0 && numIndex < audioStreams.length) {
+        targetAudio = audioStreams[numIndex];
+      }
       if (!targetAudio) break;
 
-      const nonAudio = streams.filter((s) => s.type !== 0x0f);
-      const otherAudios = streams.filter((s) => s.type === 0x0f && s !== targetAudio);
+      const nonAudio = streams.filter((s) => !s.isAudio);
+      const otherAudios = audioStreams.filter((s) => s !== targetAudio);
 
       // Mask other audio streams as private data (0x06) so demuxers only detect and decode targetAudio
       for (const s of otherAudios) {
@@ -113,29 +125,33 @@ function selectAudioTrackInTs(data, targetLang) {
   return data;
 }
 
-function proxyUrl(abs, audio, referer) {
+function proxyUrl(abs, audio, referer, audioIndex) {
   if (!abs) return abs;
   const audioParam = audio ? `&audio=${encodeURIComponent(audio)}` : "";
   const refererParam = referer ? `&referer=${encodeURIComponent(referer)}` : "";
+  const idxParam = audioIndex != null && audioIndex !== "" ? `&audioIndex=${encodeURIComponent(audioIndex)}` : "";
   if (abs.startsWith('/api/hls-proxy') || abs.includes('/api/hls-proxy?')) {
     let res = abs;
     if (audio && !res.includes('&audio=')) res += audioParam;
     if (referer && !res.includes('&referer=')) res += refererParam;
+    if (audioIndex != null && audioIndex !== "" && !res.includes('&audioIndex=')) res += idxParam;
     return res;
   }
-  return `/api/hls-proxy?url=${encodeURIComponent(abs)}${audioParam}${refererParam}`;
+  return `/api/hls-proxy?url=${encodeURIComponent(abs)}${audioParam}${refererParam}${idxParam}`;
 }
 
-function rewriteUri(raw, base, audio, referer) {
+function rewriteUri(raw, base, audio, referer, audioIndex) {
   try {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return raw;
     if (trimmed.startsWith('/api/hls-proxy') || trimmed.includes('/api/hls-proxy?')) {
       const audioParam = audio ? `&audio=${encodeURIComponent(audio)}` : "";
       const refererParam = referer ? `&referer=${encodeURIComponent(referer)}` : "";
+      const idxParam = audioIndex != null && audioIndex !== "" ? `&audioIndex=${encodeURIComponent(audioIndex)}` : "";
       let res = trimmed;
       if (audio && !res.includes('&audio=')) res += audioParam;
       if (referer && !res.includes('&referer=')) res += refererParam;
+      if (audioIndex != null && audioIndex !== "" && !res.includes('&audioIndex=')) res += idxParam;
       return res;
     }
     const u = new URL(trimmed, base);
@@ -143,13 +159,13 @@ function rewriteUri(raw, base, audio, referer) {
     if (!u.search && base.search) {
       u.search = base.search;
     }
-    return proxyUrl(u.href, audio, referer);
+    return proxyUrl(u.href, audio, referer, audioIndex);
   } catch {
     return raw;
   }
 }
 
-function rewritePlaylist(text, sourceUrl, audio, referer) {
+function rewritePlaylist(text, sourceUrl, audio, referer, audioIndex) {
   const base = new URL(sourceUrl);
   let defaultAudioAssigned = false;
   return text
@@ -181,17 +197,17 @@ function rewritePlaylist(text, sourceUrl, audio, referer) {
         return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
           const val = d || s || u;
           const q = d != null ? '"' : s != null ? "'" : "";
-          return `URI=${q}${rewriteUri(val, base, audio, referer)}${q}`;
+          return `URI=${q}${rewriteUri(val, base, audio, referer, audioIndex)}${q}`;
         });
       }
       if (line.startsWith("#")) {
         return line.replace(/URI=("([^"]+)"|'([^']+)'|([^,\s]+))/g, (full, _a, d, s, u) => {
           const val = d || s || u;
           const q = d != null ? '"' : s != null ? "'" : "";
-          return `URI=${q}${rewriteUri(val, base, audio, referer)}${q}`;
+          return `URI=${q}${rewriteUri(val, base, audio, referer, audioIndex)}${q}`;
         });
       }
-      return rewriteUri(line, base, audio, referer);
+      return rewriteUri(line, base, audio, referer, audioIndex);
     })
     .join("\n");
 }
@@ -270,6 +286,7 @@ export async function GET(request) {
 
   const target = request.nextUrl.searchParams.get("url");
   const audio = request.nextUrl.searchParams.get("audio");
+  const audioIndex = request.nextUrl.searchParams.get("audioIndex");
   if (!target) return new Response("Missing url", { status: 400 });
 
   let parsed;
@@ -311,7 +328,7 @@ export async function GET(request) {
     const text = await upstream.text();
     headers["Content-Type"] = "application/vnd.apple.mpegurl";
     headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
-    return new Response(rewritePlaylist(text, parsed.href, audio, refererParam), { headers });
+    return new Response(rewritePlaylist(text, parsed.href, audio, refererParam, audioIndex), { headers });
   }
 
   if (isVtt || isSrt) {
@@ -325,11 +342,11 @@ export async function GET(request) {
   headers["Content-Type"] = isMp4 ? "video/mp4" : "video/mp2t";
   headers["Cache-Control"] = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
-  // If a specific audio track language is requested and segment is MPEG-TS, prioritize it in the PMT table
-  if (audio && !isMp4) {
+  // If a specific audio track language or audioIndex is requested and segment is MPEG-TS, prioritize it in the PMT table
+  if ((audio || audioIndex != null) && !isMp4) {
     const arrBuf = await upstream.arrayBuffer();
     const u8 = new Uint8Array(arrBuf);
-    selectAudioTrackInTs(u8, audio);
+    selectAudioTrackInTs(u8, audio, audioIndex);
     if (upstream.status === 206) {
       const cr = upstream.headers.get("content-range");
       if (cr) headers["Content-Range"] = cr;

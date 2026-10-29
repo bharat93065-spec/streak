@@ -260,14 +260,15 @@ export default function StreamPlayer({
         tooltip: currentTrack?.languageName || currentTrack?.name || 'Original',
         selector: tracks.map((t, idx) => ({
           html: t.languageName || t.name,
-          trackId: t.id || t.language || idx,
+          trackId: t.id || `${t.language}_${idx}`,
           url: t.url,
+          track: t,
           default: currentTrack
-            ? (currentTrack.language && t.language ? currentTrack.language === t.language : currentTrack.url === t.url)
+            ? (currentTrack.id && t.id ? currentTrack.id === t.id : (currentTrack.language && t.language ? currentTrack.language === t.language : currentTrack.url === t.url))
             : t.url === url,
         })),
         onSelect(item) {
-          const found = tracks.find((t, idx) => (t.id || t.language || idx) === item.trackId) || tracks.find((t) => t.url === item.url)
+          const found = item.track || tracks.find((t, idx) => (t.id || `${t.language}_${idx}`) === item.trackId) || tracks.find((t) => t.url === item.url)
           if (found) onSelectTrack?.(found)
           return item.html
         },
@@ -492,10 +493,24 @@ export default function StreamPlayer({
               if (dead || !hls) return
               const aTracks = hls.audioTracks || []
               if (aTracks.length > 0) {
-                // If hls.audioTrack is unselected (-1), explicitly select the default or first track.
-                // Setting hls.audioTrack activates alternate audio mode in Hls.js StreamController,
-                // which discards any in-band muxed audio from the video stream to prevent audio overlap.
-                if (hls.audioTrack < 0 || typeof hls.audioTrack !== 'number') {
+                // If currentTrack is specified (e.g. from Earth / Castle / WatchPlayer), match the exact language!
+                let matchedIdx = -1
+                if (currentTrack?.language) {
+                  const targetLang = currentTrack.language.toLowerCase()
+                  const target3 = targetLang === 'en' || targetLang === 'ost' ? 'eng' : targetLang === 'hi' ? 'hin' : targetLang === 'ta' ? 'tam' : targetLang === 'te' ? 'tel' : targetLang === 'ml' ? 'mal' : targetLang === 'kn' ? 'kan' : targetLang
+                  matchedIdx = aTracks.findIndex((t) => {
+                    const tLang = (t.lang || t.name || '').toLowerCase()
+                    return tLang === targetLang || tLang === target3 || tLang.startsWith(targetLang) || targetLang.startsWith(tLang)
+                  })
+                }
+                if (matchedIdx < 0 && typeof currentTrack?.audioIndex === 'number' && currentTrack.audioIndex >= 0 && currentTrack.audioIndex < aTracks.length) {
+                  matchedIdx = currentTrack.audioIndex
+                }
+                if (matchedIdx >= 0) {
+                  if (hls.audioTrack !== matchedIdx) {
+                    hls.audioTrack = matchedIdx
+                  }
+                } else if (hls.audioTrack < 0 || typeof hls.audioTrack !== 'number') {
                   const defIdx = aTracks.findIndex((t) => t.default)
                   hls.audioTrack = defIdx >= 0 ? defIdx : 0
                 }

@@ -867,8 +867,22 @@ export default function WatchPlayer({
 
         if (cancelled) return
         if (streams.length > 0) {
-          const primary = streams[0]
-          setAvailableTracks(streams)
+          const normalized = streams.map((s, idx) => {
+            const lang = s.language || 'und'
+            const audioIdx = typeof s.audioIndex === 'number' ? s.audioIndex : idx
+            let trackUrl = s.url || ''
+            if (trackUrl && !trackUrl.includes('audio=')) {
+              trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
+            }
+            return {
+              ...s,
+              id: s.id || `${id}_${lang}_${audioIdx}`,
+              audioIndex: audioIdx,
+              url: trackUrl,
+            }
+          })
+          const primary = normalized[0]
+          setAvailableTracks(normalized)
           setSelectedTrack(primary)
           setSource({
             type: primary.url?.includes('.m3u8') ? 'hls' : (primary.format || 'video'),
@@ -1163,11 +1177,13 @@ export default function WatchPlayer({
         )
       : null
   const initialTime =
-    savedProgress?.current &&
-    savedProgress.current > 15 &&
-    (!savedProgress.duration || savedProgress.current < savedProgress.duration - 30)
-      ? savedProgress.current
-      : 0
+    currentPlaybackTime > 2
+      ? currentPlaybackTime
+      : (savedProgress?.current &&
+         savedProgress.current > 15 &&
+         (!savedProgress.duration || savedProgress.current < savedProgress.duration - 30)
+          ? savedProgress.current
+          : 0)
 
   return (
     <div
@@ -1371,9 +1387,11 @@ export default function WatchPlayer({
                   >
                     {availableTracks.map((tr) => {
                       const isSelected = selectedTrack
-                        ? (selectedTrack.language && tr.language
-                            ? selectedTrack.language === tr.language
-                            : selectedTrack.name === tr.name)
+                        ? (selectedTrack.id && tr.id
+                            ? selectedTrack.id === tr.id
+                            : (selectedTrack.language && tr.language
+                                ? selectedTrack.language === tr.language
+                                : selectedTrack.url === tr.url))
                         : false
                       return (
                         <button

@@ -4,8 +4,7 @@ const CLIENT_TYPE = "1";
 const LANG = "en-US";
 const PACKAGE_NAME = "com.external.castle";
 const APK_SIGN_KEY = "ED0955EB04E67A1D9F3305B95454FED485261475";
-const SUFFIX = "T!BgJB";
-const LANG_PRIORITY = ["hi", "en", "ta", "te", "ml", "kn", "bn", "mr", "pa", "es", "ja", "ko"];
+const LANG_PRIORITY = ["hi", "en", "ost", "ta", "te", "ml", "kn", "bn", "mr", "pa", "es", "ja", "ko"];
 const TMDB_API_KEY = "84120436235fe71398e95a662f44db8b";
 
 // In-memory Edge cache
@@ -365,18 +364,20 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
         const resMatch = videoUrl.match(/\/(\d{3,4})\/index/);
         const quality = resMatch ? `${resMatch[1]}p` : "720p";
 
-        const audioParam = langCode ? `&audio=${encodeURIComponent(langCode)}` : "";
+        const audioIdx = typeof track.index === "number" ? track.index : idx;
+        const displayLangName = (langCode === "ost" && langName === "OST") ? "Original (OST)" : langName;
+        const audioParam = `&audio=${encodeURIComponent(langCode)}&audioIndex=${audioIdx}`;
         const chosenWorker = pickWorkerUrl(workerUrls, idx);
         const proxiedUrl = chosenWorker
           ? `${chosenWorker}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`
           : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`;
 
         return {
-          id: `${targetMovieId}_${langCode}`,
-          name: `Castle [${langName}] · ${quality}`,
+          id: `${targetMovieId}_${langCode}_${audioIdx}`,
+          name: `Castle [${displayLangName}] · ${quality}`,
           language: langCode,
-          languageName: langName,
-          audioIndex: typeof track.index === "number" ? track.index : idx,
+          languageName: displayLangName,
+          audioIndex: audioIdx,
           languageId: track.languageId,
           quality,
           url: proxiedUrl,
