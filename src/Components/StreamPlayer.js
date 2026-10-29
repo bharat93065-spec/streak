@@ -35,6 +35,149 @@ async function loadSub(url) {
   return url
 }
 
+// MPEG-2 TS PMT in-browser stream filter for multi-audio streams
+const CRC32_TABLE = new Int32Array(256)
+for (let i = 0; i < 256; i++) {
+  let c = i << 24
+  for (let j = 0; j < 8; j++) {
+    c = (c & 0x80000000) !== 0 ? ((c << 1) ^ 0x04c11db7) : (c << 1)
+  }
+  CRC32_TABLE[i] = c
+}
+
+function mpegTsCrc32(data, start, len) {
+  let crc = -1
+  const end = start + len
+  for (let i = start; i < end; i++) {
+    const byte = data[i]
+    const index = ((crc >>> 24) ^ byte) & 0xff
+    crc = (crc << 8) ^ CRC32_TABLE[index]
+  }
+  return crc >>> 0
+}
+
+function selectAudioTrackInTs(u8, targetLang, targetIndex = 0) {
+  if (!u8 || u8.length < 188) return
+  const tLang = (targetLang || '').toLowerCase()
+  const t3 =
+    tLang === 'en' || tLang === 'ost'
+      ? 'eng'
+      : tLang === 'hi'
+      ? 'hin'
+      : tLang === 'ta'
+      ? 'tam'
+      : tLang === 'te'
+      ? 'tel'
+      : tLang === 'ml'
+      ? 'mal'
+      : tLang === 'kn'
+      ? 'kan'
+      : tLang
+
+  let pmtPid = -1
+  for (let i = 0; i <= u8.length - 188; i += 188) {
+    if (u8[i] !== 0x47) continue
+    const pid = ((u8[i + 1] & 0x1f) << 8) | u8[i + 2]
+    if (pid === 0) {
+      const payloadStart = (u8[i + 1] & 0x40) !== 0
+      if (!payloadStart) continue
+      const adapt = (u8[i + 3] >> 4) & 3
+      let off = i + 4
+      if (adapt === 2 || adapt === 3) off += 1 + u8[i + 4]
+      if (off >= i + 188) continue
+      off += 1 + u8[off]
+      if (off >= i + 188 || u8[off] !== 0x00) continue
+      const secLen = ((u8[off + 1] & 0x0f) << 8) | u8[off + 2]
+      let pOff = off + 8
+      const pEnd = off + 3 + secLen - 4
+      while (pOff + 4 <= pEnd && pOff + 4 <= i + 188) {
+        const progNum = (u8[pOff] << 8) | u8[pOff + 1]
+        const progPid = ((u8[pOff + 2] & 0x1f) << 8) | u8[pOff + 3]
+        if (progNum !== 0) {
+          pmtPid = progPid
+          break
+        }
+        pOff += 4
+      }
+      break
+    }
+  }
+
+  if (pmtPid === -1) pmtPid = 4096
+
+  for (let i = 0; i <= u8.length - 188; i += 188) {
+    if (u8[i] !== 0x47) continue
+    const pid = ((u8[i + 1] & 0x1f) << 8) | u8[i + 2]
+    if (pid !== pmtPid) continue
+    const payloadStart = (u8[i + 1] & 0x40) !== 0
+    if (!payloadStart) continue
+    const adapt = (u8[i + 3] >> 4) & 3
+    let off = i + 4
+    if (adapt === 2 || adapt === 3) off += 1 + u8[i + 4]
+    if (off >= i + 188) continue
+    off += 1 + u8[off]
+    if (off >= i + 188 || u8[off] !== 0x02) continue
+
+    const secStart = off
+    const secLen = ((u8[off + 1] & 0x0f) << 8) | u8[off + 2]
+    if (secStart + 3 + secLen > i + 188) continue
+    const progInfoLen = ((u8[off + 10] & 0x0f) << 8) | u8[off + 11]
+    let esOff = off + 12 + progInfoLen
+    const esEnd = off + 3 + secLen - 4
+
+    const audioStreams = []
+    let curAudioIdx = 0
+    while (esOff + 5 <= esEnd) {
+      const sType = u8[esOff]
+      const elemPid = ((u8[esOff + 1] & 0x1f) << 8) | u8[esOff + 2]
+      const esInfoLen = ((u8[esOff + 3] & 0x0f) << 8) | u8[esOff + 4]
+      if (sType === 0x0f || sType === 0x11 || sType === 0x03 || sType === 0x04 || sType === 0x81 || sType === 0x06) {
+        let langStr = ''
+        let dOff = esOff + 5
+        const dEnd = dOff + esInfoLen
+        while (dOff + 2 <= dEnd) {
+          const tag = u8[dOff]
+          const len = u8[dOff + 1]
+          if (tag === 0x0a && len >= 3 && dOff + 5 <= dEnd) {
+            langStr = String.fromCharCode(u8[dOff + 2], u8[dOff + 3], u8[dOff + 4]).toLowerCase()
+            break
+          }
+          dOff += 2 + len
+        }
+        audioStreams.push({ offset: esOff, pid: elemPid, type: sType, lang: langStr, idx: curAudioIdx++ })
+      }
+      esOff += 5 + esInfoLen
+    }
+
+    if (audioStreams.length <= 1) continue
+
+    let targetStream = null
+    if (tLang) {
+      targetStream = audioStreams.find((a) => a.lang === tLang || a.lang === t3 || (tLang === 'en' && a.lang.startsWith('en')))
+    }
+    if (!targetStream && typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < audioStreams.length) {
+      targetStream = audioStreams[targetIndex]
+    }
+    if (!targetStream) targetStream = audioStreams[0]
+
+    for (const a of audioStreams) {
+      if (a === targetStream) {
+        u8[a.offset] = 0x0f // Primary AAC Audio for Hls.js demuxer
+      } else {
+        u8[a.offset] = 0x06 // Mask non-target audio as private data so demuxer ignores it
+      }
+    }
+
+    // Recalculate CRC32 for PMT section
+    const crc = mpegTsCrc32(u8, secStart, 3 + secLen - 4)
+    const crcPos = secStart + 3 + secLen - 4
+    u8[crcPos] = (crc >>> 24) & 0xff
+    u8[crcPos + 1] = (crc >>> 16) & 0xff
+    u8[crcPos + 2] = (crc >>> 8) & 0xff
+    u8[crcPos + 3] = crc & 0xff
+  }
+}
+
 const LANG_NAME = {
   en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian',
   pt: 'Portuguese', ar: 'Arabic', tr: 'Turkish', ru: 'Russian', ja: 'Japanese',
@@ -97,6 +240,10 @@ export default function StreamPlayer({
   const artRef = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
   const lastTitleRef = useRef(title)
+  const currentTrackRef = useRef(currentTrack)
+  useEffect(() => {
+    currentTrackRef.current = currentTrack
+  }, [currentTrack])
 
   // Mobile Brightness State & Persistence (range: 0.1 to 1.5, default: 1.0)
   const initialBrightness = (() => {
@@ -470,9 +617,42 @@ export default function StreamPlayer({
 
           if (Ctor?.isSupported()) {
             const resumePos = lastTimeRef.current || initialTime || 0
+            const BaseLoader = Ctor.DefaultConfig?.loader
+            class AudioFilterLoader extends (BaseLoader || Object) {
+              load(context, config, callbacks) {
+                const origSuccess = callbacks.onSuccess
+                const wrappedCallbacks = {
+                  ...callbacks,
+                  onSuccess: (response, stats, ctx, xhr) => {
+                    if (response?.data && currentTrackRef.current) {
+                      const curTrack = currentTrackRef.current
+                      if (curTrack.language || typeof curTrack.audioIndex === 'number') {
+                        try {
+                          let u8 = null
+                          if (response.data instanceof ArrayBuffer) {
+                            u8 = new Uint8Array(response.data)
+                          } else if (ArrayBuffer.isView(response.data)) {
+                            u8 = new Uint8Array(response.data.buffer, response.data.byteOffset, response.data.byteLength)
+                          }
+                          if (u8 && u8.length >= 188 && u8[0] === 0x47) {
+                            selectAudioTrackInTs(u8, curTrack.language, curTrack.audioIndex)
+                          }
+                        } catch (err) {
+                          console.warn('[AudioFilterLoader] PMT rewrite error:', err)
+                        }
+                      }
+                    }
+                    origSuccess(response, stats, ctx, xhr)
+                  },
+                }
+                super.load(context, config, wrappedCallbacks)
+              }
+            }
+
             hls = new Ctor({
               enableWorker: true,
               lowLatencyMode: false,
+              fLoader: BaseLoader ? AudioFilterLoader : undefined,
               startPosition: resumePos > 2 ? resumePos : -1,
               backBufferLength: 30,
               maxBufferLength: 30,

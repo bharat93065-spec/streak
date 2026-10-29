@@ -619,9 +619,15 @@ export default function WatchPlayer({
   function handleSelectTrack(track) {
     setSelectedTrack(track)
     setAudioMenuOpen(false)
+    let trackUrl = track.url || ''
+    if (trackUrl && !trackUrl.includes('audio=')) {
+      const lang = track.language || 'und'
+      const audioIdx = typeof track.audioIndex === 'number' ? track.audioIndex : 0
+      trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
+    }
     setSource((prev) => ({
-      type: track.url?.includes('.m3u8') ? 'hls' : (track.format || 'video'),
-      url: track.url,
+      type: trackUrl.includes('.m3u8') ? 'hls' : (track.format || 'video'),
+      url: trackUrl,
       subtitles: track.subtitles || prev?.subtitles || [],
       module: { name: track.name },
     }))
@@ -737,9 +743,9 @@ export default function WatchPlayer({
           if (title) q.set('title', title)
           if (year) q.set('year', String(year))
           const endpoints = [
-            'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
-            '/api/castle',
             'https://streak-stream-proxy.bharat93065.workers.dev/castle',
+            '/api/castle',
+            'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
           ]
           for (const ep of endpoints) {
             try {

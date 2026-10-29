@@ -251,8 +251,8 @@ async function fetchUpstream(url, extra = {}) {
 }
 
 const DEFAULT_WORKER_URLS = [
-  "https://stream-proxy-2.bharatbansal583.workers.dev",
   "https://streak-stream-proxy.bharat93065.workers.dev",
+  "https://stream-proxy-2.bharatbansal583.workers.dev",
 ];
 
 export async function GET(request) {
@@ -278,6 +278,19 @@ export async function GET(request) {
           signal: AbortSignal.timeout(8000),
         });
         if (res.ok || res.status === 206) {
+          const ct = res.headers.get("content-type") || "";
+          const targetUrl = request.nextUrl.searchParams.get("url") || "";
+          const isPlaylist = targetUrl.includes(".m3u8") || ct.includes("mpegurl");
+          const audio = request.nextUrl.searchParams.get("audio");
+          const audioIndex = request.nextUrl.searchParams.get("audioIndex");
+          if ((audio || audioIndex != null) && !isPlaylist) {
+            const arrBuf = await res.arrayBuffer();
+            const u8 = new Uint8Array(arrBuf);
+            if (u8.length >= 188 && u8[0] === 0x47) {
+              selectAudioTrackInTs(u8, audio, audioIndex);
+            }
+            return new Response(u8, { status: res.status, headers: res.headers });
+          }
           return new Response(res.body, { status: res.status, headers: res.headers });
         }
       } catch {}

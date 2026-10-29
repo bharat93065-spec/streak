@@ -138,7 +138,7 @@ export default function RootLayout({ children }) {
   // 6. Zero-downtime Cloudflare Worker limit resilience & automatic direct TMDB API routing
   try {
     var origFetch = window.fetch;
-    var ACTIVE_PROXY = 'https://stream-proxy-2.bharatbansal583.workers.dev';
+    var ACTIVE_PROXY = 'https://streak-stream-proxy.bharat93065.workers.dev';
     window.fetch = function(input, init){
       try {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
