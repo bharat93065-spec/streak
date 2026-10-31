@@ -109,7 +109,9 @@ export default function Title({ kind, id: propId }) {
         ])
         const data = await main.json()
         if (cancelled) return
-        if (data.status_code) throw new Error(data.status_message)
+        if (!main.ok || data.status_code || data.error || !data.id) {
+          throw new Error(data.status_message || data.error || 'Failed to fetch title')
+        }
         setInfo(data)
         document.title = `${data.title || data.name} | 4movie`
         const recData = await rec.json()
@@ -205,7 +207,30 @@ export default function Title({ kind, id: propId }) {
     return (
       <>
         {bar}
-        <p className="homeError">{error}</p>
+        <div className="titleErrorCard">
+          <div className="titleErrorIcon">
+            <Icon name="film" />
+          </div>
+          <h2>Unable to Load Title</h2>
+          <p>{error || 'We had trouble connecting to the movie database. Please try again or browse other titles.'}</p>
+          <div className="titleErrorActions">
+            <button
+              type="button"
+              className="titleErrorBtn is-primary"
+              onClick={() => {
+                setError('')
+                if (typeof window !== 'undefined') {
+                  window.location.reload()
+                }
+              }}
+            >
+              Retry Connection
+            </button>
+            <Link href="/" className="titleErrorBtn is-secondary">
+              Back to Home
+            </Link>
+          </div>
+        </div>
         <Footer />
       </>
     )

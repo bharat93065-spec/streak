@@ -578,7 +578,21 @@ export default function Home() {
     <>
       <Header />
       <main className="homePage">
-        {error && <p className="homeError">{error}</p>}
+        {error && (
+          <div className="homeErrorBanner" role="alert">
+            <span>{error}</span>
+            <button
+              type="button"
+              className="homeErrorRetryBtn"
+              onClick={() => {
+                setError('')
+                if (typeof window !== 'undefined') window.location.reload()
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {hero ? (
           <section ref={heroRef} className="homeHero" style={{ backgroundImage: `url(${field})` }}>

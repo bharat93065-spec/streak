@@ -9863,3 +9863,314 @@ body:has(:fullscreen) .HeaderNav {
     line-height: 1.2;
 }
 
+/* Floating Notice Banner for Autoshift & Source Messaging */
+.watchFloatingNotice {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: rgba(18, 19, 28, 0.94);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 9999px;
+    padding: 8px 18px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8), 0 0 20px rgba(229, 9, 20, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+    animation: floatSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+    max-width: 90vw;
+}
+
+.watchFloatingNotice svg {
+    color: #e50914;
+    flex-shrink: 0;
+    animation: spinSlow 3s linear infinite;
+}
+
+.watchFloatingNoticeClose {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 2px 6px;
+    font-size: 14px;
+    line-height: 1;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+}
+
+.watchFloatingNoticeClose:hover {
+    color: #ffffff;
+}
+
+/* Watch Error Recovery Card */
+.watchErrorCard {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: radial-gradient(circle at center, #161724 0%, #08090f 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    gap: 16px;
+    box-sizing: border-box;
+}
+
+.watchErrorIcon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(229, 9, 20, 0.15);
+    border: 1px solid rgba(229, 9, 20, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #e50914;
+    margin-bottom: 4px;
+}
+
+.watchErrorTitle {
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.watchErrorDesc {
+    font-size: 14.5px;
+    color: #94a3b8;
+    max-width: 500px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.watchErrorActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.watchErrorBtn {
+    padding: 10px 22px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.watchErrorBtn.is-primary {
+    background: #e50914;
+    color: #ffffff;
+    border: 1px solid #e50914;
+    box-shadow: 0 4px 18px rgba(229, 9, 20, 0.4);
+}
+
+.watchErrorBtn.is-primary:hover {
+    background: #f40612;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(229, 9, 20, 0.55);
+}
+
+.watchErrorBtn.is-secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.watchErrorBtn.is-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.watchErrorBtn.is-ghost {
+    background: transparent;
+    color: #94a3b8;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.watchErrorBtn.is-ghost:hover {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.watchErrorServerList {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.watchErrorServerList span {
+    font-size: 12.5px;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.watchErrorServerChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 600px;
+}
+
+.watchErrorServerChip {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.watchErrorServerChip:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.watchErrorServerChip.is-active {
+    background: rgba(229, 9, 20, 0.2);
+    border-color: #e50914;
+    color: #ffffff;
+}
+
+/* Title Error Card */
+.titleErrorCard {
+    max-width: 520px;
+    margin: 80px auto;
+    padding: 40px 24px;
+    text-align: center;
+    background: rgba(20, 21, 32, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(16px);
+}
+
+.titleErrorIcon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px auto;
+    color: #94a3b8;
+}
+
+.titleErrorCard h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 8px;
+}
+
+.titleErrorCard p {
+    font-size: 14.5px;
+    color: #94a3b8;
+    margin-bottom: 24px;
+    line-height: 1.5;
+}
+
+.titleErrorActions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.titleErrorBtn {
+    padding: 10px 20px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.titleErrorBtn.is-primary {
+    background: #e50914;
+    color: #ffffff;
+    border: none;
+}
+
+.titleErrorBtn.is-primary:hover {
+    background: #f40612;
+}
+
+.titleErrorBtn.is-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.titleErrorBtn.is-secondary:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+/* Home Error Banner */
+.homeErrorBanner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(229, 9, 20, 0.12);
+    border: 1px solid rgba(229, 9, 20, 0.3);
+    border-radius: 12px;
+    padding: 12px 20px;
+    margin: 86px auto 20px auto;
+    max-width: 800px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.homeErrorRetryBtn {
+    background: #e50914;
+    color: #fff;
+    border: none;
+    border-radius: 9999px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.homeErrorRetryBtn:hover {
+    background: #f40612;
+}
+
+
+

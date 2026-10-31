@@ -645,7 +645,7 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // Check if another direct server is available
+    // 1. Check if another direct server is available
     const directCandidates = ['castle', 'hubcloud', 'mars'].filter((sId) => !failedServersRef.current.has(sId))
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
@@ -658,13 +658,10 @@ export default function WatchPlayer({
       return
     }
 
-    // Direct servers exhausted — auto shift to high-speed embed mirror
-    const currentEmbedIdx = EMBED_SERVERS.findIndex((s) => s.id === server)
-    const nextEmbed = currentEmbedIdx >= 0
-      ? EMBED_SERVERS[(currentEmbedIdx + 1) % EMBED_SERVERS.length]
-      : (EMBED_SERVERS.find((s) => s.id === 'vidlink') || EMBED_SERVERS[0])
-
-    if (nextEmbed?.url) {
+    // 2. Direct servers exhausted — auto shift to remaining high-speed embed mirrors
+    const remainingEmbeds = EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
+    if (remainingEmbeds.length > 0) {
+      const nextEmbed = remainingEmbeds[0]
       const fromName = SERVERS.find((s) => s.id === server)?.name || 'Direct servers'
       triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${nextEmbed.name}`)
       setAvailableTracks([])
@@ -678,8 +675,13 @@ export default function WatchPlayer({
         subtitles: [],
         module: { name: nextEmbed.name },
       })
-      setProgress({ message: 'Loading stream…', pct: 100 })
+      setProgress({ message: `Loading ${nextEmbed.name}…`, pct: 100 })
+      return
     }
+
+    // 3. All sources exhausted
+    setSource(null)
+    setError('All streaming sources (Earth, Moon, Mars, and mirrors) are currently unreachable for this title. Please try another server or check back soon.')
   }, [server, kind, id, curSeason, curEpisode, triggerAutoShiftNotice])
 
   function handleEpisodeClick(s, e) {
@@ -865,28 +867,34 @@ export default function WatchPlayer({
             if (failedServersRef.current.has(sId)) continue
 
             if (sId === 'castle') {
+              report({ message: 'Searching EARTH (Direct HD)…', pct: 40 })
               streams = await tryCastle()
               if (streams.length > 0) {
                 resolvedDirectServer = 'castle'
                 break
               } else {
                 failedServersRef.current.add('castle')
+                report({ message: 'EARTH unavailable — connecting to MOON…', pct: 55 })
               }
             } else if (sId === 'hubcloud') {
+              report({ message: 'Searching MOON (Direct HD)…', pct: 60 })
               streams = await tryHubCloud()
               if (streams.length > 0) {
                 resolvedDirectServer = 'hubcloud'
                 break
               } else {
                 failedServersRef.current.add('hubcloud')
+                report({ message: 'MOON unavailable — connecting to MARS…', pct: 75 })
               }
             } else if (sId === 'mars') {
+              report({ message: 'Searching MARS (Direct HD)…', pct: 75 })
               streams = await tryMars()
               if (streams.length > 0) {
                 resolvedDirectServer = 'mars'
                 break
               } else {
                 failedServersRef.current.add('mars')
+                report({ message: 'Direct servers unavailable — shifting to mirror…', pct: 85 })
               }
             }
           }
@@ -1301,15 +1309,6 @@ export default function WatchPlayer({
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
           >
-            {/* Auto Shift Notification Pill */}
-            {autoShiftNotice && (
-              <div className="unified-autoshift-pill" role="status" aria-live="polite">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-                </svg>
-                <span>{autoShiftNotice}</span>
-              </div>
-            )}
 
             {/* Mode Dropdown (Direct / Embed) */}
             <div className="server-dropdown-wrapper">
@@ -1567,25 +1566,113 @@ export default function WatchPlayer({
         </div>
       )}
 
-      {/* 7movies-style Loading State */}
+      {/* Floating Auto-Shift / Source Notification (Always Visible) */}
+      {autoShiftNotice && (
+        <div className="watchFloatingNotice" role="status" aria-live="polite">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          <span>{autoShiftNotice}</span>
+          <button
+            type="button"
+            className="watchFloatingNoticeClose"
+            onClick={() => setAutoShiftNotice('')}
+            aria-label="Dismiss notice"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* 7movies-style Loading State with Real-Time Progress */}
       {!source && !error && (
         <div className="watchLoad">
           <div className="watchLoad-brand">
             4MOVIE<span>.</span>
           </div>
-          <div className="watchLoad-line">CONNECTING TO SERVER…</div>
+          <div className="watchLoad-line">
+            {progress?.message ? String(progress.message).toUpperCase() : 'CONNECTING TO SERVER…'}
+          </div>
           <div className="watchLoadBar">
             <span />
           </div>
         </div>
       )}
 
+      {/* Comprehensive Error Recovery Screen */}
       {error && (
-        <div className="watchLoad">
-          <p>{error}</p>
-          <button type="button" className="watchNext" onClick={onClose}>
-            Back
-          </button>
+        <div className="watchErrorCard">
+          <div className="watchErrorIcon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <h3 className="watchErrorTitle">Source Unavailable</h3>
+          <p className="watchErrorDesc">
+            {error || 'The requested stream is currently unavailable from this source. You can switch to an alternate high-speed mirror or retry.'}
+          </p>
+
+          <div className="watchErrorActions">
+            <button
+              type="button"
+              className="watchErrorBtn is-primary"
+              onClick={() => {
+                failedServersRef.current.clear()
+                setError('')
+                setSource(null)
+                autoShiftTargetRef.current = 'vidlink'
+                setServer('vidlink')
+              }}
+            >
+              Switch to VidLink (Fast Mirror)
+            </button>
+
+            <button
+              type="button"
+              className="watchErrorBtn is-secondary"
+              onClick={() => {
+                failedServersRef.current.clear()
+                setError('')
+                setSource(null)
+                autoShiftTargetRef.current = 'castle'
+                setServer('castle')
+              }}
+            >
+              Retry EARTH (Direct HD)
+            </button>
+
+            <button
+              type="button"
+              className="watchErrorBtn is-ghost"
+              onClick={onClose}
+            >
+              Back to Details
+            </button>
+          </div>
+
+          <div className="watchErrorServerList">
+            <span>Or choose another server:</span>
+            <div className="watchErrorServerChips">
+              {SERVERS.filter((s) => s.id !== 'auto').map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`watchErrorServerChip ${server === s.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    failedServersRef.current.delete(s.id)
+                    setError('')
+                    setSource(null)
+                    autoShiftTargetRef.current = s.id
+                    setServer(s.id)
+                  }}
+                >
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
