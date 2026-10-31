@@ -26,23 +26,23 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
 
     return (
         <nav className="HeaderNav" aria-label="Main Navigation">
-            <Link href="/" className={isActive('/') ? 'is-active' : ''} aria-label="Home">
+            <Link href="/" className={isActive('/') ? 'is-active' : ''} aria-current={isActive('/') ? 'page' : undefined} aria-label="Home">
                 <Icon name="home" />
                 <span className="navLabel">Home</span>
             </Link>
-            <Link href="/movie" className={isActive('/movie') ? 'is-active' : ''} aria-label="Movies">
+            <Link href="/movie" className={isActive('/movie') ? 'is-active' : ''} aria-current={isActive('/movie') ? 'page' : undefined} aria-label="Movies">
                 <Icon name="film" />
                 <span className="navLabel">Movies</span>
             </Link>
-            <Link href="/tv" className={isActive('/tv') ? 'is-active' : ''} aria-label="TV">
+            <Link href="/tv" className={isActive('/tv') ? 'is-active' : ''} aria-current={isActive('/tv') ? 'page' : undefined} aria-label="TV">
                 <Icon name="tv" />
                 <span className="navLabel">TV</span>
             </Link>
-            <Link href="/discover" className={isActive('/discover') ? 'is-active' : ''} aria-label="Discover">
+            <Link href="/discover" className={isActive('/discover') ? 'is-active' : ''} aria-current={isActive('/discover') ? 'page' : undefined} aria-label="Discover">
                 <Icon name="globe" />
                 <span className="navLabel">Discover</span>
             </Link>
-            <Link href="/list" className={isActive('/list') ? 'is-active' : ''} aria-label="My List">
+            <Link href="/list" className={isActive('/list') ? 'is-active' : ''} aria-current={isActive('/list') ? 'page' : undefined} aria-label="My List">
                 <Icon name="bookmark" />
                 <span className="navLabel">My List</span>
             </Link>
@@ -52,7 +52,8 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
             <Link
                 href="/search"
                 aria-label="Search"
-                title="Search"
+                title="Search (Cmd+K)"
+                aria-current={isActive('/search') || cmdOpen ? 'page' : undefined}
                 className={`navIcon navSearchIconBtn ${isActive('/search') || cmdOpen ? 'is-active' : ''}`}
             >
                 <Icon name="search" />
@@ -62,6 +63,8 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
             <Link
                 href="/settings"
                 aria-label="Settings"
+                title="Settings"
+                aria-current={isActive('/settings') ? 'page' : undefined}
                 className={`navIcon navSettings ${isActive('/settings') ? 'is-active' : ''}`}
             >
                 <Icon name="settings" />
@@ -75,23 +78,23 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
     const pathname = usePathname()
     return (
         <nav className="HeaderNav" aria-label="Main Navigation">
-            <Link href="/" className={pathname === '/' ? 'is-active' : ''} aria-label="Home">
+            <Link href="/" className={pathname === '/' ? 'is-active' : ''} aria-current={pathname === '/' ? 'page' : undefined} aria-label="Home">
                 <Icon name="home" />
                 <span className="navLabel">Home</span>
             </Link>
-            <Link href="/movie" className={pathname === '/movie' || pathname === '/movies' ? 'is-active' : ''} aria-label="Movies">
+            <Link href="/movie" className={pathname === '/movie' || pathname === '/movies' ? 'is-active' : ''} aria-current={pathname === '/movie' || pathname === '/movies' ? 'page' : undefined} aria-label="Movies">
                 <Icon name="film" />
                 <span className="navLabel">Movies</span>
             </Link>
-            <Link href="/tv" className={pathname === '/tv' || pathname === '/shows' ? 'is-active' : ''} aria-label="TV">
+            <Link href="/tv" className={pathname === '/tv' || pathname === '/shows' ? 'is-active' : ''} aria-current={pathname === '/tv' || pathname === '/shows' ? 'page' : undefined} aria-label="TV">
                 <Icon name="tv" />
                 <span className="navLabel">TV</span>
             </Link>
-            <Link href="/discover" className={pathname === '/discover' || pathname === '/browse' ? 'is-active' : ''} aria-label="Discover">
+            <Link href="/discover" className={pathname === '/discover' || pathname === '/browse' ? 'is-active' : ''} aria-current={pathname === '/discover' || pathname === '/browse' ? 'page' : undefined} aria-label="Discover">
                 <Icon name="globe" />
                 <span className="navLabel">Discover</span>
             </Link>
-            <Link href="/list" className={pathname === '/list' ? 'is-active' : ''} aria-label="My List">
+            <Link href="/list" className={pathname === '/list' ? 'is-active' : ''} aria-current={pathname === '/list' ? 'page' : undefined} aria-label="My List">
                 <Icon name="bookmark" />
                 <span className="navLabel">My List</span>
             </Link>
@@ -101,7 +104,8 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
             <Link
                 href="/search"
                 aria-label="Search"
-                title="Search"
+                title="Search (Cmd+K)"
+                aria-current={pathname === '/search' || cmdOpen ? 'page' : undefined}
                 className={`navIcon navSearchIconBtn ${pathname === '/search' || cmdOpen ? 'is-active' : ''}`}
             >
                 <Icon name="search" />
@@ -111,6 +115,8 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
             <Link
                 href="/settings"
                 aria-label="Settings"
+                title="Settings"
+                aria-current={pathname === '/settings' ? 'page' : undefined}
                 className={`navIcon navSettings ${pathname === '/settings' ? 'is-active' : ''}`}
             >
                 <Icon name="settings" />
