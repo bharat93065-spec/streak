@@ -203,7 +203,11 @@ a {
         box-shadow: 0 0 11px #ff2a3a, 0 0 20px rgba(255, 42, 58, 0.9);
     }
 }
-.HeaderNav {
+/* ==========================================================================
+   7MOVIES.AC STYLE NAVBAR
+   ========================================================================== */
+.HeaderNav,
+.nav-pill {
     pointer-events: auto;
     position: absolute;
     left: 50%;
@@ -211,74 +215,110 @@ a {
     -webkit-transform: translate3d(-50%, 0, 0);
     will-change: transform;
     z-index: 50;
+    height: 46px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035) 42%, rgba(8, 17, 24, 0.84));
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    padding: 4px;
     display: flex;
     align-items: center;
-    gap: 3px;
-    padding: 5px 6px;
-    background: rgba(14, 14, 20, 0.72);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 9999px;
-    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.7),
-                0 0 0 1px rgba(255, 255, 255, 0.04),
-                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    gap: 4px;
     max-width: calc(100vw - 20px);
     transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
-.Header.is-scrolled .HeaderNav {
-    background: rgba(10, 10, 15, 0.88);
-    border-color: rgba(255, 255, 255, 0.15);
-    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.85),
-                0 0 24px rgba(229, 9, 20, 0.16),
-                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.Header.is-scrolled .HeaderNav,
+.Header.is-scrolled .nav-pill {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 42%, rgba(8, 17, 24, 0.92));
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-.HeaderNav a {
-    color: #a1a1aa;
-    padding: 7px 15px;
-    display: inline-flex;
-    flex-direction: row;
+.HeaderNav .tab-links {
+    display: flex;
     align-items: center;
-    gap: 7px;
-    font-family: var(--font-body);
-    font-size: 0.84rem;
-    font-weight: 500;
-    letter-spacing: 0.015em;
-    border-radius: 9999px;
-    border: 1px solid transparent;
-    white-space: nowrap;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    gap: 2px;
+}
+.HeaderNav a,
+.HeaderNav .nav-tab {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.82);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
 }
-.HeaderNav a svg {
+.HeaderNav a svg,
+.HeaderNav .nav-tab svg {
     font-size: 0.92rem;
     transition: transform 0.2s ease, color 0.2s ease;
 }
-.HeaderNav a:hover {
+.HeaderNav a:hover,
+.HeaderNav .nav-tab:hover {
     color: #ffffff;
     background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.12);
-    transform: translateY(-1px);
 }
-.HeaderNav a:hover svg {
-    color: #ff5c6a;
-    transform: scale(1.08);
+@media (min-width: 769px) {
+    .HeaderNav a:not(.navIcon) svg,
+    .HeaderNav .nav-tab:not(.navIcon) svg {
+        display: none !important;
+    }
 }
-.HeaderNav a.is-active {
-    color: #ffffff;
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.28) 0%, rgba(160, 5, 15, 0.16) 100%);
-    border: 1px solid rgba(255, 75, 90, 0.45);
-    box-shadow: 0 0 18px rgba(229, 9, 20, 0.38), inset 0 1px 0 rgba(255, 140, 150, 0.3);
-    font-weight: 600;
-    text-shadow: 0 0 12px rgba(255, 80, 95, 0.5);
+/* 7movies Active Tab: Solid Bone-White Pill */
+.HeaderNav a.is-active,
+.HeaderNav a.active,
+.HeaderNav .nav-tab.is-active,
+.HeaderNav .nav-tab.active {
+    color: #111111 !important;
+    background: #ffffff !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    padding: 0 18px !important;
+    height: 36px !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+    border: none !important;
+    text-shadow: none !important;
 }
-.HeaderNav a.is-active svg {
-    color: #ff3b47;
-    filter: drop-shadow(0 0 8px rgba(255, 59, 71, 0.85));
+.HeaderNav a.is-active svg,
+.HeaderNav .nav-tab.is-active svg {
+    color: #111111 !important;
+    filter: none !important;
 }
-.HeaderNav .navIcon {
+/* 7movies Divider */
+.HeaderNav .navDiv,
+.HeaderNav .nav-divider {
+    width: 1px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 0 6px;
+    flex-shrink: 0;
+}
+/* 7movies Action Icons */
+.HeaderNav .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.HeaderNav .navIcon,
+.HeaderNav .nav-action {
     width: 34px;
     height: 34px;
     padding: 0;
@@ -286,87 +326,41 @@ a {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    color: #a1a1aa;
+    color: rgb(170, 170, 170);
     background: transparent;
-    border: 1px solid transparent;
+    border: none;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    text-decoration: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
 }
-.HeaderNav .navIcon:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
-}
-.HeaderNav .navIcon.is-active {
-    color: #ffffff !important;
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%) !important;
-    border: 1px solid rgba(255, 75, 90, 0.5) !important;
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4), inset 0 1px 0 rgba(255, 140, 150, 0.3) !important;
-}
-.HeaderNav .navIcon.is-active svg {
-    color: #ff3b47 !important;
-    filter: drop-shadow(0 0 6px rgba(255, 59, 71, 0.85)) !important;
-}
-.HeaderNav .navIcon .navLabel {
-    display: none;
-}
-.HeaderNav .navSearchBtn {
-    display: inline-flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 7px;
-    padding: 5px 10px 5px 10px;
-    height: 34px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 9999px;
-    color: #cbd5e1;
-    font-family: var(--font-body);
-    font-size: 0.8rem;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.HeaderNav .navSearchBtn svg {
-    font-size: 0.92rem;
-    color: #ff5c6a;
-    transition: transform 0.2s ease, color 0.2s ease;
-}
-.HeaderNav .navSearchBtn .navSearchPlaceholder {
-    color: #9ca3af;
-    font-size: 0.78rem;
-    font-weight: 500;
+.HeaderNav .navIcon svg,
+.HeaderNav .nav-action svg {
+    width: 17px;
+    height: 17px;
+    font-size: 1rem;
+    color: inherit;
     transition: color 0.2s ease;
 }
-.HeaderNav .navSearchBtn .navLabel {
+.HeaderNav .navIcon:hover,
+.HeaderNav .nav-action:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+}
+.HeaderNav .navIcon.is-active,
+.HeaderNav .navIcon.active,
+.HeaderNav .nav-action.is-active,
+.HeaderNav .nav-action.active {
+    color: #111111 !important;
+    background: #ffffff !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+}
+.HeaderNav .navIcon.is-active svg,
+.HeaderNav .nav-action.is-active svg {
+    color: #111111 !important;
+}
+.HeaderNav .navIcon .navLabel,
+.HeaderNav .nav-action .navLabel {
     display: none;
-}
-.HeaderNav .navSearchBtn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(229, 9, 20, 0.45);
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.25);
-    color: #ffffff;
-}
-.HeaderNav .navSearchBtn:hover svg {
-    color: #ff3b47;
-    transform: scale(1.1);
-}
-.HeaderNav .navSearchBtn:hover .navSearchPlaceholder {
-    color: #ffffff;
-}
-.HeaderNav .navSearchBtn.is-active {
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.35) 0%, rgba(160, 5, 15, 0.2) 100%);
-    border: 1px solid rgba(229, 9, 20, 0.55);
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4);
-}
-.HeaderNav .navDiv {
-    width: 1px;
-    height: 18px;
-    margin: 0 4px;
-    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18), transparent);
-    flex-shrink: 0;
 }
 /* Header Right & Ads Toggle Pill (Matches 7movies Reference) */
 .HeaderRight {
@@ -582,105 +576,127 @@ a {
         font-size: 0.62rem;
         letter-spacing: 0.1em;
     }
-    .HeaderNav {
+    .HeaderNav,
+    .nav-pill {
         pointer-events: auto;
         position: fixed !important;
         top: auto !important;
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
         left: 50% !important;
         transform: translate3d(-50%, 0, 0) !important;
         -webkit-transform: translate3d(-50%, 0, 0) !important;
-        width: calc(100% - 24px) !important;
-        max-width: 440px !important;
-        display: flex;
-        align-items: center;
-        justify-content: space-around;
-        gap: 2px;
-        padding: 6px 4px;
-        background: rgba(12, 12, 18, 0.95);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 9999px;
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85),
-                    0 0 20px rgba(229, 9, 20, 0.18),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        width: auto !important;
+        max-width: calc(100vw - 20px) !important;
+        height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        padding: 4px 6px !important;
+        background: rgba(8, 17, 24, 0.95) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        border-radius: 999px !important;
+        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
         z-index: 1000 !important;
     }
+    .HeaderNav .tab-links {
+        display: flex !important;
+        align-items: center !important;
+        gap: 3px !important;
+    }
     .HeaderNav a,
+    .HeaderNav .nav-tab,
     .HeaderNav button {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        padding: 6px 2px;
-        width: auto;
-        height: auto;
-        border-radius: 16px;
-        border: 1px solid transparent;
-        background: transparent;
-        color: #9ca3af;
-        cursor: pointer;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        text-decoration: none;
-        -webkit-tap-highlight-color: transparent;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 44px !important;
+        height: 46px !important;
+        padding: 0 !important;
+        border-radius: 999px !important;
+        border: none !important;
+        background: transparent !important;
+        color: rgb(167, 164, 170) !important;
+        cursor: pointer !important;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        text-decoration: none !important;
+        -webkit-tap-highlight-color: transparent !important;
     }
     .HeaderNav a:active,
+    .HeaderNav .nav-tab:active,
     .HeaderNav button:active {
-        transform: scale(0.94);
+        transform: scale(0.92);
     }
     .HeaderNav a svg,
+    .HeaderNav .nav-tab svg,
+    .HeaderNav .navIcon svg,
     .HeaderNav button svg {
-        font-size: 1.15rem;
-        transition: transform 0.2s ease, color 0.2s ease;
+        display: block !important;
+        width: 20px !important;
+        height: 20px !important;
+        font-size: 1.2rem !important;
+        color: inherit !important;
+        transition: color 0.2s ease, transform 0.2s ease;
     }
     .HeaderNav a .navLabel,
-    .HeaderNav button:not(.navSearchBtn) .navLabel,
-    .HeaderNav .navIcon:not(.navSearchBtn) .navLabel {
-        display: block !important;
-        font-size: clamp(0.5rem, 1.9vw, 0.58rem);
-        font-weight: 700;
-        letter-spacing: 0;
-        text-transform: uppercase;
-        line-height: 1;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-    }
-    .HeaderNav .navSearchBtn .navLabel,
-    .HeaderNav .navSearchBtn .navSearchPlaceholder,
-    .HeaderNav .navSearchBtn .navKbdBadge,
-    .HeaderNav .navKbdBadge {
+    .HeaderNav .nav-tab .navLabel,
+    .HeaderNav .tab-label {
         display: none !important;
     }
-    .HeaderNav .navSearchBtn svg {
-        font-size: 1.28rem;
+    .HeaderNav .navDiv,
+    .HeaderNav .nav-divider {
+        display: block !important;
+        width: 1px !important;
+        height: 22px !important;
+        background: rgba(255, 255, 255, 0.18) !important;
+        margin: 0 3px !important;
     }
-    .HeaderNav .navIcon {
-        width: auto;
-        height: auto;
-        border-radius: 16px;
-        padding: 6px 2px;
+    .HeaderNav .nav-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 2px !important;
     }
-    .HeaderNav .navDiv {
-        display: none;
+    .HeaderNav .navIcon,
+    .HeaderNav .nav-action {
+        width: 40px !important;
+        height: 46px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 999px !important;
+        color: rgb(167, 164, 170) !important;
     }
+    /* 7movies mobile active item: crisp white rounded pill */
     .HeaderNav a.is-active,
-    .HeaderNav button.is-active {
-        color: #ffffff;
-        background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%);
-        border: 1px solid rgba(229, 9, 20, 0.55);
-        box-shadow: 0 0 12px rgba(229, 9, 20, 0.35), inset 0 1px 0 rgba(255, 120, 130, 0.3);
+    .HeaderNav a.active,
+    .HeaderNav .nav-tab.is-active,
+    .HeaderNav .nav-tab.active,
+    .HeaderNav .navIcon.is-active,
+    .HeaderNav .navIcon.active {
+        color: #111111 !important;
+        background: #ffffff !important;
+        border-radius: 999px !important;
+        width: 44px !important;
+        height: 46px !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
     }
     .HeaderNav a.is-active svg,
-    .HeaderNav button.is-active svg {
-        color: #ff3b47;
-        filter: drop-shadow(0 0 6px #ff3b47);
-        transform: scale(1.06);
+    .HeaderNav a.active svg,
+    .HeaderNav .nav-tab.is-active svg,
+    .HeaderNav .nav-tab.active svg,
+    .HeaderNav .navIcon.is-active svg,
+    .HeaderNav .navIcon.active svg {
+        color: #111111 !important;
+        filter: none !important;
+        transform: scale(1.05) !important;
+    }
+    .HeaderNav a.is-active::after,
+    .HeaderNav .nav-tab.is-active::after {
+        display: none !important;
     }
     .homePage,
     .browsePage,
@@ -8369,124 +8385,44 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 /* ==========================================================================
-   HEADER NAV: REFINED FLOATING GLASS CAPSULE WITH RUBY NEON INDICATOR
+   HEADER NAV: 7MOVIES.AC PILL AND ACTIVE STATES
    ========================================================================== */
 @media (min-width: 769px) {
-    .HeaderNav a:not(.navIcon) svg {
-        display: none;
-    }
-    .HeaderNav a:not(.navIcon) {
-        padding: 6px 16px;
-        font-size: 0.85rem;
-    }
-    .HeaderNav a.is-active:not(.navIcon)::after {
-        content: '';
-        position: absolute;
-        bottom: 3px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 14px;
-        height: 2px;
-        border-radius: 9999px;
-        background: #ff3b47;
-        box-shadow: 0 0 6px #ff3b47, 0 0 12px rgba(255, 59, 71, 0.9);
-    }
-}
-.HeaderNav a.is-active {
-    color: #ffffff !important;
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.28) 0%, rgba(160, 5, 15, 0.16) 100%) !important;
-    font-weight: 600 !important;
-    border-color: rgba(255, 75, 90, 0.45) !important;
-    box-shadow: 0 0 18px rgba(229, 9, 20, 0.38), inset 0 1px 0 rgba(255, 140, 150, 0.3) !important;
-    text-shadow: 0 0 12px rgba(255, 80, 95, 0.5);
-}
-.HeaderNav a.is-active svg {
-    color: #ff3b47 !important;
-    filter: drop-shadow(0 0 8px rgba(255, 59, 71, 0.85)) !important;
-}
-.HeaderNav .navSearchIconBtn {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: transparent;
-    border: 1px solid transparent;
-    color: #9ca3af;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.HeaderNav .navSearchIconBtn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
-}
-.HeaderNav .navSearchIconBtn.is-active {
-    color: #ffffff !important;
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%) !important;
-    border: 1px solid rgba(255, 75, 90, 0.5) !important;
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4), inset 0 1px 0 rgba(255, 140, 150, 0.3) !important;
-}
-.HeaderNav .navSearchIconBtn.is-active svg {
-    color: #ff3b47 !important;
-    filter: drop-shadow(0 0 6px rgba(255, 59, 71, 0.85)) !important;
-}
-.HeaderNav .navSearchIconBtn .navLabel {
-    display: none;
-}
-.HeaderNav .navSettings {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: transparent;
-    border: 1px solid transparent;
-    color: #9ca3af;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.HeaderNav .navSettings:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
-}
-.HeaderNav .navSettings.is-active {
-    color: #ffffff !important;
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%) !important;
-    border: 1px solid rgba(255, 75, 90, 0.5) !important;
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4), inset 0 1px 0 rgba(255, 140, 150, 0.3) !important;
-}
-.HeaderNav .navSettings.is-active svg {
-    color: #ff3b47 !important;
-    filter: drop-shadow(0 0 6px rgba(255, 59, 71, 0.85)) !important;
-}
-.HeaderNav .navSettings .navLabel {
-    display: none;
-}
-@media (max-width: 768px) {
-    .HeaderNav a.is-active,
-    .HeaderNav button.is-active {
-        color: #ffffff !important;
-        background: linear-gradient(135deg, rgba(229, 9, 20, 0.32) 0%, rgba(160, 5, 15, 0.18) 100%) !important;
-        border: 1px solid rgba(229, 9, 20, 0.55) !important;
-        box-shadow: 0 0 12px rgba(229, 9, 20, 0.35), inset 0 1px 0 rgba(255, 120, 130, 0.3) !important;
-    }
-    .HeaderNav a.is-active svg,
-    .HeaderNav button.is-active svg {
-        color: #ff3b47 !important;
-        filter: drop-shadow(0 0 6px #ff3b47) !important;
-        transform: scale(1.06);
-    }
-    .HeaderNav a.is-active:not(.navIcon)::after {
+    .HeaderNav a:not(.navIcon) svg,
+    .HeaderNav .nav-tab:not(.navIcon) svg {
         display: none !important;
     }
+}
+.HeaderNav a.is-active,
+.HeaderNav a.active,
+.HeaderNav .nav-tab.is-active,
+.HeaderNav .nav-tab.active {
+    color: #111111 !important;
+    background: #ffffff !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+    border: none !important;
+}
+.HeaderNav a.is-active svg,
+.HeaderNav .nav-tab.is-active svg {
+    color: #111111 !important;
+    filter: none !important;
+}
+.HeaderNav .navSearchIconBtn.is-active,
+.HeaderNav .navSearchIconBtn.active,
+.HeaderNav .navSettings.is-active,
+.HeaderNav .navSettings.active {
+    color: #111111 !important;
+    background: #ffffff !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+}
+.HeaderNav .navSearchIconBtn.is-active svg,
+.HeaderNav .navSearchIconBtn.active svg,
+.HeaderNav .navSettings.is-active svg,
+.HeaderNav .navSettings.active svg {
+    color: #111111 !important;
+    filter: none !important;
 }
 
 /* ==========================================================================
