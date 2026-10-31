@@ -18,11 +18,27 @@ async function ids(endpoint) {
 
 export default async function sitemap() {
   const now = new Date();
-  const staticRoutes = ["", "/browse", "/list", "/settings", "/modules", "/terms", "/privacy", "/dmca"].map((p) => ({
-    url: `${BASE}${p || "/"}`,
+  const staticConfig = [
+    { path: "", priority: 1.0, freq: "daily" },
+    { path: "/movies", priority: 0.9, freq: "daily" },
+    { path: "/shows", priority: 0.9, freq: "daily" },
+    { path: "/tv", priority: 0.8, freq: "daily" },
+    { path: "/discover", priority: 0.8, freq: "daily" },
+    { path: "/search", priority: 0.7, freq: "daily" },
+    { path: "/browse", priority: 0.7, freq: "daily" },
+    { path: "/list", priority: 0.6, freq: "weekly" },
+    { path: "/settings", priority: 0.5, freq: "monthly" },
+    { path: "/modules", priority: 0.5, freq: "monthly" },
+    { path: "/terms", priority: 0.3, freq: "monthly" },
+    { path: "/privacy", priority: 0.3, freq: "monthly" },
+    { path: "/dmca", priority: 0.3, freq: "monthly" },
+  ];
+
+  const staticRoutes = staticConfig.map((item) => ({
+    url: `${BASE}${item.path || "/"}`,
     lastModified: now,
-    changeFrequency: "daily",
-    priority: p === "" ? 1 : (p === "/terms" || p === "/privacy" || p === "/dmca" ? 0.4 : 0.6),
+    changeFrequency: item.freq,
+    priority: item.priority,
   }));
   const [movies, shows] = await Promise.all([
     ids("trending/movie/week"),
