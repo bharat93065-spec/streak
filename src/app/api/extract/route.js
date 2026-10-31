@@ -11,7 +11,8 @@ export async function GET(request) {
   const backend = process.env.BACKEND_URL;
   if (backend) {
     const url = new URL("/api/extract", backend.replace(/\/$/, ""));
-    request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+    const reqUrl = new URL(request.url);
+    reqUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
     const res = await fetch(url.href, { headers: { Accept: "application/json" } });
     const body = await res.text();
     return new Response(body, {

@@ -298,7 +298,8 @@ export async function GET(request) {
     });
   }
 
-  const target = request.nextUrl.searchParams.get("url");
+  const { searchParams } = new URL(request.url);
+  const target = searchParams.get("url");
   if (!target) return new Response("Missing url", { status: 400 });
 
   let parsed;
@@ -346,7 +347,7 @@ export async function GET(request) {
       try {
         const pathname = backend.includes("workers.dev") ? "/hls-proxy" : "/api/hls-proxy";
         const url = new URL(pathname, backend);
-        request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+        searchParams.forEach((v, k) => url.searchParams.set(k, v));
         if (workerKey && !url.searchParams.has("key")) {
           url.searchParams.set("key", workerKey);
         }
@@ -360,10 +361,10 @@ export async function GET(request) {
         });
         if (res.ok || res.status === 206) {
           const ct = res.headers.get("content-type") || "";
-          const targetUrl = request.nextUrl.searchParams.get("url") || "";
+          const targetUrl = searchParams.get("url") || "";
           const isPlaylist = targetUrl.includes(".m3u8") || ct.includes("mpegurl");
-          const audio = request.nextUrl.searchParams.get("audio");
-          const audioIndex = request.nextUrl.searchParams.get("audioIndex");
+          const audio = searchParams.get("audio");
+          const audioIndex = searchParams.get("audioIndex");
           if ((audio || audioIndex != null) && !isPlaylist) {
             const arrBuf = await res.arrayBuffer();
             const u8 = new Uint8Array(arrBuf);
@@ -378,12 +379,12 @@ export async function GET(request) {
     }
   }
 
-  const audio = request.nextUrl.searchParams.get("audio");
-  const audioIndex = request.nextUrl.searchParams.get("audioIndex");
+  const audio = searchParams.get("audio");
+  const audioIndex = searchParams.get("audioIndex");
 
   const rangeHeader = request.headers.get("range");
   const upstream = await fetchUpstream(parsed.href, {
-    referer: request.nextUrl.searchParams.get("referer"),
+    referer: searchParams.get("referer"),
     range: rangeHeader || undefined,
   });
 
@@ -404,7 +405,7 @@ export async function GET(request) {
     "Accept-Ranges": "bytes",
   };
 
-  const refererParam = request.nextUrl.searchParams.get("referer") || "";
+  const refererParam = searchParams.get("referer") || "";
 
   if (isPlaylist) {
     const text = await upstream.text();

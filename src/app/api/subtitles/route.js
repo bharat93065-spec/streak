@@ -28,7 +28,8 @@ async function gunzip(bytes) {
 }
 
 export async function GET(request) {
-  const target = request.nextUrl.searchParams.get("url");
+  const { searchParams } = new URL(request.url);
+  const target = searchParams.get("url");
   if (!target) return new Response("Missing url", { status: 400 });
 
   let parsed;

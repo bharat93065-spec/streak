@@ -143,7 +143,7 @@ async function stremio(imdb, kind, season, episode) {
 }
 
 export async function GET(request) {
-  const sp = request.nextUrl.searchParams;
+  const { searchParams: sp } = new URL(request.url);
   const kind = sp.get("kind") === "tv" ? "tv" : "movie";
   const id = sp.get("id");
   const season = sp.get("season");

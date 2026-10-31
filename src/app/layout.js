@@ -142,6 +142,30 @@ export default function RootLayout({ children }) {
     window.fetch = function(input, init){
       try {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
+        var tmdbIdx = url.indexOf('/api/tmdb');
+        if(tmdbIdx !== -1){
+          var rest = url.slice(tmdbIdx + 9);
+          if(rest.length > 0 && !rest.startsWith('/') && !rest.startsWith('?')){
+            rest = '/' + rest;
+          }
+          var fallbackKey = '84120436235fe71398e95a662f44db8b';
+          var directTmdb = 'https://api.themoviedb.org/3' + rest;
+          var sep = directTmdb.indexOf('?') === -1 ? '?' : '&';
+          if(directTmdb.indexOf('api_key=') === -1){
+            directTmdb += sep + 'api_key=' + fallbackKey;
+          }
+          return origFetch.call(this, input, init).then(function(res){
+            if(res && res.ok){
+              return res;
+            }
+            if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
+              return origFetch.call(window, directTmdb, init);
+            }
+            return res;
+          }).catch(function(){
+            return origFetch.call(window, directTmdb, init);
+          });
+        }
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
           var workerHls = ACTIVE_PROXY + '/hls-proxy' + url.slice(hlsIdx + 14);

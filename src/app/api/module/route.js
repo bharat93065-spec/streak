@@ -4,7 +4,8 @@ export const dynamic = "force-dynamic";
 const MAX_BYTES = 500_000
 
 export async function GET(request) {
-  const url = request.nextUrl.searchParams.get('url')
+  const { searchParams } = new URL(request.url);
+  const url = searchParams.get('url')
   if (!url) {
     return Response.json({ error: 'Missing url' }, { status: 400 })
   }

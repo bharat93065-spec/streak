@@ -6,9 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "pages:build": "npx @cloudflare/next-on-pages",
-    "pages:deploy": "npm run pages:build && npx wrangler pages deploy .vercel/output/static --project-name 4movie-in",
-    "worker:deploy": "npx wrangler pages deploy .vercel/output/static --project-name 4movie-in"
+    "pages:build": "node scripts/patch-nop.js && npx @cloudflare/next-on-pages && node scripts/patch-nop.js",
+    "pages:deploy": "npm run pages:build && npx wrangler pages deploy .vercel/output/static --project-name 4movie-in --branch main --no-bundle",
+    "worker:deploy": "npx wrangler pages deploy .vercel/output/static --project-name 4movie-in --branch main --no-bundle",
+    "postinstall": "node scripts/patch-nop.js"
   },
   "dependencies": {
     "@joeattardi/emoji-button": "^4.6.4",
