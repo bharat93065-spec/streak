@@ -3,20 +3,20 @@ import { useEffect, useRef, useState } from 'react'
 
 const FALLBACK_SERVERS = [
   {
+    id: 'vidlink',
+    name: 'VidLink',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}`
+        : `https://vidlink.pro/movie/${id}`,
+  },
+  {
     id: 'vidsrc',
     name: 'Olympius',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
-  },
-  {
-    id: 'vidrift',
-    name: 'Avalon',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
-        : `https://embed.vidrift.in/embed/movie/${id}`,
   },
   {
     id: 'vidy',
@@ -33,14 +33,6 @@ const FALLBACK_SERVERS = [
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
         : `https://cinesrc.st/embed/movie/${id}`,
-  },
-  {
-    id: 'yapgrid',
-    name: 'Hermes',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://yapgrid.com/embed/tv/${id}/${s}/${e}`
-        : `https://yapgrid.com/embed/movie/${id}`,
   },
 ]
 

@@ -823,9 +823,17 @@ export default function StreamPlayer({
                   onError?.(data)
                 }
               } else if (data.type === Ctor.ErrorTypes.NETWORK_ERROR) {
+                const httpStatus = data.response?.code
+                const isFatalHttp = httpStatus === 404 || httpStatus === 403 || httpStatus === 410 || httpStatus === 500 || httpStatus === 502
+                if (isFatalHttp || data.details === 'manifestLoadError' || data.details === 'manifestParsingError') {
+                  console.warn('[StreamPlayer] Immediate fatal network/manifest error, triggering auto-shift:', data)
+                  hls.destroy()
+                  onError?.(data)
+                  return
+                }
                 networkErrorCount++
-                if (networkErrorCount <= 4) {
-                  setTimeout(() => { if (!dead && hls) hls.startLoad() }, 800)
+                if (networkErrorCount <= 2) {
+                  setTimeout(() => { if (!dead && hls) hls.startLoad() }, 600)
                 } else {
                   hls.destroy()
                   onError?.(data)
@@ -870,6 +878,11 @@ export default function StreamPlayer({
               }
             }
             video.addEventListener('loadedmetadata', onMeta, { once: true })
+            video.addEventListener('error', (e) => {
+              if (dead) return
+              console.warn('[StreamPlayer] Native video error:', e)
+              onError?.(e)
+            })
           } else {
             art.notice.show = 'HLS is not supported'
           }
@@ -908,6 +921,17 @@ export default function StreamPlayer({
     art.on('video:loadedmetadata', () => {
       applyBrightness(brightnessRef.current)
       handleResize()
+    })
+
+    art.on('error', (err) => {
+      if (dead) return
+      console.warn('[StreamPlayer] Artplayer error event:', err)
+      onError?.(err)
+    })
+    art.on('video:error', (e) => {
+      if (dead) return
+      console.warn('[StreamPlayer] Video element error event:', e)
+      onError?.(e)
     })
 
     // Ensure fullscreen toggles expand the entire .watchPlayer UI so all controls, overlays, and drawer remain visible

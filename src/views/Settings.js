@@ -24,18 +24,25 @@ const SERVERS = [
     desc: 'Secondary direct multi-audio HLS engine (Hindi, English, Tamil, Telugu) with multi-language subtitles and zero ads.',
   },
   {
+    id: 'mars',
+    name: 'MARS (NO ADS)',
+    speed: 'Ultra Fast',
+    badge: 'Tertiary Direct',
+    desc: 'High-speed direct HLS engine with multi-language audio tracks and zero ads.',
+  },
+  {
+    id: 'vidlink',
+    name: 'VidLink (ads)',
+    speed: 'Ultra Fast',
+    badge: 'Mirror',
+    desc: 'Ultra fast adaptive cloud stream engine with instant start for movies and TV shows.',
+  },
+  {
     id: 'vidsrc',
     name: 'Olympius',
     speed: 'Fast',
     badge: 'Mirror',
     desc: 'Worldwide content mirror offering full movie and television series catalog with clean SSL.',
-  },
-  {
-    id: 'vidrift',
-    name: 'Avalon',
-    speed: 'Ultra Fast',
-    badge: 'Mirror',
-    desc: 'High-speed adaptive cloud stream engine with instant start across PC, Mac & Mobile.',
   },
   {
     id: 'vidy',
@@ -52,18 +59,11 @@ const SERVERS = [
     desc: 'High-speed cloud stream engine with instant start for movies and TV shows.',
   },
   {
-    id: 'yapgrid',
-    name: 'Hermes',
-    speed: 'Ultra Fast',
-    badge: 'Mirror',
-    desc: 'Ad-free multi-server streaming engine with built-in auto subtitles and translations.',
-  },
-  {
     id: 'auto',
     name: 'Auto (Prefer Direct)',
     speed: 'Adaptive',
     badge: 'Auto',
-    desc: 'Prioritizes EARTH (Primary) and MOON (Secondary), smoothly auto-shifting to fast mirrors if unavailable on both.',
+    desc: 'Prioritizes EARTH, MOON and MARS, smoothly auto-shifting to fast mirrors if unavailable on all direct servers.',
   },
 ]
 
@@ -96,7 +96,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'hubcloud', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'yapgrid', 'auto'].includes(s)) {
+      if (s && ['castle', 'hubcloud', 'mars', 'vidlink', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'yapgrid', 'auto'].includes(s)) {
         setServer(s)
       } else {
         setServer('castle')

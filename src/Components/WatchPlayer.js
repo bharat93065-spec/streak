@@ -11,11 +11,10 @@ const SERVER_KEY = 'streak.server'
 const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 
 const EMBED_SERVERS = [
+  { id: 'vidlink', name: 'VidLink (ads)' },
   { id: 'vidsrc', name: 'Olympius (ads)' },
-  { id: 'vidrift', name: 'Avalon (ads)' },
   { id: 'vidy', name: 'Excalibur (ads)' },
   { id: 'cinesrc', name: 'Apollo (ads)' },
-  { id: 'yapgrid', name: 'Hermes (ads)' },
 ]
 
 const DIRECT_SERVERS = [
@@ -42,20 +41,20 @@ const SERVERS = [
     isDirect: true,
   },
   {
+    id: 'vidlink',
+    name: 'VidLink (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}`
+        : `https://vidlink.pro/movie/${id}`,
+  },
+  {
     id: 'vidsrc',
     name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
-  },
-  {
-    id: 'vidrift',
-    name: 'Avalon (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}`
-        : `https://embed.vidrift.in/embed/movie/${id}`,
   },
   {
     id: 'vidy',
@@ -72,14 +71,6 @@ const SERVERS = [
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
         : `https://cinesrc.st/embed/movie/${id}`,
-  },
-  {
-    id: 'yapgrid',
-    name: 'Hermes (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://yapgrid.com/embed/tv/${id}/${s}/${e}`
-        : `https://yapgrid.com/embed/movie/${id}`,
   },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
 ]
@@ -123,8 +114,20 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidsrc'
+    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidlink'
   })
+  const [autoShiftNotice, setAutoShiftNotice] = useState('')
+  const autoShiftNoticeTimerRef = useRef(null)
+  const autoShiftTargetRef = useRef(null)
+  const failedServersRef = useRef(new Set())
+
+  const triggerAutoShiftNotice = useCallback((msg) => {
+    setAutoShiftNotice(msg)
+    if (autoShiftNoticeTimerRef.current) clearTimeout(autoShiftNoticeTimerRef.current)
+    autoShiftNoticeTimerRef.current = setTimeout(() => {
+      setAutoShiftNotice('')
+    }, 4500)
+  }, [])
 
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
@@ -192,7 +195,7 @@ export default function WatchPlayer({
     if (m === 'direct') {
       pickServer('castle')
     } else {
-      pickServer(lastEmbedServer || 'vidsrc')
+      pickServer(lastEmbedServer || 'vidlink')
     }
   }
 
@@ -214,6 +217,8 @@ export default function WatchPlayer({
 
   // Reset episode end, intro, and countdown states on episode change
   useEffect(() => {
+    failedServersRef.current.clear()
+    autoShiftTargetRef.current = null
     setIsEnded(false)
     setCancelledAutoNext(false)
     setNextCountdown(null)
@@ -605,6 +610,8 @@ export default function WatchPlayer({
   }, [kind, id, curSeason, episodesMap])
 
   function pickServer(v) {
+    failedServersRef.current.clear()
+    autoShiftTargetRef.current = null
     setServer(v)
     if (v !== 'castle' && v !== 'hubcloud' && v !== 'mars' && v !== 'auto') {
       setLastEmbedServer(v)
@@ -633,36 +640,48 @@ export default function WatchPlayer({
     }))
   }
 
-  function handleStreamError(err) {
-    console.warn('StreamPlayer reported fatal error, attempting recovery:', err)
-    if (availableTracks.length > 1 && selectedTrack) {
-      const otherTracks = availableTracks.filter(
-        (t) => (t.language && selectedTrack.language ? t.language !== selectedTrack.language : t.url !== selectedTrack.url)
-      )
-      if (otherTracks.length > 0) {
-        const nextTrack = otherTracks[0]
-        setSelectedTrack(nextTrack)
-        setSource({
-          type: nextTrack.url?.includes('.m3u8') ? 'hls' : (nextTrack.format || 'video'),
-          url: nextTrack.url,
-          subtitles: nextTrack.subtitles || [],
-          module: { name: nextTrack.name },
-        })
-        return
-      }
+  const handleStreamError = useCallback((err) => {
+    console.warn('[WatchPlayer] StreamPlayer reported fatal error, attempting recovery:', err)
+
+    // Register this server as failed for this media title
+    failedServersRef.current.add(server)
+
+    // Check if another direct server is available
+    const directCandidates = ['castle', 'hubcloud', 'mars'].filter((sId) => !failedServersRef.current.has(sId))
+    if (directCandidates.length > 0) {
+      const nextServerId = directCandidates[0]
+      const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct'
+      const toName = nextServerId === 'castle' ? 'EARTH' : nextServerId === 'hubcloud' ? 'MOON' : 'MARS'
+      triggerAutoShiftNotice(`${fromName} stream failed — shifting to ${toName}…`)
+      setAvailableTracks([])
+      setSelectedTrack(null)
+      setServer(nextServerId)
+      return
     }
-    const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[2]
-    if (fallback?.url) {
-      setServer(fallback.id)
-      setLastEmbedServer(fallback.id)
+
+    // Direct servers exhausted — auto shift to high-speed embed mirror
+    const currentEmbedIdx = EMBED_SERVERS.findIndex((s) => s.id === server)
+    const nextEmbed = currentEmbedIdx >= 0
+      ? EMBED_SERVERS[(currentEmbedIdx + 1) % EMBED_SERVERS.length]
+      : (EMBED_SERVERS.find((s) => s.id === 'vidlink') || EMBED_SERVERS[0])
+
+    if (nextEmbed?.url) {
+      const fromName = SERVERS.find((s) => s.id === server)?.name || 'Direct servers'
+      triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${nextEmbed.name}`)
+      setAvailableTracks([])
+      setSelectedTrack(null)
+      autoShiftTargetRef.current = nextEmbed.id
+      setServer(nextEmbed.id)
+      setLastEmbedServer(nextEmbed.id)
       setSource({
         type: 'iframe',
-        url: fallback.url(kind, id, curSeason, curEpisode),
+        url: nextEmbed.url(kind, id, curSeason, curEpisode),
         subtitles: [],
-        module: { name: fallback.name },
+        module: { name: nextEmbed.name },
       })
+      setProgress({ message: 'Loading stream…', pct: 100 })
     }
-  }
+  }, [server, kind, id, curSeason, curEpisode, triggerAutoShiftNotice])
 
   function handleEpisodeClick(s, e) {
     setCurSeason(s)
@@ -674,6 +693,12 @@ export default function WatchPlayer({
   }
 
   useEffect(() => {
+    // If this effect was triggered by an auto-shift that already prepared and mounted the source, don't re-run or clear source!
+    if (autoShiftTargetRef.current === server) {
+      autoShiftTargetRef.current = null
+      return
+    }
+
     let cancelled = false
     async function run() {
       setSource(null)
@@ -731,6 +756,7 @@ export default function WatchPlayer({
       }
       if (picked && (picked.id === 'castle' || picked.id === 'hubcloud' || picked.id === 'mars' || picked.id === 'auto')) {
         let streams = []
+        let resolvedDirectServer = null
 
         const tryCastle = async () => {
           report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
@@ -749,11 +775,15 @@ export default function WatchPlayer({
           ]
           for (const ep of endpoints) {
             try {
-              const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(6000) })
+              const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
               if (res.ok) {
                 const data = await res.json()
                 if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
                   return data.streams
+                }
+                // If endpoint explicitly answered 200 with ok: false or empty streams, Castle doesn't have it!
+                if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
+                  return []
                 }
               }
             } catch {
@@ -773,13 +803,15 @@ export default function WatchPlayer({
           })
           if (title) q.set('title', title)
           if (year) q.set('year', String(year))
-          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(9000) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams)) {
-              return data.streams
+          try {
+            const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(7500) })
+            if (res.ok) {
+              const data = await res.json()
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
             }
-          }
+          } catch {}
           return []
         }
 
@@ -794,7 +826,7 @@ export default function WatchPlayer({
             })
             if (title) q.set('title', title)
             if (year) q.set('year', String(year))
-            const res = await fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(6000) })
+            const res = await fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
             if (res.ok) {
               const data = await res.json()
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
@@ -821,50 +853,42 @@ export default function WatchPlayer({
           return []
         }
 
+        const serverOrder =
+          picked.id === 'hubcloud'
+            ? ['hubcloud', 'castle', 'mars']
+            : picked.id === 'mars'
+            ? ['mars', 'castle', 'hubcloud']
+            : ['castle', 'hubcloud', 'mars']
+
         try {
-          if (picked.id === 'castle') {
-            // EARTH is Primary
-            streams = await tryCastle()
-            if (!streams.length) {
-              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 50 })
-              streams = await tryHubCloud()
-            }
-            if (!streams.length) {
-              report({ message: 'MOON unavailable — switching to MARS…', pct: 70 })
-              streams = await tryMars()
-            }
-          } else if (picked.id === 'hubcloud') {
-            // MOON is Secondary
-            streams = await tryHubCloud()
-            if (!streams.length) {
-              report({ message: 'MOON unavailable — switching to EARTH (Primary)…', pct: 50 })
+          for (const sId of serverOrder) {
+            if (cancelled) return
+            if (failedServersRef.current.has(sId)) continue
+
+            if (sId === 'castle') {
               streams = await tryCastle()
-            }
-            if (!streams.length) {
-              report({ message: 'EARTH unavailable — switching to MARS…', pct: 70 })
-              streams = await tryMars()
-            }
-          } else if (picked.id === 'mars') {
-            // MARS requested
-            streams = await tryMars()
-            if (!streams.length) {
-              report({ message: 'MARS unavailable — switching to EARTH (Primary)…', pct: 50 })
-              streams = await tryCastle()
-            }
-            if (!streams.length) {
-              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 70 })
+              if (streams.length > 0) {
+                resolvedDirectServer = 'castle'
+                break
+              } else {
+                failedServersRef.current.add('castle')
+              }
+            } else if (sId === 'hubcloud') {
               streams = await tryHubCloud()
-            }
-          } else {
-            // 'auto': Prefer EARTH (Primary) first, then MOON (Secondary), then MARS (Tertiary)
-            streams = await tryCastle()
-            if (!streams.length) {
-              report({ message: 'EARTH unavailable — switching to MOON (Secondary)…', pct: 50 })
-              streams = await tryHubCloud()
-            }
-            if (!streams.length) {
-              report({ message: 'MOON unavailable — switching to MARS…', pct: 70 })
+              if (streams.length > 0) {
+                resolvedDirectServer = 'hubcloud'
+                break
+              } else {
+                failedServersRef.current.add('hubcloud')
+              }
+            } else if (sId === 'mars') {
               streams = await tryMars()
+              if (streams.length > 0) {
+                resolvedDirectServer = 'mars'
+                break
+              } else {
+                failedServersRef.current.add('mars')
+              }
             }
           }
         } catch (e) {
@@ -872,7 +896,16 @@ export default function WatchPlayer({
         }
 
         if (cancelled) return
-        if (streams.length > 0) {
+
+        if (streams.length > 0 && resolvedDirectServer) {
+          if (picked.id !== 'auto' && resolvedDirectServer !== picked.id) {
+            const fromName = picked.id === 'castle' ? 'EARTH' : picked.id === 'hubcloud' ? 'MOON' : 'MARS'
+            const toName = resolvedDirectServer === 'hubcloud' ? 'MOON' : resolvedDirectServer === 'mars' ? 'MARS' : 'EARTH'
+            triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${toName}`)
+            autoShiftTargetRef.current = resolvedDirectServer
+            setServer(resolvedDirectServer)
+          }
+
           const normalized = streams.map((s, idx) => {
             const lang = s.language || 'und'
             const audioIdx = typeof s.audioIndex === 'number' ? s.audioIndex : idx
@@ -899,12 +932,16 @@ export default function WatchPlayer({
           setProgress({ message: 'Stream ready!', pct: 100 })
           return
         }
+
         // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon & Mars)
-        const fallback = SERVERS.find((s) => s.id === 'vidsrc') || SERVERS[3]
+        const fallback = SERVERS.find((s) => s.id === 'vidlink') || SERVERS.find((s) => s.id === 'vidsrc') || EMBED_SERVERS[0]
         if (fallback?.url) {
-          report({ message: 'Direct stream unavailable on Earth, Moon & Mars — auto shifting to mirror server…', pct: 85 })
+          const fromName = picked.id === 'auto' ? 'Direct servers' : (picked.id === 'castle' ? 'EARTH' : picked.id === 'hubcloud' ? 'MOON' : 'MARS')
+          triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${fallback.name}`)
+          report({ message: `${fromName} unavailable — auto shifting to mirror server…`, pct: 85 })
           setAvailableTracks([])
           setSelectedTrack(null)
+          autoShiftTargetRef.current = fallback.id
           setServer(fallback.id)
           setLastEmbedServer(fallback.id)
           setSource({
@@ -1265,6 +1302,16 @@ export default function WatchPlayer({
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
           >
+            {/* Auto Shift Notification Pill */}
+            {autoShiftNotice && (
+              <div className="unified-autoshift-pill" role="status" aria-live="polite">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                </svg>
+                <span>{autoShiftNotice}</span>
+              </div>
+            )}
+
             {/* Mode Dropdown (Direct / Embed) */}
             <div className="server-dropdown-wrapper">
               <button
@@ -1586,8 +1633,10 @@ export default function WatchPlayer({
             episode={curEpisode}
             onFallback={(name, nextUrl, serverId) => {
               if (serverId) {
+                autoShiftTargetRef.current = serverId
                 setServer(serverId)
                 setLastEmbedServer(serverId)
+                triggerAutoShiftNotice(`Switched to ${name}`)
               }
             }}
             onLoad={() => {}}
