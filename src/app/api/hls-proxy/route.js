@@ -255,7 +255,79 @@ const DEFAULT_WORKER_URLS = [
   "https://stream-proxy-2.bharatbansal583.workers.dev",
 ];
 
+const rateLimitMap = new Map();
+let lastCleanup = Date.now();
+
+function checkRateLimit(key, limit = 180, windowMs = 60000) {
+  const now = Date.now();
+  if (now - lastCleanup > 60000) {
+    for (const [k, v] of rateLimitMap.entries()) {
+      if (now > v.resetAt) rateLimitMap.delete(k);
+    }
+    lastCleanup = now;
+  }
+  let entry = rateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 1, resetAt: now + windowMs };
+    rateLimitMap.set(key, entry);
+    return { allowed: true, remaining: limit - 1, reset: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  entry.count++;
+  if (entry.count > limit) {
+    return { allowed: false, remaining: 0, reset: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  return { allowed: true, remaining: limit - entry.count, reset: Math.ceil((entry.resetAt - now) / 1000) };
+}
+
 export async function GET(request) {
+  const ip =
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "127.0.0.1";
+
+  // Rate Limiting: 180 requests/min per IP
+  const rate = checkRateLimit(`${ip}:api-hls`, 180, 60000);
+  if (!rate.allowed) {
+    return new Response("Too Many Requests", {
+      status: 429,
+      headers: {
+        "Retry-After": String(rate.reset),
+        "X-RateLimit-Limit": "180",
+        "X-RateLimit-Remaining": "0",
+      },
+    });
+  }
+
+  const target = request.nextUrl.searchParams.get("url");
+  if (!target) return new Response("Missing url", { status: 400 });
+
+  let parsed;
+  try {
+    parsed = new URL(target);
+  } catch {
+    return new Response("Invalid url", { status: 400 });
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return new Response("Invalid protocol", { status: 400 });
+  }
+
+  // Prevent open proxy abuse: verify target resembles streaming media
+  const targetLower = target.toLowerCase();
+  const isMedia =
+    targetLower.includes(".m3u8") ||
+    targetLower.includes(".ts") ||
+    targetLower.includes(".mp4") ||
+    targetLower.includes(".mkv") ||
+    targetLower.includes(".vtt") ||
+    targetLower.includes("/hls") ||
+    targetLower.includes("video") ||
+    targetLower.includes("media") ||
+    targetLower.includes("stream") ||
+    targetLower.includes("cdn");
+  if (!isMedia) {
+    return new Response("Forbidden target", { status: 403 });
+  }
+
   // Optional: proxy to multiple backends / external workers with load balancing & failover
   const backendsRaw = process.env.BACKEND_URL || process.env.WORKER_STREAM_PROXY_URL || "";
   let backends = backendsRaw
@@ -266,6 +338,8 @@ export async function GET(request) {
     backends = DEFAULT_WORKER_URLS;
   }
 
+  const workerKey = process.env.WORKER_API_KEY || "streak_stream_secret_2026";
+
   if (backends.length > 0) {
     const shuffled = [...backends].sort(() => Math.random() - 0.5);
     for (const backend of shuffled) {
@@ -273,8 +347,15 @@ export async function GET(request) {
         const pathname = backend.includes("workers.dev") ? "/hls-proxy" : "/api/hls-proxy";
         const url = new URL(pathname, backend);
         request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+        if (workerKey && !url.searchParams.has("key")) {
+          url.searchParams.set("key", workerKey);
+        }
+        const fwdHeaders = {
+          ...(request.headers.get("range") ? { Range: request.headers.get("range") } : {}),
+          ...(workerKey ? { "X-API-Key": workerKey } : {}),
+        };
         const res = await fetch(url.href, {
-          headers: request.headers.get("range") ? { Range: request.headers.get("range") } : {},
+          headers: fwdHeaders,
           signal: AbortSignal.timeout(8000),
         });
         if (res.ok || res.status === 206) {
@@ -297,20 +378,8 @@ export async function GET(request) {
     }
   }
 
-  const target = request.nextUrl.searchParams.get("url");
   const audio = request.nextUrl.searchParams.get("audio");
   const audioIndex = request.nextUrl.searchParams.get("audioIndex");
-  if (!target) return new Response("Missing url", { status: 400 });
-
-  let parsed;
-  try {
-    parsed = new URL(target);
-  } catch {
-    return new Response("Invalid url", { status: 400 });
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return new Response("Invalid protocol", { status: 400 });
-  }
 
   const rangeHeader = request.headers.get("range");
   const upstream = await fetchUpstream(parsed.href, {

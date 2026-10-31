@@ -4,6 +4,7 @@ compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = ".vercel/output/static"
 
 [vars]
+WORKER_API_KEY = "streak_stream_secret_2026"
 # Optional: point extract/hls-proxy to full backend (Vercel/VPS) for HLS scraping.
 # BACKEND_URL = "https://your-backend.vercel.app"
 

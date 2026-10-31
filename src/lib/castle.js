@@ -138,7 +138,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
 
   // 1. External Worker stream proxy (supports multiple worker accounts for load balancing and failover)
   const workerUrls = getWorkerUrls();
-  const workerKey = process.env.WORKER_API_KEY || "";
+  const workerKey = process.env.WORKER_API_KEY || "streak_stream_secret_2026";
   if (workerUrls.length > 0) {
     const p = new URLSearchParams({
       tmdb: String(tmdbId || ""),
@@ -148,6 +148,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
     });
     if (title) p.set("title", title);
     if (year) p.set("year", String(year));
+    if (workerKey) p.set("key", workerKey);
 
     // Try workers in randomized order for 50/50 load balancing, with automatic failover
     const shuffled = [...workerUrls].sort(() => Math.random() - 0.5);

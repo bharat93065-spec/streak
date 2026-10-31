@@ -140,11 +140,90 @@ const streamCache = new Map(); // key -> { at, streams }
 const CACHE_TTL_WIN = 12 * 3600 * 1000; // 12 hours
 const CACHE_TTL_MISS = 15 * 60 * 1000;  // 15 minutes
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-  'Access-Control-Allow-Headers': '*',
-};
+const DEFAULT_WORKER_KEY = 'streak_stream_secret_2026';
+
+function isOriginAllowed(originOrReferer) {
+  if (!originOrReferer) return false;
+  try {
+    const parsed = new URL(originOrReferer);
+    const host = parsed.hostname.toLowerCase();
+    if (host === '4movie.in' || host.endsWith('.4movie.in')) return true;
+    if (host === 'streak-app.pages.dev' || host.endsWith('.streak-app.pages.dev') || host.endsWith('.pages.dev')) return true;
+    if (host === 'localhost' || host === '127.0.0.1') return true;
+  } catch {}
+  return false;
+}
+
+function getCorsHeaders(request) {
+  const origin = request?.headers?.get('Origin');
+  const referer = request?.headers?.get('Referer');
+  let allowOrigin = '*';
+  if (origin && isOriginAllowed(origin)) {
+    allowOrigin = origin;
+  } else if (referer && isOriginAllowed(referer)) {
+    try {
+      allowOrigin = new URL(referer).origin;
+    } catch {}
+  }
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+    'Access-Control-Allow-Headers': 'Range, Content-Type, X-API-Key, Authorization',
+    'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges, X-RateLimit-Limit, X-RateLimit-Remaining, X-Proxy-Cache',
+  };
+}
+
+// In-memory sliding window rate limiter: key -> { count, resetAt }
+const rateLimitMap = new Map();
+let lastCleanup = Date.now();
+
+function checkRateLimit(key, limit = 60, windowMs = 60000) {
+  const now = Date.now();
+  if (now - lastCleanup > 60000) {
+    for (const [k, v] of rateLimitMap.entries()) {
+      if (now > v.resetAt) rateLimitMap.delete(k);
+    }
+    lastCleanup = now;
+  }
+
+  let entry = rateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 1, resetAt: now + windowMs };
+    rateLimitMap.set(key, entry);
+    return { allowed: true, remaining: limit - 1, reset: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+
+  entry.count++;
+  if (entry.count > limit) {
+    return { allowed: false, remaining: 0, reset: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+
+  return { allowed: true, remaining: limit - entry.count, reset: Math.ceil((entry.resetAt - now) / 1000) };
+}
+
+function authenticateRequest(request, url, env) {
+  const expectedKey = env.WORKER_API_KEY || DEFAULT_WORKER_KEY;
+  const apiKey = request.headers.get('X-API-Key') || url.searchParams.get('key');
+
+  // 1. Valid API Key (server-to-server or segment parameter)
+  if (apiKey && apiKey === expectedKey) {
+    return { authenticated: true, reason: 'api-key', expectedKey };
+  }
+
+  // 2. Trusted Browser Origin / Referer
+  const origin = request.headers.get('Origin');
+  const referer = request.headers.get('Referer');
+  if (isOriginAllowed(origin) || isOriginAllowed(referer)) {
+    return { authenticated: true, reason: 'trusted-origin', expectedKey };
+  }
+
+  // 3. Optional open dev/anonymous override if configured
+  if (env.WORKER_ALLOW_ANONYMOUS === 'true') {
+    return { authenticated: true, reason: 'anonymous-allowed', expectedKey };
+  }
+
+  return { authenticated: false, reason: 'unauthorized', expectedKey };
+}
 
 async function getSecurityKey() {
   if (cachedKey && Date.now() < cachedKey.expiresAt) {
@@ -255,20 +334,22 @@ function sniffMime(bytes, ct, path = '') {
   return 'application/octet-stream';
 }
 
-function proxyWorkerUrl(abs, workerOrigin, audio, audioIndex) {
+function proxyWorkerUrl(abs, workerOrigin, audio, audioIndex, key) {
   if (!abs) return abs;
   const audioParam = audio ? `&audio=${encodeURIComponent(audio)}` : '';
   const idxParam = audioIndex != null && audioIndex !== '' ? `&audioIndex=${encodeURIComponent(audioIndex)}` : '';
+  const keyParam = key ? `&key=${encodeURIComponent(key)}` : '';
   if (abs.startsWith('/hls-proxy') || abs.includes('/hls-proxy?')) {
     let res = abs;
     if (audio && !res.includes('&audio=')) res += audioParam;
     if (audioIndex != null && audioIndex !== '' && !res.includes('&audioIndex=')) res += idxParam;
+    if (key && !res.includes('&key=')) res += keyParam;
     return res;
   }
-  return `${workerOrigin}/hls-proxy?url=${encodeURIComponent(abs)}${audioParam}${idxParam}`;
+  return `${workerOrigin}/hls-proxy?url=${encodeURIComponent(abs)}${audioParam}${idxParam}${keyParam}`;
 }
 
-function rewritePlaylist(text, sourceUrl, workerOrigin, audio, audioIndex) {
+function rewritePlaylist(text, sourceUrl, workerOrigin, audio, audioIndex, key) {
   const base = new URL(sourceUrl);
   let defaultAudioAssigned = false;
   return text
@@ -301,7 +382,7 @@ function rewritePlaylist(text, sourceUrl, workerOrigin, audio, audioIndex) {
           const q = d != null ? '"' : s != null ? "'" : '';
           try {
             const abs = new URL(val, base).href;
-            return `URI=${q}${proxyWorkerUrl(abs, workerOrigin, audio, audioIndex)}${q}`;
+            return `URI=${q}${proxyWorkerUrl(abs, workerOrigin, audio, audioIndex, key)}${q}`;
           } catch {
             return full;
           }
@@ -313,7 +394,7 @@ function rewritePlaylist(text, sourceUrl, workerOrigin, audio, audioIndex) {
           const q = d != null ? '"' : s != null ? "'" : '';
           try {
             const abs = new URL(val, base).href;
-            return `URI=${q}${proxyWorkerUrl(abs, workerOrigin, audio, audioIndex)}${q}`;
+            return `URI=${q}${proxyWorkerUrl(abs, workerOrigin, audio, audioIndex, key)}${q}`;
           } catch {
             return full;
           }
@@ -321,7 +402,7 @@ function rewritePlaylist(text, sourceUrl, workerOrigin, audio, audioIndex) {
       }
       try {
         const abs = new URL(line, base).href;
-        return proxyWorkerUrl(abs, workerOrigin, audio, audioIndex);
+        return proxyWorkerUrl(abs, workerOrigin, audio, audioIndex, key);
       } catch {
         return line;
       }
@@ -332,18 +413,62 @@ function rewritePlaylist(text, sourceUrl, workerOrigin, audio, audioIndex) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const CORS_HEADERS = getCorsHeaders(request);
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: CORS_HEADERS });
     }
 
-    // Optional API Key protection
-    if (env.WORKER_API_KEY) {
-      const authHeader = request.headers.get('X-API-Key') || url.searchParams.get('key');
-      if (authHeader !== env.WORKER_API_KEY && url.pathname.startsWith('/castle')) {
-        return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
+    const clientIp =
+      request.headers.get('cf-connecting-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      '127.0.0.1';
+
+    // 1. Authenticate Request
+    const auth = authenticateRequest(request, url, env);
+    if (!auth.authenticated) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'Unauthorized streaming proxy access. Valid X-API-Key or authorized origin required.',
+        }),
+        {
           status: 401,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    const activeKey = auth.expectedKey;
+
+    // 2. Rate Limiting Check
+    if (url.pathname === '/castle' || url.pathname === '/api/castle') {
+      const rate = checkRateLimit(`${clientIp}:castle`, 30, 60000); // 30 req/min for title resolution
+      if (!rate.allowed) {
+        return new Response(
+          JSON.stringify({ ok: false, error: 'Rate limit exceeded (30 req/min). Please try again shortly.' }),
+          {
+            status: 429,
+            headers: {
+              ...CORS_HEADERS,
+              'Content-Type': 'application/json',
+              'Retry-After': String(rate.reset),
+              'X-RateLimit-Limit': '30',
+              'X-RateLimit-Remaining': '0',
+            },
+          }
+        );
+      }
+    } else if (url.pathname === '/hls-proxy' || url.pathname === '/api/hls-proxy') {
+      const rate = checkRateLimit(`${clientIp}:hls`, 180, 60000); // 180 req/min for video segments
+      if (!rate.allowed) {
+        return new Response('Rate limit exceeded (180 req/min). Please try again shortly.', {
+          status: 429,
+          headers: {
+            ...CORS_HEADERS,
+            'Retry-After': String(rate.reset),
+            'X-RateLimit-Limit': '180',
+            'X-RateLimit-Remaining': '0',
+          },
         });
       }
     }
@@ -545,7 +670,7 @@ export default {
               audioIndex: audioIdx,
               languageId: track.languageId,
               quality,
-              url: `${url.origin}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`,
+              url: `${url.origin}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}${activeKey ? `&key=${encodeURIComponent(activeKey)}` : ''}`,
               rawUrl: videoUrl,
               type: 'hls',
               subtitles,
@@ -597,7 +722,7 @@ export default {
                   language: 'und',
                   languageName: 'Shared',
                   quality,
-                  url: `${url.origin}/hls-proxy?url=${encodeURIComponent(videoUrl)}`,
+                  url: `${url.origin}/hls-proxy?url=${encodeURIComponent(videoUrl)}${activeKey ? `&key=${encodeURIComponent(activeKey)}` : ''}`,
                   rawUrl: videoUrl,
                   type: 'hls',
                   subtitles,
@@ -633,6 +758,50 @@ export default {
         return new Response('Invalid url', { status: 400, headers: CORS_HEADERS });
       }
 
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return new Response('Invalid protocol', { status: 400, headers: CORS_HEADERS });
+      }
+
+      const targetLower = target.toLowerCase();
+      const isMediaLike =
+        targetLower.includes('.m3u8') ||
+        targetLower.includes('.ts') ||
+        targetLower.includes('.mp4') ||
+        targetLower.includes('.mkv') ||
+        targetLower.includes('.vtt') ||
+        targetLower.includes('/hls') ||
+        targetLower.includes('video') ||
+        targetLower.includes('stream') ||
+        targetLower.includes('media') ||
+        targetLower.includes('cdn');
+      if (!isMediaLike) {
+        return new Response('Target must be a streaming media resource', { status: 403, headers: CORS_HEADERS });
+      }
+
+      const isSegment =
+        parsed.pathname.endsWith('.ts') ||
+        target.includes('.ts') ||
+        parsed.pathname.endsWith('.mp4') ||
+        target.includes('.mp4');
+
+      // Edge Caching via Cloudflare Cache API for immutable video segments
+      const cache = typeof caches !== 'undefined' ? caches.default : null;
+      const cacheUrl = new URL(url.href);
+      cacheUrl.searchParams.delete('key');
+      const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+
+      if (cache && isSegment && request.method === 'GET' && !request.headers.get('Range')) {
+        try {
+          const cached = await cache.match(cacheKey);
+          if (cached) {
+            const hitHeaders = new Headers(cached.headers);
+            hitHeaders.set('X-Proxy-Cache', 'HIT');
+            Object.entries(CORS_HEADERS).forEach(([k, v]) => hitHeaders.set(k, v));
+            return new Response(cached.body, { status: cached.status, headers: hitHeaders });
+          }
+        } catch {}
+      }
+
       const upstreamHeaders = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         Referer: `${parsed.origin}/`,
@@ -666,7 +835,7 @@ export default {
       if (isPlaylist) {
         respHeaders['Content-Type'] = 'application/vnd.apple.mpegurl';
         respHeaders['Cache-Control'] = 'no-cache';
-        const rewritten = rewritePlaylist(new TextDecoder().decode(buf), parsed.href, url.origin, audio, audioIndex);
+        const rewritten = rewritePlaylist(new TextDecoder().decode(buf), parsed.href, url.origin, audio, audioIndex, activeKey);
         return new Response(rewritten, { headers: respHeaders });
       }
 
@@ -690,6 +859,15 @@ export default {
         const cr = upstream.headers.get('content-range');
         if (cr) respHeaders['Content-Range'] = cr;
         return new Response(buf, { status: 206, headers: respHeaders });
+      }
+
+      if (cache && isSegment && upstream.status === 200 && !range) {
+        try {
+          const cacheHeaders = new Headers(respHeaders);
+          cacheHeaders.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+          const cacheResp = new Response(buf, { status: 200, headers: cacheHeaders });
+          ctx.waitUntil(cache.put(cacheKey, cacheResp));
+        } catch {}
       }
 
       return new Response(buf, { headers: respHeaders });

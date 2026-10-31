@@ -769,6 +769,7 @@ export default function WatchPlayer({
           })
           if (title) q.set('title', title)
           if (year) q.set('year', String(year))
+          q.set('key', 'streak_stream_secret_2026')
           const endpoints = [
             'https://streak-stream-proxy.bharat93065.workers.dev/castle',
             '/api/castle',

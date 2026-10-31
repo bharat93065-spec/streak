@@ -145,6 +145,9 @@ export default function RootLayout({ children }) {
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
           var workerHls = ACTIVE_PROXY + '/hls-proxy' + url.slice(hlsIdx + 14);
+          if(workerHls.indexOf('key=') === -1){
+            workerHls += (workerHls.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
+          }
           return origFetch.call(this, input, init).then(function(res){
             if(res && (res.ok || res.status === 206)){
               return res;
@@ -160,6 +163,9 @@ export default function RootLayout({ children }) {
         var castleIdx = url.indexOf('/api/castle');
         if(castleIdx !== -1){
           var workerCastle = ACTIVE_PROXY + '/castle' + url.slice(castleIdx + 11);
+          if(workerCastle.indexOf('key=') === -1){
+            workerCastle += (workerCastle.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
+          }
           return origFetch.call(this, input, init).then(function(res){
             if(res && res.ok){
               return res;
