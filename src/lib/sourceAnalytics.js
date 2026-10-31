@@ -230,3 +230,54 @@ export function exportSourceAnalyticsJSON() {
     2
   )
 }
+
+/**
+ * Returns the real-time health status ('healthy' | 'degraded' | 'dying' | 'untested') for a given source ID.
+ */
+export function getSourceHealth(sourceId) {
+  if (!sourceId || sourceId === 'auto') return 'untested'
+  const analytics = getSourceAnalytics()
+  const found = (analytics.sources || []).find((s) => s.id === sourceId)
+  return found?.status || 'untested'
+}
+
+/**
+ * Sorts an array of server IDs or server definition objects by real-time health and latency:
+ * Healthy (4) > Untested (3) > Degraded (2) > Dying (1).
+ * Ties are broken by lowest average latency.
+ */
+export function sortServersByHealth(serversList) {
+  if (!Array.isArray(serversList) || serversList.length <= 1) return serversList || []
+  const analytics = getSourceAnalytics()
+  const healthMap = new Map()
+  for (const s of analytics.sources || []) {
+    healthMap.set(s.id, s)
+  }
+
+  const statusWeight = {
+    healthy: 4,
+    untested: 3,
+    degraded: 2,
+    dying: 1,
+  }
+
+  return [...serversList].sort((a, b) => {
+    const idA = typeof a === 'string' ? a : a.id
+    const idB = typeof b === 'string' ? b : b.id
+
+    const dataA = healthMap.get(idA)
+    const dataB = healthMap.get(idB)
+
+    const weightA = statusWeight[dataA?.status || 'untested'] || 3
+    const weightB = statusWeight[dataB?.status || 'untested'] || 3
+
+    if (weightA !== weightB) {
+      return weightB - weightA // higher health weight first
+    }
+
+    const latA = typeof dataA?.avgLatencyMs === 'number' ? dataA.avgLatencyMs : 9999
+    const latB = typeof dataB?.avgLatencyMs === 'number' ? dataB.avgLatencyMs : 9999
+    return latA - latB
+  })
+}
+

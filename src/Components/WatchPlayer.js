@@ -6,7 +6,13 @@ import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 import { fetchMarsDirect } from '../lib/mars'
-import { recordSourceAttempt, recordSourceSuccess, recordSourceFailure } from '../lib/sourceAnalytics'
+import {
+  recordSourceAttempt,
+  recordSourceSuccess,
+  recordSourceFailure,
+  sortServersByHealth,
+  getSourceHealth,
+} from '../lib/sourceAnalytics'
 
 const SERVER_KEY = 'streak.server'
 
@@ -644,11 +650,26 @@ export default function WatchPlayer({
     console.warn('[WatchPlayer] StreamPlayer reported fatal error, attempting recovery:', err)
     recordSourceFailure(server, err?.message || 'Fatal stream playback error')
 
+    // 0. Check if an alternate track exists on the current direct server that has not been tried yet
+    if (availableTracks.length > 1 && selectedTrack) {
+      const untriedTrack = availableTracks.find(
+        (t) => t.id !== selectedTrack.id && t.url !== selectedTrack.url && !failedServersRef.current.has(t.url)
+      )
+      if (untriedTrack) {
+        failedServersRef.current.add(selectedTrack.url)
+        triggerAutoShiftNotice(`Stream error — switching to alternate track (${untriedTrack.name || untriedTrack.language || 'HD'})…`)
+        handleSelectTrack(untriedTrack)
+        return
+      }
+    }
+
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Check if another direct server is available
-    const directCandidates = ['castle', 'hubcloud', 'mars'].filter((sId) => !failedServersRef.current.has(sId))
+    // 1. Check if another direct server is available, sorted by real-time health
+    const directCandidates = sortServersByHealth(
+      ['castle', 'hubcloud', 'mars'].filter((sId) => !failedServersRef.current.has(sId))
+    )
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
       const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct'
@@ -660,8 +681,10 @@ export default function WatchPlayer({
       return
     }
 
-    // 2. Direct servers exhausted — auto shift to remaining high-speed embed mirrors
-    const remainingEmbeds = EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
+    // 2. Direct servers exhausted — auto shift to remaining high-speed embed mirrors sorted by health
+    const remainingEmbeds = sortServersByHealth(
+      EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
+    )
     if (remainingEmbeds.length > 0) {
       const nextEmbed = remainingEmbeds[0]
       const fromName = SERVERS.find((s) => s.id === server)?.name || 'Direct servers'
@@ -685,7 +708,7 @@ export default function WatchPlayer({
     // 3. All sources exhausted
     setSource(null)
     setError('All streaming sources (Earth, Moon, Mars, and mirrors) are currently unreachable for this title. Please try another server or check back soon.')
-  }, [server, kind, id, curSeason, curEpisode, triggerAutoShiftNotice])
+  }, [server, kind, id, curSeason, curEpisode, availableTracks, selectedTrack, triggerAutoShiftNotice])
 
   function handleEpisodeClick(s, e) {
     setCurSeason(s)
@@ -786,10 +809,6 @@ export default function WatchPlayer({
                 if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
                   return data.streams
                 }
-                // If endpoint explicitly answered 200 with ok: false or empty streams, Castle doesn't have it!
-                if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
-                  return []
-                }
               }
             } catch {
               /* try next endpoint */
@@ -860,10 +879,12 @@ export default function WatchPlayer({
 
         const serverOrder =
           picked.id === 'hubcloud'
-            ? ['hubcloud', 'castle', 'mars']
+            ? ['hubcloud', ...sortServersByHealth(['castle', 'mars'])]
             : picked.id === 'mars'
-            ? ['mars', 'castle', 'hubcloud']
-            : ['castle', 'hubcloud', 'mars']
+            ? ['mars', ...sortServersByHealth(['castle', 'hubcloud'])]
+            : picked.id === 'auto'
+            ? sortServersByHealth(['castle', 'hubcloud', 'mars'])
+            : ['castle', ...sortServersByHealth(['hubcloud', 'mars'])]
 
         try {
           for (const sId of serverOrder) {
@@ -957,7 +978,10 @@ export default function WatchPlayer({
         }
 
         // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon & Mars)
-        const fallback = SERVERS.find((s) => s.id === 'vidlink') || SERVERS.find((s) => s.id === 'vidsrc') || EMBED_SERVERS[0]
+        const healthyEmbeds = sortServersByHealth(
+          EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
+        )
+        const fallback = healthyEmbeds[0] || EMBED_SERVERS[0]
         if (fallback?.url) {
           const fromName = picked.id === 'auto' ? 'Direct servers' : (picked.id === 'castle' ? 'EARTH' : picked.id === 'hubcloud' ? 'MOON' : 'MARS')
           triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${fallback.name}`)
@@ -1406,8 +1430,10 @@ export default function WatchPlayer({
                   onClick={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                 >
-                  {(!isDirectMode ? EMBED_SERVERS : DIRECT_SERVERS).map((s) => {
+                  {sortServersByHealth(!isDirectMode ? EMBED_SERVERS : DIRECT_SERVERS).map((s) => {
                     const isSelected = s.id === server
+                    const health = getSourceHealth(s.id)
+                    const dotColor = health === 'healthy' ? '#10b981' : health === 'degraded' ? '#f59e0b' : health === 'dying' ? '#ef4444' : '#94a3b8'
                     return (
                       <button
                         key={s.id}
@@ -1418,7 +1444,18 @@ export default function WatchPlayer({
                           setServerMenuOpen(false)
                         }}
                       >
-                        <span>{s.name}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span
+                            style={{
+                              width: '7px',
+                              height: '7px',
+                              borderRadius: '50%',
+                              background: dotColor,
+                              boxShadow: health === 'healthy' ? '0 0 6px rgba(16, 185, 129, 0.6)' : 'none',
+                            }}
+                          />
+                          {s.name}
+                        </span>
                         {isSelected && <Icon name="check" size={14} />}
                       </button>
                     )
@@ -1633,19 +1670,24 @@ export default function WatchPlayer({
           </p>
 
           <div className="watchErrorActions">
-            <button
-              type="button"
-              className="watchErrorBtn is-primary"
-              onClick={() => {
-                failedServersRef.current.clear()
-                setError('')
-                setSource(null)
-                autoShiftTargetRef.current = 'vidlink'
-                setServer('vidlink')
-              }}
-            >
-              Switch to VidLink (Fast Mirror)
-            </button>
+            {(() => {
+              const bestMirror = sortServersByHealth(EMBED_SERVERS)[0] || EMBED_SERVERS[0]
+              return (
+                <button
+                  type="button"
+                  className="watchErrorBtn is-primary"
+                  onClick={() => {
+                    failedServersRef.current.clear()
+                    setError('')
+                    setSource(null)
+                    autoShiftTargetRef.current = bestMirror.id
+                    setServer(bestMirror.id)
+                  }}
+                >
+                  Switch to {bestMirror.name} (Recommended Mirror)
+                </button>
+              )
+            })()}
 
             <button
               type="button"
@@ -1673,22 +1715,36 @@ export default function WatchPlayer({
           <div className="watchErrorServerList">
             <span>Or choose another server:</span>
             <div className="watchErrorServerChips">
-              {SERVERS.filter((s) => s.id !== 'auto').map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`watchErrorServerChip ${server === s.id ? 'is-active' : ''}`}
-                  onClick={() => {
-                    failedServersRef.current.delete(s.id)
-                    setError('')
-                    setSource(null)
-                    autoShiftTargetRef.current = s.id
-                    setServer(s.id)
-                  }}
-                >
-                  {s.name}
-                </button>
-              ))}
+              {SERVERS.filter((s) => s.id !== 'auto').map((s) => {
+                const health = getSourceHealth(s.id)
+                const dotColor = health === 'healthy' ? '#10b981' : health === 'degraded' ? '#f59e0b' : health === 'dying' ? '#ef4444' : '#94a3b8'
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`watchErrorServerChip ${server === s.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      failedServersRef.current.delete(s.id)
+                      setError('')
+                      setSource(null)
+                      autoShiftTargetRef.current = s.id
+                      setServer(s.id)
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: '6px',
+                        height: '6px',
+                        borderRadius: '50%',
+                        background: dotColor,
+                        marginRight: '6px',
+                      }}
+                    />
+                    {s.name}
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>

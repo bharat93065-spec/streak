@@ -804,9 +804,18 @@ export default function StreamPlayer({
 
             let mediaErrorCount = 0
             let networkErrorCount = 0
+            let consecutiveFragStalls = 0
             hls.on(Ctor.Events.ERROR, (_e, data) => {
               if (dead) return
               if (!data?.fatal) {
+                if (data.details === 'bufferStalledError' || data.details === 'fragLoadError') {
+                  consecutiveFragStalls++
+                  if (consecutiveFragStalls >= 5) {
+                    console.warn('[StreamPlayer] Consecutive non-fatal stream stalls exceeded limit, triggering fallback:', data)
+                    try { hls.destroy() } catch {}
+                    onError?.({ type: 'FRAG_STALL_ERROR', message: `Repeated stream load failure (${data.details})` })
+                  }
+                }
                 return
               }
               if (data.type === Ctor.ErrorTypes.MEDIA_ERROR) {
@@ -1044,8 +1053,66 @@ export default function StreamPlayer({
     art.on('video:click', () => onActivity?.(true))
     art.on('mask:click', () => onActivity?.(true))
 
+    // Playback stall & buffer freeze watchdog
+    let stallWatchdogTimer = null
+    let lastPlaybackProgress = Date.now()
+    let lastProgressPos = -1
+    let stallRecoveryAttempted = false
+
+    const resetStallWatchdog = () => {
+      lastPlaybackProgress = Date.now()
+      stallRecoveryAttempted = false
+    }
+
+    const checkPlaybackStall = () => {
+      if (dead) return
+      const videoEl = art?.video
+      if (!videoEl || videoEl.paused || videoEl.seeking || videoEl.ended) {
+        resetStallWatchdog()
+        return
+      }
+
+      const curPos = videoEl.currentTime || 0
+      if (Math.abs(curPos - lastProgressPos) > 0.3) {
+        lastProgressPos = curPos
+        lastPlaybackProgress = Date.now()
+        stallRecoveryAttempted = false
+        return
+      }
+
+      const stalledDuration = Date.now() - lastPlaybackProgress
+      if (stalledDuration > 7000 && !stallRecoveryAttempted) {
+        stallRecoveryAttempted = true
+        console.warn('[StreamPlayer] Video playback stalled for >7s, attempting buffer recovery…')
+        try {
+          if (art?.notice) art.notice.show = 'Buffering slow — recovering stream…'
+          if (hls) {
+            hls.startLoad()
+            hls.recoverMediaError()
+          }
+        } catch {}
+      } else if (stalledDuration > 14000) {
+        console.warn('[StreamPlayer] Video playback stalled for >14s without progress, triggering fallback:', curPos)
+        if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
+        if (hls) {
+          try { hls.destroy() } catch {}
+        }
+        onError?.({ type: 'STALL_TIMEOUT', message: 'Stream playback stalled and could not recover' })
+      }
+    }
+
+    stallWatchdogTimer = setInterval(checkPlaybackStall, 2500)
+    art.on('video:waiting', () => {
+      // Mark stall timestamp if not already marked
+      if (!stallRecoveryAttempted && Date.now() - lastPlaybackProgress < 1000) {
+        lastPlaybackProgress = Date.now()
+      }
+    })
+    art.on('video:playing', resetStallWatchdog)
+
     return () => {
       dead = true
+      if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('orientationchange', handleResize)
       if (ro) {
