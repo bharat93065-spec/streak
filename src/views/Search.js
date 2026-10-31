@@ -37,63 +37,7 @@ export default function Search() {
   const activeAbortControllerRef = useRef(null)
   const searchSeqRef = useRef(0)
 
-  // Focus input on desktop
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth > 768) {
-      inputRef.current?.focus()
-    }
-  }, [])
-
-  // Sync with initial URL parameter
-  useEffect(() => {
-    if (initialQ !== query) {
-      setQuery(initialQ)
-    }
-  }, [initialQ])
-
-  // Load trending items on mount
-  useEffect(() => {
-    let cancelled = false
-    async function loadTrending() {
-      try {
-        setLoadingTrending(true)
-        const [dayRes, weekRes] = await Promise.all([
-          fetch(`${API}/trending/all/day`),
-          fetch(`${API}/trending/all/week`).catch(() => null),
-        ])
-
-        const dayData = dayRes.ok ? await dayRes.json() : { results: [] }
-        const weekData = weekRes && weekRes.ok ? await weekRes.json() : { results: [] }
-
-        if (cancelled) return
-
-        const combined = [...(dayData.results || []), ...(weekData.results || [])]
-        const cards = toCards(combined)
-
-        // Deduplicate
-        const seen = new Set()
-        const unique = cards.filter((item) => {
-          const key = `${item.type}-${item.id}`
-          if (seen.has(key)) return false
-          seen.add(key)
-          return true
-        })
-
-        setTrending(unique.slice(0, 24))
-      } catch {
-        // Fallback gracefully
-      } finally {
-        if (!cancelled) setLoadingTrending(false)
-      }
-    }
-
-    loadTrending()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // Smart search logic with cancellation & racing prevention
+  // Smart search logic with cancellation & racing prevention (must be declared before useEffect hooks)
   const performSearch = useCallback(async (searchTerm) => {
     const q = searchTerm.trim()
     if (!q) {
@@ -149,6 +93,76 @@ export default function Search() {
     }
   }, [])
 
+  // Focus input on desktop
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth > 768) {
+      inputRef.current?.focus()
+    }
+  }, [])
+
+  // Track initial mount to prevent race conditions with URL state
+  const initialMountRef = useRef(false)
+
+  // Sync with initial URL parameter safely on mount and external navigations
+  useEffect(() => {
+    if (!initialMountRef.current) {
+      initialMountRef.current = true
+      if (initialQ) {
+        setQuery(initialQ)
+        performSearch(initialQ)
+      }
+      return
+    }
+
+    // Only update if the URL parameter actually changed externally to a non-empty query
+    if (initialQ && initialQ !== query) {
+      setQuery(initialQ)
+      performSearch(initialQ)
+    }
+  }, [initialQ, performSearch])
+
+  // Load trending items on mount
+  useEffect(() => {
+    let cancelled = false
+    async function loadTrending() {
+      try {
+        setLoadingTrending(true)
+        const [dayRes, weekRes] = await Promise.all([
+          fetch(`${API}/trending/all/day`),
+          fetch(`${API}/trending/all/week`).catch(() => null),
+        ])
+
+        const dayData = dayRes.ok ? await dayRes.json() : { results: [] }
+        const weekData = weekRes && weekRes.ok ? await weekRes.json() : { results: [] }
+
+        if (cancelled) return
+
+        const combined = [...(dayData.results || []), ...(weekData.results || [])]
+        const cards = toCards(combined)
+
+        // Deduplicate
+        const seen = new Set()
+        const unique = cards.filter((item) => {
+          const key = `${item.type}-${item.id}`
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+
+        setTrending(unique.slice(0, 24))
+      } catch {
+        // Fallback gracefully
+      } finally {
+        if (!cancelled) setLoadingTrending(false)
+      }
+    }
+
+    loadTrending()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
 
@@ -157,8 +171,8 @@ export default function Search() {
       setResults([])
       setIsSearching(false)
       setHasSearched(false)
-      // Update URL silently
-      if (typeof window !== 'undefined' && window.location.search) {
+      // Update URL silently only if initial mount has settled and there was an active search
+      if (initialMountRef.current && typeof window !== 'undefined' && window.location.search) {
         window.history.replaceState(null, '', '/search')
       }
       return
@@ -192,11 +206,25 @@ export default function Search() {
     inputRef.current?.focus()
   }
 
-  function handleSubmit(e) {
-    e.preventDefault()
+  const handleSubmit = useCallback((e) => {
+    e?.preventDefault?.()
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-    performSearch(query)
-  }
+
+    // Read live input text directly from DOM node to eliminate any React state latency
+    const liveText = (inputRef.current?.value ?? query ?? '').trim()
+    if (!liveText) {
+      clearSearch()
+      return
+    }
+
+    if (liveText !== query) {
+      setQuery(liveText)
+    }
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/search?q=${encodeURIComponent(liveText)}`)
+    }
+    performSearch(liveText)
+  }, [query, performSearch])
 
   // Filtered results
   const filteredResults = useMemo(() => {
@@ -224,17 +252,34 @@ export default function Search() {
             Search movies, TV shows, and cast, then start streaming instantly.
           </p>
 
-          <form className="searchBarContainer" onSubmit={handleSubmit} role="search">
-            <span className="searchBarIcon" aria-hidden="true">
+          <form
+            className="searchBarContainer"
+            action="javascript:void(0)"
+            onSubmit={handleSubmit}
+            role="search"
+          >
+            <button
+              type="submit"
+              className="searchBarIconBtn"
+              aria-label="Submit search"
+              title="Search"
+            >
               <Icon name="search" />
-            </span>
+            </button>
             <input
               ref={inputRef}
               type="text"
+              name="q"
               className="searchBarInput"
               placeholder="Search movies, shows, people..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  handleSubmit(e)
+                }
+              }}
               autoComplete="off"
               spellCheck="false"
               aria-label="Search movies, shows, people"

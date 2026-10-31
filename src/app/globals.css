@@ -9467,21 +9467,33 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
 }
 
-.searchBarIcon {
+.searchBarIcon,
+.searchBarIconBtn {
     position: absolute;
-    left: 20px;
+    left: 18px;
     top: 50%;
     transform: translateY(-50%);
     color: #64748b;
-    width: 19px;
-    height: 19px;
+    width: 28px;
+    height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
-    pointer-events: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: all 0.2s ease;
 }
 
-.searchBarIcon svg {
+.searchBarIconBtn:hover {
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.1);
+}
+
+.searchBarIcon svg,
+.searchBarIconBtn svg {
     width: 19px;
     height: 19px;
 }
