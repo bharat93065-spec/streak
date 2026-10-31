@@ -7,7 +7,6 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const WIDE = 'https://image.tmdb.org/t/p/w1280'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
 const LOGO = 'https://image.tmdb.org/t/p/w500'
@@ -205,10 +204,10 @@ export default function Movies() {
     async function loadData() {
       try {
         const [trendingData, nowPlayingData, topRatedData, popularData] = await Promise.all([
-          get(`${API}/trending/movie/week?api_key=${KEY}`),
-          get(`${API}/movie/now_playing?api_key=${KEY}`),
-          get(`${API}/movie/top_rated?api_key=${KEY}`),
-          get(`${API}/movie/popular?api_key=${KEY}`),
+          get(`${API}/trending/movie/week`),
+          get(`${API}/movie/now_playing`),
+          get(`${API}/movie/top_rated`),
+          get(`${API}/movie/popular`),
         ])
         if (cancelled) return
 
@@ -238,8 +237,8 @@ export default function Movies() {
             let country = ''
             try {
               const [imgRes, detailRes] = await Promise.all([
-                get(`${API}/movie/${m.id}/images?api_key=${KEY}&include_image_language=en,null`),
-                get(`${API}/movie/${m.id}?api_key=${KEY}`),
+                get(`${API}/movie/${m.id}/images?include_image_language=en,null`),
+                get(`${API}/movie/${m.id}`),
               ])
               const logos = imgRes?.logos || []
               const bestLogo = logos.find((l) => l.iso_639_1 === 'en') || logos[0]
@@ -275,7 +274,7 @@ export default function Movies() {
 
         // Fetch initial genre rails in parallel
         const genrePromises = GENRE_RAILS.slice(0, 4).map(async (g) => {
-          const res = await get(`${API}/discover/movie?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+          const res = await get(`${API}/discover/movie?with_genres=${g.id}&sort_by=popularity.desc`)
           return {
             title: g.title,
             href: `/browse?type=movie&genres=${g.id}`,
@@ -304,7 +303,7 @@ export default function Movies() {
 
         // Fetch remaining genre rails in background
         const remainingPromises = GENRE_RAILS.slice(4).map(async (g) => {
-          const res = await get(`${API}/discover/movie?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+          const res = await get(`${API}/discover/movie?with_genres=${g.id}&sort_by=popularity.desc`)
           return {
             title: g.title,
             href: `/browse?type=movie&genres=${g.id}`,

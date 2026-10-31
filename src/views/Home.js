@@ -11,7 +11,6 @@ import FranchiseHubRail from '../Components/FranchiseHubRail'
 import RegionalTrendingRail from '../Components/RegionalTrendingRail'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w500'
 const WIDE = 'https://image.tmdb.org/t/p/w1280'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
@@ -290,8 +289,8 @@ export default function Home() {
         const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
         // Primary rails: now playing and weekly trending
         const [nowData, trendingData] = await Promise.all([
-          get(`${API}/movie/now_playing?api_key=${KEY}`),
-          get(`${API}/trending/all/week?api_key=${KEY}`),
+          get(`${API}/movie/now_playing`),
+          get(`${API}/trending/all/week`),
         ])
         if (cancelled) return
 
@@ -314,7 +313,7 @@ export default function Home() {
             trailerKey: null,
           }
           setHero((prev) => (prev ? { ...prev, ...pickHero, logo: prev.logo || pickHero.logo } : pickHero))
-          fetch(`${API}/movie/${pick.id}/images?api_key=${KEY}&include_image_language=en,null`)
+          fetch(`${API}/movie/${pick.id}/images?include_image_language=en,null`)
             .then((r) => r.json())
             .then((img) => {
               if (cancelled) return
@@ -329,7 +328,7 @@ export default function Home() {
               }
             })
             .catch(() => {})
-          fetch(`${API}/movie/${pick.id}?api_key=${KEY}`)
+          fetch(`${API}/movie/${pick.id}`)
             .then((r) => r.json())
             .then((d) => {
               if (cancelled) return
@@ -342,7 +341,7 @@ export default function Home() {
             .catch(() => {})
           // Trailer only autoplays on desktop; skip the lookup on mobile.
           if (window.matchMedia?.('(min-width: 769px)').matches) {
-            fetch(`${API}/movie/${pick.id}/videos?api_key=${KEY}`)
+            fetch(`${API}/movie/${pick.id}/videos`)
               .then((r) => r.json())
               .then((v) => {
                 if (cancelled) return
@@ -369,9 +368,9 @@ export default function Home() {
 
         // Immediately fetch remaining core rails in parallel without artificial delays!
         const [popularData, latestData, popularTData] = await Promise.all([
-          get(`${API}/movie/top_rated?api_key=${KEY}`),
-          get(`${API}/trending/tv/week?api_key=${KEY}`),
-          get(`${API}/tv/top_rated?api_key=${KEY}`),
+          get(`${API}/movie/top_rated`),
+          get(`${API}/trending/tv/week`),
+          get(`${API}/tv/top_rated`),
         ])
         if (cancelled) return
         const popularCards = cards(popularData?.results)
@@ -453,7 +452,7 @@ export default function Home() {
         const chunk = targetRails.slice(i, i + CHUNK_SIZE)
         const responses = await Promise.all(
           chunk.map((g) =>
-            get(`${API}/discover/${g.type}?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+            get(`${API}/discover/${g.type}?with_genres=${g.id}&sort_by=popularity.desc`)
           )
         )
         if (cancelled) break
@@ -482,7 +481,7 @@ export default function Home() {
     let cancelled = false
     Promise.all(
       myList.map((m) =>
-        fetch(`${API}/${m.show ? 'tv' : 'movie'}/${m.id}?api_key=${KEY}`)
+        fetch(`${API}/${m.show ? 'tv' : 'movie'}/${m.id}`)
           .then((r) => r.json())
           .then((d) => (d.poster_path ? { id: m.id, img: d.poster_path, show: m.show, title: d.title || d.name || '' } : null))
           .catch(() => null)

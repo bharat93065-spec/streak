@@ -4,15 +4,14 @@ import Link from 'next/link'
 import Icon from './Icon'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 
 const REGIONS = [
-  { id: 'global', name: 'Global Hits', flag: '🌐', endpoint: `/trending/all/day?api_key=${KEY}` },
-  { id: 'us', name: 'Hollywood (US)', flag: '🇺🇸', endpoint: `/discover/movie?api_key=${KEY}&with_origin_country=US&sort_by=popularity.desc` },
-  { id: 'in', name: 'Bollywood (India)', flag: '🇮🇳', endpoint: `/discover/movie?api_key=${KEY}&with_original_language=hi&sort_by=popularity.desc` },
-  { id: 'kr', name: 'K-Drama & Korea', flag: '🇰🇷', endpoint: `/discover/tv?api_key=${KEY}&with_original_language=ko&sort_by=popularity.desc` },
-  { id: 'jp', name: 'Anime & Japan', flag: '🇯🇵', endpoint: `/discover/tv?api_key=${KEY}&with_original_language=ja&with_genres=16&sort_by=popularity.desc` },
-  { id: 'gb', name: 'British & UK', flag: '🇬🇧', endpoint: `/discover/movie?api_key=${KEY}&with_origin_country=GB&sort_by=popularity.desc` },
+  { id: 'global', name: 'Global Hits', flag: '🌐', endpoint: `/trending/all/day` },
+  { id: 'us', name: 'Hollywood (US)', flag: '🇺🇸', endpoint: `/discover/movie?with_origin_country=US&sort_by=popularity.desc` },
+  { id: 'in', name: 'Bollywood (India)', flag: '🇮🇳', endpoint: `/discover/movie?with_original_language=hi&sort_by=popularity.desc` },
+  { id: 'kr', name: 'K-Drama & Korea', flag: '🇰🇷', endpoint: `/discover/tv?with_original_language=ko&sort_by=popularity.desc` },
+  { id: 'jp', name: 'Anime & Japan', flag: '🇯🇵', endpoint: `/discover/tv?with_original_language=ja&with_genres=16&sort_by=popularity.desc` },
+  { id: 'gb', name: 'British & UK', flag: '🇬🇧', endpoint: `/discover/movie?with_origin_country=GB&sort_by=popularity.desc` },
 ]
 
 const regionalCache = new Map()

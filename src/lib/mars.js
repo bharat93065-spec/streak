@@ -1,4 +1,6 @@
-const TMDB_API_KEY = "84120436235fe71398e95a662f44db8b";
+const TMDB_API_KEY = typeof window === "undefined"
+  ? (process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b")
+  : "";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const INSERTUNIT_BASE = "https://api.insertunit.ws";
 
@@ -85,13 +87,17 @@ export async function resolveImdbId({ tmdbId, type, title, year }) {
     return String(tmdbId);
   }
 
+  const isBrowser = typeof window !== "undefined";
+  const mediaType = type === "tv" ? "tv" : "movie";
+
   // 1. Try TMDB external_ids by tmdbId
   if (tmdbId && /^\d+$/.test(String(tmdbId))) {
     try {
-      const extRes = await fetch(
-        `https://api.themoviedb.org/3/${type === "tv" ? "tv" : "movie"}/${tmdbId}/external_ids?api_key=${TMDB_API_KEY}`,
-        { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(5000) }
-      );
+      const extUrl = isBrowser
+        ? `/api/tmdb/${mediaType}/${tmdbId}/external_ids`
+        : `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/external_ids?api_key=${TMDB_API_KEY}`;
+      const headers = isBrowser ? {} : { "User-Agent": UA };
+      const extRes = await fetch(extUrl, { headers, signal: AbortSignal.timeout(5000) });
       if (extRes.ok) {
         const ext = await extRes.json();
         if (ext?.imdb_id) return ext.imdb_id;
@@ -102,25 +108,28 @@ export async function resolveImdbId({ tmdbId, type, title, year }) {
   // 2. Search TMDB by title and year if needed
   if (title) {
     try {
-      const q = new URLSearchParams({
-        api_key: TMDB_API_KEY,
-        query: title,
-      });
+      const q = new URLSearchParams();
+      if (!isBrowser) {
+        q.set("api_key", TMDB_API_KEY);
+      }
+      q.set("query", title);
       if (year && type !== "tv") q.set("year", String(year));
       if (year && type === "tv") q.set("first_air_date_year", String(year));
 
-      const sRes = await fetch(
-        `https://api.themoviedb.org/3/search/${type === "tv" ? "tv" : "movie"}?${q.toString()}`,
-        { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(5000) }
-      );
+      const searchUrl = isBrowser
+        ? `/api/tmdb/search/${mediaType}?${q.toString()}`
+        : `https://api.themoviedb.org/3/search/${mediaType}?${q.toString()}`;
+      const headers = isBrowser ? {} : { "User-Agent": UA };
+
+      const sRes = await fetch(searchUrl, { headers, signal: AbortSignal.timeout(5000) });
       if (sRes.ok) {
         const sData = await sRes.json();
         const first = sData?.results?.[0];
         if (first?.id) {
-          const extRes = await fetch(
-            `https://api.themoviedb.org/3/${type === "tv" ? "tv" : "movie"}/${first.id}/external_ids?api_key=${TMDB_API_KEY}`,
-            { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(5000) }
-          );
+          const extUrl = isBrowser
+            ? `/api/tmdb/${mediaType}/${first.id}/external_ids`
+            : `https://api.themoviedb.org/3/${mediaType}/${first.id}/external_ids?api_key=${TMDB_API_KEY}`;
+          const extRes = await fetch(extUrl, { headers, signal: AbortSignal.timeout(5000) });
           if (extRes.ok) {
             const ext = await extRes.json();
             if (ext?.imdb_id) return ext.imdb_id;

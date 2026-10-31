@@ -8,7 +8,6 @@ import Footer from '../Components/Footer'
 import SurpriseModal from '../Components/SurpriseModal'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 
 const MOVIE_GENRES = [
   { id: '', label: 'All Genres' },
@@ -276,7 +275,7 @@ export default function Explore() {
   // Fetch dynamic TMDB genres
   useEffect(() => {
     let cancelled = false
-    fetch(`${API}/genre/${type}/list?api_key=${KEY}`)
+    fetch(`${API}/genre/${type}/list`)
       .then((r) => r.json())
       .then((data) => {
         if (!cancelled && data.genres && data.genres.length > 0) {
@@ -321,7 +320,6 @@ export default function Explore() {
       try {
         const buildUrl = (p) => {
           const params = new URLSearchParams({
-            api_key: KEY,
             include_adult: 'false',
             page: String(p),
           })

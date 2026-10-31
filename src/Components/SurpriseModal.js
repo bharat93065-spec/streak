@@ -5,7 +5,6 @@ import Link from 'next/link'
 import Icon from './Icon'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const WIDE = 'https://image.tmdb.org/t/p/w1280'
 const POSTER = 'https://image.tmdb.org/t/p/w500'
 
@@ -21,8 +20,8 @@ export default function SurpriseModal({ isOpen, onClose }) {
       const page = Math.floor(Math.random() * 5) + 1
       const isTV = Math.random() > 0.5
       const endpoint = isTV
-        ? `${API}/tv/top_rated?api_key=${KEY}&page=${page}`
-        : `${API}/movie/top_rated?api_key=${KEY}&page=${page}`
+        ? `${API}/tv/top_rated?page=${page}`
+        : `${API}/movie/top_rated?page=${page}`
 
       const res = await fetch(endpoint)
       const data = await res.json()

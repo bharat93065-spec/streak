@@ -5,7 +5,6 @@ import Link from 'next/link'
 import Icon from './Icon'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const POSTER_SM = 'https://image.tmdb.org/t/p/w185'
 
 export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
@@ -35,7 +34,7 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
   useEffect(() => {
     if (!isOpen) return
     let cancelled = false
-    fetch(`${API}/trending/all/day?api_key=${KEY}`)
+    fetch(`${API}/trending/all/day`)
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return
@@ -116,8 +115,8 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
       try {
         const endpoint =
           filter === 'all'
-            ? `${API}/search/multi?api_key=${KEY}&query=${encodeURIComponent(query.trim())}&include_adult=false`
-            : `${API}/search/${filter}?api_key=${KEY}&query=${encodeURIComponent(query.trim())}&include_adult=false`
+            ? `${API}/search/multi?query=${encodeURIComponent(query.trim())}&include_adult=false`
+            : `${API}/search/${filter}?query=${encodeURIComponent(query.trim())}&include_adult=false`
 
         const res = await fetch(endpoint)
         const data = await res.json()

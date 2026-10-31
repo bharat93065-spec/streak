@@ -15,8 +15,7 @@ import ShareModal from '../Components/ShareModal'
 import AdsToggle from '../Components/AdsToggle'
 import BrandLogo from '../Components/BrandLogo'
 
-const API = 'https://api.themoviedb.org/3'
-const KEY = '84120436235fe71398e95a662f44db8b'
+const API = '/api/tmdb'
 const IMG = 'https://image.tmdb.org/t/p/w500'
 const STILL = 'https://image.tmdb.org/t/p/w300'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
@@ -103,10 +102,10 @@ export default function Title({ kind, id: propId }) {
       setCast([])
       try {
         const [main, rec, sim, cred] = await Promise.all([
-          fetch(`${API}/${kind}/${id}?api_key=${KEY}`),
-          fetch(`${API}/${kind}/${id}/recommendations?api_key=${KEY}`),
-          fetch(`${API}/${kind}/${id}/similar?api_key=${KEY}`),
-          fetch(`${API}/${kind}/${id}/credits?api_key=${KEY}`),
+          fetch(`${API}/${kind}/${id}`),
+          fetch(`${API}/${kind}/${id}/recommendations`),
+          fetch(`${API}/${kind}/${id}/similar`),
+          fetch(`${API}/${kind}/${id}/credits`),
         ])
         const data = await main.json()
         if (cancelled) return
@@ -121,7 +120,7 @@ export default function Title({ kind, id: propId }) {
         setSimilar(posters(simData.results))
         setCast((credData.cast || []).filter((c) => c.profile_path).slice(0, 16))
 
-        fetch(`${API}/${kind}/${id}/images?api_key=${KEY}&include_image_language=en,null`)
+        fetch(`${API}/${kind}/${id}/images?include_image_language=en,null`)
           .then((r) => r.json())
           .then((img) => {
             if (cancelled) return
@@ -143,7 +142,7 @@ export default function Title({ kind, id: propId }) {
   useEffect(() => {
     if (!isTv || !info) return
     let cancelled = false
-    fetch(`${API}/tv/${id}/season/${season}?api_key=${KEY}`)
+    fetch(`${API}/tv/${id}/season/${season}`)
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return

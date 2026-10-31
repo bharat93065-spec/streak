@@ -4,7 +4,6 @@ import Link from 'next/link'
 import Icon from './Icon'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const PROFILE_IMG = 'https://image.tmdb.org/t/p/w300'
 const POSTER_SM = 'https://image.tmdb.org/t/p/w185'
 
@@ -27,8 +26,8 @@ export default function PersonModal({ personId, onClose }) {
     async function loadPerson() {
       try {
         const [pRes, cRes] = await Promise.all([
-          fetch(`${API}/person/${personId}?api_key=${KEY}`),
-          fetch(`${API}/person/${personId}/combined_credits?api_key=${KEY}`),
+          fetch(`${API}/person/${personId}`),
+          fetch(`${API}/person/${personId}/combined_credits`),
         ])
         const pData = await pRes.json()
         const cData = await cRes.json()

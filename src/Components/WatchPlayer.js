@@ -8,7 +8,6 @@ import { saveContinueWatching, getContinueWatching } from '../lib/continueWatchi
 import { fetchMarsDirect } from '../lib/mars'
 
 const SERVER_KEY = 'streak.server'
-const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 
 const EMBED_SERVERS = [
   { id: 'vidlink', name: 'VidLink (ads)' },
@@ -570,7 +569,7 @@ export default function WatchPlayer({
   useEffect(() => {
     if (kind !== 'tv' || !id || seasonsList.length > 0) return
     let cancelled = false
-    fetch(`https://api.themoviedb.org/3/tv/${id}?api_key=${TMDB_KEY}`)
+    fetch(`/api/tmdb/tv/${id}`)
       .then((r) => r.json())
       .then((data) => {
         if (!cancelled && data.seasons) {
@@ -588,7 +587,7 @@ export default function WatchPlayer({
     if (kind !== 'tv' || !id || !curSeason) return
     if (episodesMap[curSeason]?.length) return
     let cancelled = false
-    fetch(`https://api.themoviedb.org/3/tv/${id}/season/${curSeason}?api_key=${TMDB_KEY}`)
+    fetch(`/api/tmdb/tv/${id}/season/${curSeason}`)
       .then((r) => r.json())
       .then((data) => {
         if (!cancelled && data.episodes) {

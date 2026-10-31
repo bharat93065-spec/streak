@@ -142,15 +142,6 @@ export default function RootLayout({ children }) {
     window.fetch = function(input, init){
       try {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
-        var idx = url.indexOf('/api/tmdb');
-        if(idx !== -1){
-          var rest = url.slice(idx + 9);
-          if(rest.length > 0 && !rest.startsWith('/') && !rest.startsWith('?')){
-            rest = '/' + rest;
-          }
-          var directUrl = 'https://api.themoviedb.org/3' + rest;
-          return origFetch.call(window, directUrl, init);
-        }
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
           var workerHls = ACTIVE_PROXY + '/hls-proxy' + url.slice(hlsIdx + 14);
@@ -204,8 +195,6 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href="https://yapgrid.com" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
-        <link rel="preconnect" href="https://api.themoviedb.org" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://api.themoviedb.org" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

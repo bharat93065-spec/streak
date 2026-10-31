@@ -7,7 +7,6 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const ORIGINAL = 'https://image.tmdb.org/t/p/original'
 const LOGO = 'https://image.tmdb.org/t/p/w500'
 const CACHE_KEY = '4movie_tv_cache_v2'
@@ -219,10 +218,10 @@ export default function TV() {
     async function loadData() {
       try {
         const [trendingData, popularData, topRatedData, onTheAirData] = await Promise.all([
-          get(`${API}/trending/tv/week?api_key=${KEY}`),
-          get(`${API}/tv/popular?api_key=${KEY}`),
-          get(`${API}/tv/top_rated?api_key=${KEY}`),
-          get(`${API}/tv/on_the_air?api_key=${KEY}`),
+          get(`${API}/trending/tv/week`),
+          get(`${API}/tv/popular`),
+          get(`${API}/tv/top_rated`),
+          get(`${API}/tv/on_the_air`),
         ])
         if (cancelled) return
 
@@ -252,8 +251,8 @@ export default function TV() {
             let country = ''
             try {
               const [imgRes, detailRes] = await Promise.all([
-                get(`${API}/tv/${s.id}/images?api_key=${KEY}&include_image_language=en,null`),
-                get(`${API}/tv/${s.id}?api_key=${KEY}`),
+                get(`${API}/tv/${s.id}/images?include_image_language=en,null`),
+                get(`${API}/tv/${s.id}`),
               ])
               const logos = imgRes?.logos || []
               const bestLogo = logos.find((l) => l.iso_639_1 === 'en') || logos[0]
@@ -289,7 +288,7 @@ export default function TV() {
 
         // Fetch initial genre rails in parallel
         const genrePromises = TV_GENRE_RAILS.slice(0, 4).map(async (g) => {
-          const res = await get(`${API}/discover/tv?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+          const res = await get(`${API}/discover/tv?with_genres=${g.id}&sort_by=popularity.desc`)
           return {
             title: g.title,
             href: `/browse?type=tv&genres=${g.id}`,
@@ -318,7 +317,7 @@ export default function TV() {
 
         // Fetch remaining genre rails in background
         const remainingPromises = TV_GENRE_RAILS.slice(4).map(async (g) => {
-          const res = await get(`${API}/discover/tv?api_key=${KEY}&with_genres=${g.id}&sort_by=popularity.desc`)
+          const res = await get(`${API}/discover/tv?with_genres=${g.id}&sort_by=popularity.desc`)
           return {
             title: g.title,
             href: `/browse?type=tv&genres=${g.id}`,

@@ -2,38 +2,79 @@ export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 const TMDB = "https://api.themoviedb.org/3";
+const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 
-// Cached TMDB proxy: the phone makes one fast connection to our edge,
-// the edge fetches from TMDB over datacenter links and caches for an hour.
+export async function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+}
+
+// Cached TMDB backend proxy: edge securely injects API key and proxies to TMDB.
+// The secret API key is never exposed to the client or in browser requests.
 export async function GET(request, { params }) {
   const resolved = await Promise.resolve(params);
   const path = (resolved?.path || []).join("/");
   if (!path) return Response.json({ error: "Missing path" }, { status: 400 });
 
   const url = new URL(`${TMDB}/${path}`);
-  request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
-  // Policy: never serve adult content — enforce server-side so no
-  // client can bypass it by omitting the param.
-  url.searchParams.set('include_adult', 'false');
+  // Forward client query parameters, strictly omitting any client-supplied api_key
+  request.nextUrl.searchParams.forEach((v, k) => {
+    if (k !== "api_key") {
+      url.searchParams.set(k, v);
+    }
+  });
 
+  // Securely inject TMDB API key on the backend
+  url.searchParams.set("api_key", TMDB_API_KEY);
+  url.searchParams.set("include_adult", "false");
+
+  // Cache key based on path + client params (without exposing the secret key in the cache key)
+  const clientQuery = new URLSearchParams(request.nextUrl.searchParams);
+  clientQuery.delete("api_key");
+  const cacheKeyStr = `https://tmdb-proxy.internal/${path}?${clientQuery.toString()}`;
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request(url.href);
+  const cacheKey = new Request(cacheKeyStr);
 
   if (cache) {
-    const hit = await cache.match(cacheKey);
-    if (hit) return hit;
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+    } catch {}
   }
 
-  const upstream = await fetch(url.href, {
-    headers: { Accept: "application/json", "User-Agent": "4movie/1.0" },
-  });
+  let upstream;
+  try {
+    upstream = await fetch(url.href, {
+      headers: { Accept: "application/json", "User-Agent": "4movie/1.0" },
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (err) {
+    return Response.json(
+      { error: "Failed to connect to TMDB upstream" },
+      {
+        status: 502,
+        headers: { "Access-Control-Allow-Origin": "*" },
+      }
+    );
+  }
+
   // Trim list responses to the fields the app reads — TMDB ships ~12KB
   // of metadata per list; we keep ~4KB. Detail objects pass through.
   const KEEP = new Set([
-    'id', 'title', 'name', 'poster_path', 'backdrop_path', 'vote_average',
-    'release_date', 'first_air_date', 'genre_ids', 'media_type', 'overview',
-    'adult', 'key', 'site', 'type', 'official',
+    "id", "title", "name", "poster_path", "backdrop_path", "vote_average",
+    "release_date", "first_air_date", "genre_ids", "media_type", "overview",
+    "adult", "key", "site", "type", "official", "profile_path",
+    "known_for_department", "known_for", "popularity", "original_language",
+    "original_title", "original_name", "origin_country", "vote_count", "video",
   ]);
+
   let body = upstream.body;
   if (upstream.ok) {
     const text = await upstream.text();
@@ -41,7 +82,7 @@ export async function GET(request, { params }) {
       const data = JSON.parse(text);
       if (data && Array.isArray(data.results)) {
         data.results = data.results.map((r) => {
-          if (!r || typeof r !== 'object') return r;
+          if (!r || typeof r !== "object") return r;
           const o = {};
           for (const k of KEEP) if (k in r) o[k] = r[k];
           return o;
@@ -52,6 +93,7 @@ export async function GET(request, { params }) {
       body = text;
     }
   }
+
   const res = new Response(body, {
     status: upstream.status,
     headers: {
@@ -60,6 +102,12 @@ export async function GET(request, { params }) {
       "Access-Control-Allow-Origin": "*",
     },
   });
-  if (upstream.ok && cache) await cache.put(cacheKey, res.clone());
+
+  if (upstream.ok && cache) {
+    try {
+      await cache.put(cacheKey, res.clone());
+    } catch {}
+  }
+
   return res;
 }

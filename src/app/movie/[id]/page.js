@@ -2,12 +2,12 @@ import Title from "@/views/Title";
 
 export const runtime = "edge";
 
-const KEY = "84120436235fe71398e95a662f44db8b";
+const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   try {
-    const res = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${KEY}`, {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${TMDB_API_KEY}`, {
       next: { revalidate: 86400 },
     });
     if (!res.ok) throw new Error("tmdb");

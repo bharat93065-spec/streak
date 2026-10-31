@@ -7,7 +7,6 @@ import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 
 function toCards(results) {
   return (results || [])
@@ -64,8 +63,8 @@ export default function Search() {
       try {
         setLoadingTrending(true)
         const [dayRes, weekRes] = await Promise.all([
-          fetch(`${API}/trending/all/day?api_key=${KEY}`),
-          fetch(`${API}/trending/all/week?api_key=${KEY}`).catch(() => null),
+          fetch(`${API}/trending/all/day`),
+          fetch(`${API}/trending/all/week`).catch(() => null),
         ])
 
         const dayData = dayRes.ok ? await dayRes.json() : { results: [] }
@@ -121,8 +120,8 @@ export default function Search() {
     try {
       // Fetch 2 pages for comprehensive results
       const [res1, res2] = await Promise.all([
-        fetch(`${API}/search/multi?api_key=${KEY}&query=${encodeURIComponent(q)}&include_adult=false&page=1`),
-        fetch(`${API}/search/multi?api_key=${KEY}&query=${encodeURIComponent(q)}&include_adult=false&page=2`).catch(() => null),
+        fetch(`${API}/search/multi?query=${encodeURIComponent(q)}&include_adult=false&page=1`),
+        fetch(`${API}/search/multi?query=${encodeURIComponent(q)}&include_adult=false&page=2`).catch(() => null),
       ])
 
       const data1 = res1.ok ? await res1.json() : { results: [] }

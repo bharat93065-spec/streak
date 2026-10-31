@@ -8,7 +8,6 @@ import Loading from '../Components/Loading'
 import { Toaster, toast } from 'react-hot-toast'
 
 const API = '/api/tmdb'
-const KEY = '84120436235fe71398e95a662f44db8b'
 const IMG = 'https://image.tmdb.org/t/p/w342'
 
 function parseEntry(entry) {
@@ -44,7 +43,7 @@ export default function List() {
     }
     Promise.all(
       parsed.map((p) =>
-        fetch(`${API}/${p.kind}/${p.id}?api_key=${KEY}`)
+        fetch(`${API}/${p.kind}/${p.id}`)
           .then((r) => r.json())
           .then((d) =>
             d.poster_path

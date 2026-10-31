@@ -24,19 +24,17 @@ const SEO_STYLE = {
   whiteSpace: 'nowrap',
 }
 
-const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
-
 export default function Page() {
   return (
     <main>
       {/* Kick off critical API calls during HTML parse so
           data is in flight before the client bundle executes */}
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`https://api.themoviedb.org/3/movie/now_playing?api_key=${TMDB_KEY}`} />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_KEY}`} />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`https://api.themoviedb.org/3/trending/all/day?api_key=${TMDB_KEY}`} />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`https://api.themoviedb.org/3/movie/top_rated?api_key=${TMDB_KEY}`} />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`https://api.themoviedb.org/3/trending/tv/week?api_key=${TMDB_KEY}`} />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href={`https://api.themoviedb.org/3/tv/top_rated?api_key=${TMDB_KEY}`} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/movie/now_playing" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/trending/all/week" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/trending/all/day" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/movie/top_rated" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/trending/tv/week" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/tv/top_rated" />
       {/* Server-rendered SEO shell: crawlers see brand + content even before client JS hydrates */}
       <div style={SEO_STYLE}>
         <h1>4movie – Watch Movies &amp; TV Shows Free</h1>
