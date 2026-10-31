@@ -6,6 +6,7 @@ import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 import { fetchMarsDirect } from '../lib/mars'
+import { recordSourceAttempt, recordSourceSuccess, recordSourceFailure } from '../lib/sourceAnalytics'
 
 const SERVER_KEY = 'streak.server'
 
@@ -641,6 +642,7 @@ export default function WatchPlayer({
 
   const handleStreamError = useCallback((err) => {
     console.warn('[WatchPlayer] StreamPlayer reported fatal error, attempting recovery:', err)
+    recordSourceFailure(server, err?.message || 'Fatal stream playback error')
 
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
@@ -666,6 +668,7 @@ export default function WatchPlayer({
       triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${nextEmbed.name}`)
       setAvailableTracks([])
       setSelectedTrack(null)
+      recordSourceAttempt(nextEmbed.id)
       autoShiftTargetRef.current = nextEmbed.id
       setServer(nextEmbed.id)
       setLastEmbedServer(nextEmbed.id)
@@ -869,31 +872,43 @@ export default function WatchPlayer({
 
             if (sId === 'castle') {
               report({ message: 'Searching EARTH (Direct HD)…', pct: 40 })
+              recordSourceAttempt('castle')
+              const startT = performance.now()
               streams = await tryCastle()
               if (streams.length > 0) {
+                recordSourceSuccess('castle', Math.round(performance.now() - startT))
                 resolvedDirectServer = 'castle'
                 break
               } else {
+                recordSourceFailure('castle', 'Empty streams / unavailable')
                 failedServersRef.current.add('castle')
                 report({ message: 'EARTH unavailable — connecting to MOON…', pct: 55 })
               }
             } else if (sId === 'hubcloud') {
               report({ message: 'Searching MOON (Direct HD)…', pct: 60 })
+              recordSourceAttempt('hubcloud')
+              const startT = performance.now()
               streams = await tryHubCloud()
               if (streams.length > 0) {
+                recordSourceSuccess('hubcloud', Math.round(performance.now() - startT))
                 resolvedDirectServer = 'hubcloud'
                 break
               } else {
+                recordSourceFailure('hubcloud', 'Empty streams / unavailable')
                 failedServersRef.current.add('hubcloud')
                 report({ message: 'MOON unavailable — connecting to MARS…', pct: 75 })
               }
             } else if (sId === 'mars') {
               report({ message: 'Searching MARS (Direct HD)…', pct: 75 })
+              recordSourceAttempt('mars')
+              const startT = performance.now()
               streams = await tryMars()
               if (streams.length > 0) {
+                recordSourceSuccess('mars', Math.round(performance.now() - startT))
                 resolvedDirectServer = 'mars'
                 break
               } else {
+                recordSourceFailure('mars', 'Empty streams / unavailable')
                 failedServersRef.current.add('mars')
                 report({ message: 'Direct servers unavailable — shifting to mirror…', pct: 85 })
               }
@@ -949,6 +964,7 @@ export default function WatchPlayer({
           report({ message: `${fromName} unavailable — auto shifting to mirror server…`, pct: 85 })
           setAvailableTracks([])
           setSelectedTrack(null)
+          recordSourceAttempt(fallback.id)
           autoShiftTargetRef.current = fallback.id
           setServer(fallback.id)
           setLastEmbedServer(fallback.id)
@@ -965,6 +981,7 @@ export default function WatchPlayer({
       if (picked && picked.id !== 'auto' && picked.url) {
         setAvailableTracks([])
         setSelectedTrack(null)
+        recordSourceAttempt(picked.id)
         const url = picked.url(kind, id, curSeason, curEpisode)
         setSource({
           type: 'iframe',

@@ -7,6 +7,7 @@ import Loading from '../Components/Loading'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import toast, { Toaster } from 'react-hot-toast'
+import { getSourceAnalytics, resetSourceAnalytics, exportSourceAnalyticsJSON } from '../lib/sourceAnalytics'
 
 const SERVERS = [
   {
@@ -92,6 +93,7 @@ export default function Settings() {
   const [syncCode, setSyncCode] = useState('')
   const [importInput, setImportInput] = useState('')
   const [showSyncModal, setShowSyncModal] = useState(false)
+  const [analytics, setAnalytics] = useState(null)
 
   useEffect(() => {
     try {
@@ -119,10 +121,41 @@ export default function Settings() {
 
       const lib = JSON.parse(localStorage.getItem('library') || '[]')
       setListCount(lib.length)
+
+      setAnalytics(getSourceAnalytics())
+      const onAnalyticsChange = () => {
+        setAnalytics(getSourceAnalytics())
+      }
+      window.addEventListener('streak:analytics-updated', onAnalyticsChange)
+      return () => {
+        window.removeEventListener('streak:analytics-updated', onAnalyticsChange)
+      }
     } catch {
       /* ignore */
     }
   }, [])
+
+  function handleResetAnalytics() {
+    if (!window.confirm('Reset all mirror health telemetry and source analytics?')) return
+    resetSourceAnalytics()
+    setAnalytics(getSourceAnalytics())
+    toast.success('Source health analytics have been reset.')
+  }
+
+  function handleExportAnalytics() {
+    try {
+      const json = exportSourceAnalyticsJSON()
+      navigator.clipboard?.writeText(json)
+      toast.success('Source analytics report copied to clipboard!')
+    } catch {
+      toast.error('Failed to copy analytics report.')
+    }
+  }
+
+  function handleRefreshAnalytics() {
+    setAnalytics(getSourceAnalytics())
+    toast.success('Analytics refreshed.')
+  }
 
   function handleServerChange(id) {
     setServer(id)
@@ -354,7 +387,148 @@ export default function Settings() {
             </div>
           </section>
 
-          {/* Section 2: Playback & Quality */}
+          {/* Section 2: Server Health & Mirror Analytics */}
+          <section className="settingsCard">
+            <div className="settingsCardHeader" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="settingsCardIconWrap">
+                  <Icon name="activity" />
+                </div>
+                <div>
+                  <h2>Server Health & Mirror Diagnostics</h2>
+                  <p>Real-time telemetry tracking success rates, latency, and dying mirror detections across sources.</p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="settingsActionBtn"
+                  onClick={handleRefreshAnalytics}
+                  title="Refresh Health Telemetry"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '0.78rem' }}
+                >
+                  <Icon name="refresh-cw" size="0.85em" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  className="settingsActionBtn"
+                  onClick={handleExportAnalytics}
+                  title="Export diagnostics JSON"
+                  style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                >
+                  Export JSON
+                </button>
+                <button
+                  type="button"
+                  className="settingsActionBtn danger"
+                  onClick={handleResetAnalytics}
+                  title="Reset source analytics"
+                  style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                >
+                  Reset Stats
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Fleet Health Overview Stats */}
+            <div className="analyticsFleetGrid">
+              <div className="analyticsStatBox">
+                <span className="analyticsStatLabel">Fleet Success Rate</span>
+                <span className="analyticsStatValue">
+                  {analytics?.overallRate !== null && analytics?.overallRate !== undefined ? `${analytics.overallRate}%` : 'N/A'}
+                </span>
+                <span className="analyticsStatSub">
+                  {analytics?.totalAttempts ? `${analytics.totalSuccesses}/${analytics.totalAttempts} played` : 'No attempts logged'}
+                </span>
+              </div>
+              <div className="analyticsStatBox healthy">
+                <span className="analyticsStatLabel">Healthy Engines</span>
+                <span className="analyticsStatValue green">{analytics?.healthyCount || 0}</span>
+                <span className="analyticsStatSub">&gt;80% reliability</span>
+              </div>
+              <div className="analyticsStatBox degraded">
+                <span className="analyticsStatLabel">Degraded</span>
+                <span className="analyticsStatValue yellow">{analytics?.degradedCount || 0}</span>
+                <span className="analyticsStatSub">50%–79% success</span>
+              </div>
+              <div className="analyticsStatBox dying">
+                <span className="analyticsStatLabel">Dying / Failing</span>
+                <span className={`analyticsStatValue ${analytics?.dyingCount > 0 ? 'red' : 'muted'}`}>
+                  {analytics?.dyingCount || 0}
+                </span>
+                <span className="analyticsStatSub">&lt;50% success (unstable)</span>
+              </div>
+            </div>
+
+            {/* Detailed per-source list */}
+            <div className="analyticsSourceList">
+              {analytics?.sources?.map((s) => {
+                const status = s.status // 'healthy' | 'degraded' | 'dying' | 'untested'
+                const statusLabel =
+                  status === 'healthy'
+                    ? 'Healthy'
+                    : status === 'degraded'
+                    ? 'Degraded'
+                    : status === 'dying'
+                    ? 'Dying Mirror'
+                    : 'Untested'
+                const progressWidth = s.successRate !== null ? `${s.successRate}%` : '0%'
+
+                return (
+                  <div key={s.id} className={`analyticsSourceRow ${status}`}>
+                    <div className="analyticsSourceTop">
+                      <div className="analyticsSourceIdentity">
+                        <span className="analyticsSourceName">{s.name}</span>
+                        <span className={`settingsServerBadge ${s.badge.toLowerCase().replace(/\s+/g, '-')}`}>{s.badge}</span>
+                        <span className={`sourceHealthPill ${status}`}>
+                          <span className="sourceHealthDot" />
+                          {statusLabel} {s.successRate !== null ? `(${s.successRate}%)` : ''}
+                        </span>
+                      </div>
+                      <div className="analyticsSourceMetrics">
+                        <span className="metricLatency">
+                          <Icon name="zap" /> {s.avgLatencyMs ? `${s.avgLatencyMs}ms` : '--'}
+                        </span>
+                        <span className="metricAttempts">
+                          {s.attempts > 0 ? `${s.successes}/${s.attempts} ok (${s.failures} err)` : 'No attempts'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Visual Progress Bar */}
+                    <div className="analyticsProgressBar">
+                      <div className={`analyticsProgressFill ${status}`} style={{ width: progressWidth }} />
+                    </div>
+
+                    {/* Diagnostic Context Note */}
+                    <div className="analyticsSourceBottom">
+                      {status === 'dying' ? (
+                        <span className="analyticsWarning">
+                          ⚠️ Mirror failing frequently (&lt;50% success rate) — auto-shift will bypass or prioritize healthier engines.
+                        </span>
+                      ) : s.lastError ? (
+                        <span className="analyticsLastError">
+                          Last failure note: {s.lastError}
+                        </span>
+                      ) : (
+                        <span className="analyticsOkNote">
+                          {s.attempts > 0 ? 'Stream engine operational with active connection' : 'Ready to stream — untested on this device'}
+                        </span>
+                      )}
+                      {s.lastSuccess && (
+                        <span className="analyticsTimestamp">
+                          Active {new Date(s.lastSuccess).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          {/* Section 3: Playback & Quality */}
           <section className="settingsCard">
             <div className="settingsCardHeader">
               <div className="settingsCardIconWrap">

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { recordSourceAttempt, recordSourceSuccess, recordSourceFailure } from '../lib/sourceAnalytics'
 
 const FALLBACK_SERVERS = [
   {
@@ -43,6 +44,8 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
   const [isSlow, setIsSlow] = useState(false)
   const iframeRef = useRef(null)
   const timeoutRef = useRef(null)
+  const loadStartRef = useRef(Date.now())
+  const hasReportedRef = useRef(false)
 
   useEffect(() => {
     setSrc(initialSrc)
@@ -68,6 +71,12 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
   }, [initialSrc, kind, id, season, episode])
 
   const tryNext = () => {
+    const failedServer = FALLBACK_SERVERS[serverIdx] || FALLBACK_SERVERS[0]
+    if (!hasReportedRef.current) {
+      recordSourceFailure(failedServer.id, isSlow ? 'Mirror timed out (>6s)' : 'Mirror load error')
+      hasReportedRef.current = true
+    }
+
     const nextIdx = (serverIdx + 1) % FALLBACK_SERVERS.length
     setTried((t) => (t.includes(nextIdx) ? t : [...t, nextIdx]))
     setServerIdx(nextIdx)
@@ -82,6 +91,11 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     const iframe = iframeRef.current
     if (!iframe) return
 
+    const currentServer = FALLBACK_SERVERS[serverIdx] || FALLBACK_SERVERS[0]
+    loadStartRef.current = Date.now()
+    hasReportedRef.current = false
+    recordSourceAttempt(currentServer.id)
+
     // Set 6s timeout to flag slow server
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     timeoutRef.current = setTimeout(() => {
@@ -91,10 +105,19 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     const handleLoad = () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
       setIsSlow(false)
+      if (!hasReportedRef.current) {
+        const elapsed = Math.max(50, Date.now() - loadStartRef.current)
+        recordSourceSuccess(currentServer.id, elapsed)
+        hasReportedRef.current = true
+      }
       onLoad?.()
     }
 
     const handleError = () => {
+      if (!hasReportedRef.current) {
+        recordSourceFailure(currentServer.id, 'Iframe error')
+        hasReportedRef.current = true
+      }
       setTimeout(tryNext, 500)
     }
 
