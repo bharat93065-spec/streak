@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Icon from './Icon'
+import { smartSearch } from '../lib/searchUtils'
 
 const API = '/api/tmdb'
 const POSTER_SM = 'https://image.tmdb.org/t/p/w185'
@@ -19,6 +20,8 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
   const inputRef = useRef(null)
   const resultsContainerRef = useRef(null)
   const debounceTimerRef = useRef(null)
+  const activeAbortRef = useRef(null)
+  const searchSeqRef = useRef(0)
 
   // Load recent searches from localStorage
   useEffect(() => {
@@ -99,9 +102,10 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
     } catch {}
   }
 
-  // Live search query fetcher
+  // Live search query fetcher with smart search and race prevention
   useEffect(() => {
     if (!query.trim()) {
+      if (activeAbortRef.current) activeAbortRef.current.abort()
       setResults([])
       setLoading(false)
       setActiveIndex(0)
@@ -112,34 +116,41 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
 
     debounceTimerRef.current = setTimeout(async () => {
-      try {
-        const endpoint =
-          filter === 'all'
-            ? `${API}/search/multi?query=${encodeURIComponent(query.trim())}&include_adult=false`
-            : `${API}/search/${filter}?query=${encodeURIComponent(query.trim())}&include_adult=false`
+      if (activeAbortRef.current) activeAbortRef.current.abort()
+      const controller = new AbortController()
+      activeAbortRef.current = controller
+      const currentSeq = ++searchSeqRef.current
 
-        const res = await fetch(endpoint)
-        const data = await res.json()
-        const items = (data.results || [])
-          .filter((i) => (i.poster_path || i.backdrop_path) && !i.adult && (i.media_type !== 'person'))
-          .slice(0, 10)
-          .map((i) => ({
-            id: i.id,
-            title: i.title || i.name,
-            type: i.media_type || (i.title ? 'movie' : 'tv'),
-            poster: i.poster_path,
-            year: (i.release_date || i.first_air_date || '').slice(0, 4),
-            vote: i.vote_average ? i.vote_average.toFixed(1) : null,
-          }))
+      try {
+        const { results: smartTitles } = await smartSearch(query.trim(), {
+          signal: controller.signal,
+          filter,
+        })
+
+        if (currentSeq !== searchSeqRef.current) return
+
+        const items = smartTitles.slice(0, 10).map((i) => ({
+          id: i.id,
+          title: i.title,
+          type: i.type,
+          poster: i.img,
+          year: i.year,
+          vote: i.vote ? Number(i.vote).toFixed(1) : null,
+        }))
 
         setResults(items)
         setActiveIndex(0)
-      } catch {
-        setResults([])
+      } catch (err) {
+        if (err.name === 'AbortError') return
+        if (currentSeq === searchSeqRef.current) {
+          setResults([])
+        }
       } finally {
-        setLoading(false)
+        if (currentSeq === searchSeqRef.current) {
+          setLoading(false)
+        }
       }
-    }, 220)
+    }, 200)
 
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
@@ -160,7 +171,7 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
       handleSelect(results[activeIndex])
     } else {
       onClose()
-      router.push(`/browse?q=${encodeURIComponent(query.trim())}`)
+      router.push(`/search?q=${encodeURIComponent(query.trim())}`)
     }
   }
 

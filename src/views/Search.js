@@ -5,26 +5,15 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
+import PersonModal from '../Components/PersonModal'
+import { smartSearch, normalizeCard } from '../lib/searchUtils'
 
 const API = '/api/tmdb'
 
 function toCards(results) {
   return (results || [])
-    .filter(
-      (r) =>
-        r.poster_path &&
-        !r.adult &&
-        (r.media_type ? r.media_type === 'movie' || r.media_type === 'tv' : true)
-    )
-    .map((r) => ({
-      img: r.poster_path,
-      id: r.id,
-      title: r.title || r.name || '',
-      vote: r.vote_average,
-      show: r.media_type ? (r.media_type === 'tv' ? 'true' : 'false') : undefined,
-      type: r.media_type || (r.title ? 'movie' : 'tv'),
-      year: (r.release_date || r.first_air_date || '').slice(0, 4),
-    }))
+    .map(normalizeCard)
+    .filter(Boolean)
 }
 
 export default function Search() {
@@ -33,16 +22,20 @@ export default function Search() {
   const initialQ = searchParams.get('q') || ''
 
   const [query, setQuery] = useState(initialQ)
-  const [filterType, setFilterType] = useState('all') // 'all' | 'movie' | 'tv'
+  const [filterType, setFilterType] = useState('all') // 'all' | 'movie' | 'tv' | 'people'
   const [trending, setTrending] = useState([])
   const [loadingTrending, setLoadingTrending] = useState(true)
   const [results, setResults] = useState([])
+  const [people, setPeople] = useState([])
+  const [selectedPersonId, setSelectedPersonId] = useState(null)
   const [isSearching, setIsSearching] = useState(false)
-  const [hasSearched, setHasSearched] = useState(false)
+  const [hasSearched, setHasSearched] = useState(Boolean(initialQ.trim()))
 
   const inputRef = useRef(null)
   const debounceTimerRef = useRef(null)
   const searchCacheRef = useRef(new Map())
+  const activeAbortControllerRef = useRef(null)
+  const searchSeqRef = useRef(0)
 
   // Focus input on desktop
   useEffect(() => {
@@ -53,7 +46,9 @@ export default function Search() {
 
   // Sync with initial URL parameter
   useEffect(() => {
-    setQuery(initialQ)
+    if (initialQ !== query) {
+      setQuery(initialQ)
+    }
   }, [initialQ])
 
   // Load trending items on mount
@@ -98,11 +93,13 @@ export default function Search() {
     }
   }, [])
 
-  // Debounced search logic
+  // Smart search logic with cancellation & racing prevention
   const performSearch = useCallback(async (searchTerm) => {
     const q = searchTerm.trim()
     if (!q) {
+      if (activeAbortControllerRef.current) activeAbortControllerRef.current.abort()
       setResults([])
+      setPeople([])
       setIsSearching(false)
       setHasSearched(false)
       return
@@ -110,42 +107,45 @@ export default function Search() {
 
     const cacheKey = q.toLowerCase()
     if (searchCacheRef.current.has(cacheKey)) {
-      setResults(searchCacheRef.current.get(cacheKey))
+      const cached = searchCacheRef.current.get(cacheKey)
+      setResults(cached.results || [])
+      setPeople(cached.people || [])
       setIsSearching(false)
       setHasSearched(true)
       return
     }
 
+    if (activeAbortControllerRef.current) {
+      activeAbortControllerRef.current.abort()
+    }
+    const controller = new AbortController()
+    activeAbortControllerRef.current = controller
+
+    const currentSeq = ++searchSeqRef.current
     setIsSearching(true)
+
     try {
-      // Fetch 2 pages for comprehensive results
-      const [res1, res2] = await Promise.all([
-        fetch(`${API}/search/multi?query=${encodeURIComponent(q)}&include_adult=false&page=1`),
-        fetch(`${API}/search/multi?query=${encodeURIComponent(q)}&include_adult=false&page=2`).catch(() => null),
-      ])
-
-      const data1 = res1.ok ? await res1.json() : { results: [] }
-      const data2 = res2 && res2.ok ? await res2.json() : { results: [] }
-
-      const raw = [...(data1.results || []), ...(data2.results || [])]
-      const cards = toCards(raw)
-
-      // Deduplicate
-      const seen = new Set()
-      const unique = cards.filter((item) => {
-        const key = `${item.type}-${item.id}`
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
+      const { results: smartTitles, people: smartPeople } = await smartSearch(q, {
+        signal: controller.signal,
+        filter: 'all',
       })
 
-      searchCacheRef.current.set(cacheKey, unique)
-      setResults(unique)
+      if (currentSeq !== searchSeqRef.current) return
+
+      searchCacheRef.current.set(cacheKey, { results: smartTitles, people: smartPeople })
+      setResults(smartTitles)
+      setPeople(smartPeople)
       setHasSearched(true)
-    } catch {
-      setResults([])
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      if (currentSeq === searchSeqRef.current) {
+        setResults([])
+        setPeople([])
+      }
     } finally {
-      setIsSearching(false)
+      if (currentSeq === searchSeqRef.current) {
+        setIsSearching(false)
+      }
     }
   }, [])
 
@@ -180,8 +180,10 @@ export default function Search() {
   }, [query, performSearch])
 
   function clearSearch() {
+    if (activeAbortControllerRef.current) activeAbortControllerRef.current.abort()
     setQuery('')
     setResults([])
+    setPeople([])
     setHasSearched(false)
     setIsSearching(false)
     if (typeof window !== 'undefined') {
@@ -199,11 +201,16 @@ export default function Search() {
   // Filtered results
   const filteredResults = useMemo(() => {
     if (filterType === 'all') return results
-    return results.filter((r) => r.type === filterType)
+    if (filterType === 'movie') return results.filter((r) => r.type === 'movie')
+    if (filterType === 'tv') return results.filter((r) => r.type === 'tv')
+    if (filterType === 'people') return []
+    return results
   }, [results, filterType])
 
   const movieCount = useMemo(() => results.filter((r) => r.type === 'movie').length, [results])
   const tvCount = useMemo(() => results.filter((r) => r.type === 'tv').length, [results])
+  const peopleCount = people.length
+  const totalCount = results.length + peopleCount
 
   return (
     <>
@@ -214,7 +221,7 @@ export default function Search() {
           <span className="searchTag">4MOVIE SEARCH</span>
           <h1 className="searchHeroTitle">What are you watching?</h1>
           <p className="searchHeroSubtitle">
-            Search movies and TV shows, then pick up exactly where you left off.
+            Search movies, TV shows, and cast, then start streaming instantly.
           </p>
 
           <form className="searchBarContainer" onSubmit={handleSubmit} role="search">
@@ -246,29 +253,42 @@ export default function Search() {
           </form>
 
           {/* Filter Pills when query is active */}
-          {query.trim().length > 0 && results.length > 0 && (
+          {query.trim().length > 0 && (results.length > 0 || people.length > 0) && (
             <div className="searchFilterPills" role="tablist" aria-label="Filter results">
               <button
                 type="button"
                 className={`searchFilterPill ${filterType === 'all' ? 'is-active' : ''}`}
                 onClick={() => setFilterType('all')}
               >
-                All ({results.length})
+                All ({totalCount})
               </button>
-              <button
-                type="button"
-                className={`searchFilterPill ${filterType === 'movie' ? 'is-active' : ''}`}
-                onClick={() => setFilterType('movie')}
-              >
-                Movies ({movieCount})
-              </button>
-              <button
-                type="button"
-                className={`searchFilterPill ${filterType === 'tv' ? 'is-active' : ''}`}
-                onClick={() => setFilterType('tv')}
-              >
-                TV Shows ({tvCount})
-              </button>
+              {movieCount > 0 && (
+                <button
+                  type="button"
+                  className={`searchFilterPill ${filterType === 'movie' ? 'is-active' : ''}`}
+                  onClick={() => setFilterType('movie')}
+                >
+                  Movies ({movieCount})
+                </button>
+              )}
+              {tvCount > 0 && (
+                <button
+                  type="button"
+                  className={`searchFilterPill ${filterType === 'tv' ? 'is-active' : ''}`}
+                  onClick={() => setFilterType('tv')}
+                >
+                  TV Shows ({tvCount})
+                </button>
+              )}
+              {peopleCount > 0 && (
+                <button
+                  type="button"
+                  className={`searchFilterPill ${filterType === 'people' ? 'is-active' : ''}`}
+                  onClick={() => setFilterType('people')}
+                >
+                  People ({peopleCount})
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -278,20 +298,56 @@ export default function Search() {
           <div className="searchSection">
             <div className="searchSectionHeader">
               <h2 className="searchSectionTitle">
-                {isSearching
+                {isSearching && results.length === 0 && people.length === 0
                   ? `Searching for “${query}”...`
-                  : filteredResults.length > 0
+                  : (filteredResults.length > 0 || (filterType === 'people' && people.length > 0))
                     ? `Results for “${query}”`
                     : `No results for “${query}”`}
               </h2>
-              {filteredResults.length > 0 && !isSearching && (
+              {(filteredResults.length > 0 || people.length > 0) && !isSearching && (
                 <span className="searchSectionCount">
-                  {filteredResults.length} {filteredResults.length === 1 ? 'title' : 'titles'}
+                  {filterType === 'people'
+                    ? `${people.length} ${people.length === 1 ? 'person' : 'people'}`
+                    : `${filteredResults.length} ${filteredResults.length === 1 ? 'title' : 'titles'}`}
                 </span>
               )}
             </div>
 
-            {isSearching && results.length === 0 ? (
+            {/* People & Cast Row if found */}
+            {people.length > 0 && (filterType === 'all' || filterType === 'people') && (
+              <div className="searchPeopleSection">
+                <h3 className="searchPeopleTitle">People & Cast</h3>
+                <div className="searchPeopleRow">
+                  {people.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="searchPersonCard"
+                      onClick={() => setSelectedPersonId(p.id)}
+                    >
+                      {p.profile_path ? (
+                        <img
+                          src={`https://image.tmdb.org/t/p/w185${p.profile_path}`}
+                          alt={p.name}
+                          className="searchPersonImg"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="searchPersonImg searchPersonPlaceholder">
+                          <Icon name="user" />
+                        </div>
+                      )}
+                      <div className="searchPersonInfo">
+                        <span className="searchPersonName">{p.name}</span>
+                        <span className="searchPersonRole">{p.department}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {isSearching && results.length === 0 && people.length === 0 ? (
               <div className="searchGrid" aria-hidden="true">
                 {Array.from({ length: 12 }, (_, i) => (
                   <span key={i} className="searchSkel" />
@@ -310,7 +366,7 @@ export default function Search() {
                   />
                 ))}
               </div>
-            ) : hasSearched && !isSearching ? (
+            ) : hasSearched && !isSearching && filterType !== 'people' && people.length === 0 ? (
               <div className="searchEmptyState">
                 <Icon name="film" />
                 <h3>No matching titles found</h3>
@@ -353,6 +409,15 @@ export default function Search() {
           </div>
         )}
       </main>
+
+      {/* Person Bio & Credits Modal */}
+      {selectedPersonId && (
+        <PersonModal
+          personId={selectedPersonId}
+          onClose={() => setSelectedPersonId(null)}
+        />
+      )}
+
       <Footer />
     </>
   )

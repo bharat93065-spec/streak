@@ -6,6 +6,7 @@ import Icon from '../Components/Icon'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import SurpriseModal from '../Components/SurpriseModal'
+import { parseSearchTerms } from '../lib/searchUtils'
 
 const API = '/api/tmdb'
 
@@ -325,7 +326,13 @@ export default function Explore() {
           })
 
           if (q.trim()) {
-            params.set('query', q.trim())
+            const terms = parseSearchTerms(q.trim())
+            params.set('query', terms.clean || q.trim())
+            if (terms.year && type !== 'tv') {
+              params.set('primary_release_year', terms.year)
+            } else if (terms.year && type === 'tv') {
+              params.set('first_air_date_year', terms.year)
+            }
             return `${API}/search/${type}?${params}`
           }
 

@@ -5,10 +5,30 @@ import Icon from './Icon'
 import { computeMatchScore } from '../lib/matchScore'
 
 function Card({ img, id, show, rank, title, vote, landscape = false, priority = false }) {
-  if (!img || /null/.test(String(img))) return null
   const label = title ? `Watch ${title}` : 'Open title'
-
   const matchPct = useMemo(() => computeMatchScore(vote || 7.5, [], id), [vote, id])
+
+  if (!img || /null/.test(String(img))) {
+    if (!id) return null
+    return (
+      <Link
+        href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
+        className={`movieCard has-no-poster ${landscape ? 'is-landscape' : ''}`}
+        aria-label={label}
+        draggable={false}
+      >
+        <div className="cardPlaceholderPoster">
+          <Icon name="film" />
+          <span className="cardPlaceholderTitle">{title || 'Watch'}</span>
+        </div>
+        <span className="cardMatchBadge">{matchPct}% Match</span>
+        <span className="cardPlay" aria-hidden="true">
+          <Icon name="play" />
+        </span>
+        {rank != null ? <span className="rankedNum">{rank}</span> : null}
+      </Link>
+    )
+  }
 
   if (landscape) {
     return (

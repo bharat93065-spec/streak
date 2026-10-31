@@ -78,9 +78,11 @@ export async function GET(request, { params }) {
   let body = upstream.body;
   if (upstream.ok) {
     const text = await upstream.text();
+    let isEmptyList = false;
     try {
       const data = JSON.parse(text);
       if (data && Array.isArray(data.results)) {
+        isEmptyList = data.results.length === 0;
         data.results = data.results.map((r) => {
           if (!r || typeof r !== "object") return r;
           const o = {};
@@ -92,22 +94,33 @@ export async function GET(request, { params }) {
     } catch {
       body = text;
     }
+
+    const res = new Response(body, {
+      status: upstream.status,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": isEmptyList
+          ? "public, max-age=60"
+          : "public, max-age=3600, stale-while-revalidate=86400",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+
+    if (upstream.ok && cache && !isEmptyList) {
+      try {
+        await cache.put(cacheKey, res.clone());
+      } catch {}
+    }
+
+    return res;
   }
 
-  const res = new Response(body, {
+  return new Response(body, {
     status: upstream.status,
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=60",
       "Access-Control-Allow-Origin": "*",
     },
   });
-
-  if (upstream.ok && cache) {
-    try {
-      await cache.put(cacheKey, res.clone());
-    } catch {}
-  }
-
-  return res;
 }
