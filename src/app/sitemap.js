@@ -18,11 +18,11 @@ async function ids(endpoint) {
 
 export default async function sitemap() {
   const now = new Date();
-  const staticRoutes = ["", "/browse", "/list", "/settings", "/modules"].map((p) => ({
+  const staticRoutes = ["", "/browse", "/list", "/settings", "/modules", "/terms", "/privacy", "/dmca"].map((p) => ({
     url: `${BASE}${p || "/"}`,
     lastModified: now,
     changeFrequency: "daily",
-    priority: p === "" ? 1 : 0.6,
+    priority: p === "" ? 1 : (p === "/terms" || p === "/privacy" || p === "/dmca" ? 0.4 : 0.6),
   }));
   const [movies, shows] = await Promise.all([
     ids("trending/movie/week"),

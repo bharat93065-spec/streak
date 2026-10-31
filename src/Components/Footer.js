@@ -1,5 +1,6 @@
 'use client'
 import React, { useState } from 'react'
+import Link from 'next/link'
 
 export default function Footer({ style, showCaughtUp = true }) {
   const [modal, setModal] = useState(null)
@@ -25,9 +26,9 @@ export default function Footer({ style, showCaughtUp = true }) {
         </p>
 
         <div className="footerLinks">
-          <button type="button" onClick={() => setModal('terms')}>TERMS</button>
-          <button type="button" onClick={() => setModal('privacy')}>PRIVACY</button>
-          <button type="button" onClick={() => setModal('dmca')}>DMCA</button>
+          <Link href="/terms">TERMS</Link>
+          <Link href="/privacy">PRIVACY</Link>
+          <Link href="/dmca">DMCA</Link>
         </div>
 
         <div className="footerBadge">
