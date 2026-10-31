@@ -85,7 +85,7 @@ function readServer() {
   if (typeof window === 'undefined') return 'castle'
   try {
     const s = localStorage.getItem(SERVER_KEY)
-    if (s && SERVERS.some((x) => x.id === s)) return s
+    if (s && DIRECT_SERVERS.some((x) => x.id === s)) return s
   } catch {}
   return 'castle'
 }
@@ -125,6 +125,7 @@ export default function WatchPlayer({
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
   const autoShiftNoticeTimerRef = useRef(null)
   const autoShiftTargetRef = useRef(null)
+  const manualEmbedSelectedRef = useRef(false)
   const failedServersRef = useRef(new Set())
 
   const triggerAutoShiftNotice = useCallback((msg) => {
@@ -199,8 +200,10 @@ export default function WatchPlayer({
 
   function selectMode(m) {
     if (m === 'direct') {
+      manualEmbedSelectedRef.current = false
       pickServer('castle')
     } else {
+      manualEmbedSelectedRef.current = true
       pickServer(lastEmbedServer || 'vidlink')
     }
   }
@@ -221,10 +224,16 @@ export default function WatchPlayer({
     }
   }, [])
 
-  // Reset episode end, intro, and countdown states on episode change
+  // Reset episode end, intro, and countdown states on episode change — always prefer direct servers first
   useEffect(() => {
+    manualEmbedSelectedRef.current = false
     failedServersRef.current.clear()
     autoShiftTargetRef.current = null
+    // If previous episode auto-shifted to embed, restore preferred direct server for the new episode
+    if (EMBED_SERVERS.some((x) => x.id === server)) {
+      const s = readServer()
+      setServer(s === 'hubcloud' || s === 'mars' || s === 'auto' ? s : 'castle')
+    }
     setIsEnded(false)
     setCancelledAutoNext(false)
     setNextCountdown(null)
@@ -536,8 +545,9 @@ export default function WatchPlayer({
     }
   }
 
-  // Prefer EARTH as primary direct server when opening media
+  // Always prefer direct servers when opening media
   useEffect(() => {
+    manualEmbedSelectedRef.current = false
     const s = readServer()
     if (s === 'hubcloud') {
       setServer('hubcloud')
@@ -545,8 +555,6 @@ export default function WatchPlayer({
       setServer('mars')
     } else if (s === 'auto') {
       setServer('auto')
-    } else if (EMBED_SERVERS.some((x) => x.id === s)) {
-      setServer(s)
     } else {
       setServer('castle')
     }
@@ -618,12 +626,16 @@ export default function WatchPlayer({
   function pickServer(v) {
     failedServersRef.current.clear()
     autoShiftTargetRef.current = null
+    const isEmbed = EMBED_SERVERS.some((s) => s.id === v)
+    manualEmbedSelectedRef.current = isEmbed
     setServer(v)
-    if (v !== 'castle' && v !== 'hubcloud' && v !== 'mars' && v !== 'auto') {
+    if (isEmbed) {
       setLastEmbedServer(v)
     }
     try {
-      localStorage.setItem(SERVER_KEY, v)
+      if (!isEmbed) {
+        localStorage.setItem(SERVER_KEY, v)
+      }
     } catch {
       /* ignore */
     }
@@ -781,228 +793,9 @@ export default function WatchPlayer({
         }
         return null
       }
-      if (picked && (picked.id === 'castle' || picked.id === 'hubcloud' || picked.id === 'mars' || picked.id === 'auto')) {
-        let streams = []
-        let resolvedDirectServer = null
+      const isExplicitEmbed = manualEmbedSelectedRef.current === true && EMBED_SERVERS.some((s) => s.id === server)
 
-        const tryCastle = async () => {
-          report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
-          const q = new URLSearchParams({
-            tmdb: String(id),
-            type: kind,
-            season: String(curSeason),
-            episode: String(curEpisode),
-          })
-          if (title) q.set('title', title)
-          if (year) q.set('year', String(year))
-          q.set('key', 'streak_stream_secret_2026')
-          const endpoints = [
-            'https://streak-stream-proxy.bharat93065.workers.dev/castle',
-            '/api/castle',
-            'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
-          ]
-          for (const ep of endpoints) {
-            try {
-              const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
-              if (res.ok) {
-                const data = await res.json()
-                if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                  return data.streams
-                }
-              }
-            } catch {
-              /* try next endpoint */
-            }
-          }
-          return []
-        }
-
-        const tryHubCloud = async () => {
-          report({ message: 'Resolving MOON (Secondary Direct)…', pct: 50 })
-          const q = new URLSearchParams({
-            tmdb: String(id),
-            type: kind,
-            season: String(curSeason),
-            episode: String(curEpisode),
-          })
-          if (title) q.set('title', title)
-          if (year) q.set('year', String(year))
-          try {
-            const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(7500) })
-            if (res.ok) {
-              const data = await res.json()
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                return data.streams
-              }
-            }
-          } catch {}
-          return []
-        }
-
-        const tryMars = async () => {
-          report({ message: 'Resolving MARS (Direct)…', pct: 65 })
-          try {
-            const q = new URLSearchParams({
-              id: String(id),
-              type: kind,
-              season: String(curSeason),
-              episode: String(curEpisode),
-            })
-            if (title) q.set('title', title)
-            if (year) q.set('year', String(year))
-            const res = await fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
-            if (res.ok) {
-              const data = await res.json()
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                return data.streams
-              }
-            }
-          } catch {}
-
-          // Client-side direct fallback: fetchMarsDirect (bypasses Cloudflare datacenter IP limits)
-          try {
-            const clientStreams = await fetchMarsDirect({
-              tmdbId: id,
-              type: kind,
-              season: curSeason,
-              episode: curEpisode,
-              title,
-              year,
-            })
-            if (clientStreams && clientStreams.length > 0) {
-              return clientStreams
-            }
-          } catch {}
-
-          return []
-        }
-
-        const serverOrder =
-          picked.id === 'hubcloud'
-            ? ['hubcloud', ...sortServersByHealth(['castle', 'mars'])]
-            : picked.id === 'mars'
-            ? ['mars', ...sortServersByHealth(['castle', 'hubcloud'])]
-            : picked.id === 'auto'
-            ? sortServersByHealth(['castle', 'hubcloud', 'mars'])
-            : ['castle', ...sortServersByHealth(['hubcloud', 'mars'])]
-
-        try {
-          for (const sId of serverOrder) {
-            if (cancelled) return
-            if (failedServersRef.current.has(sId)) continue
-
-            if (sId === 'castle') {
-              report({ message: 'Searching EARTH (Direct HD)…', pct: 40 })
-              recordSourceAttempt('castle')
-              const startT = performance.now()
-              streams = await tryCastle()
-              if (streams.length > 0) {
-                recordSourceSuccess('castle', Math.round(performance.now() - startT))
-                resolvedDirectServer = 'castle'
-                break
-              } else {
-                recordSourceFailure('castle', 'Empty streams / unavailable')
-                failedServersRef.current.add('castle')
-                report({ message: 'EARTH unavailable — connecting to MOON…', pct: 55 })
-              }
-            } else if (sId === 'hubcloud') {
-              report({ message: 'Searching MOON (Direct HD)…', pct: 60 })
-              recordSourceAttempt('hubcloud')
-              const startT = performance.now()
-              streams = await tryHubCloud()
-              if (streams.length > 0) {
-                recordSourceSuccess('hubcloud', Math.round(performance.now() - startT))
-                resolvedDirectServer = 'hubcloud'
-                break
-              } else {
-                recordSourceFailure('hubcloud', 'Empty streams / unavailable')
-                failedServersRef.current.add('hubcloud')
-                report({ message: 'MOON unavailable — connecting to MARS…', pct: 75 })
-              }
-            } else if (sId === 'mars') {
-              report({ message: 'Searching MARS (Direct HD)…', pct: 75 })
-              recordSourceAttempt('mars')
-              const startT = performance.now()
-              streams = await tryMars()
-              if (streams.length > 0) {
-                recordSourceSuccess('mars', Math.round(performance.now() - startT))
-                resolvedDirectServer = 'mars'
-                break
-              } else {
-                recordSourceFailure('mars', 'Empty streams / unavailable')
-                failedServersRef.current.add('mars')
-                report({ message: 'Direct servers unavailable — shifting to mirror…', pct: 85 })
-              }
-            }
-          }
-        } catch (e) {
-          console.warn('Direct stream fetch failed:', e)
-        }
-
-        if (cancelled) return
-
-        if (streams.length > 0 && resolvedDirectServer) {
-          if (picked.id !== 'auto' && resolvedDirectServer !== picked.id) {
-            const fromName = picked.id === 'castle' ? 'EARTH' : picked.id === 'hubcloud' ? 'MOON' : 'MARS'
-            const toName = resolvedDirectServer === 'hubcloud' ? 'MOON' : resolvedDirectServer === 'mars' ? 'MARS' : 'EARTH'
-            triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${toName}`)
-            autoShiftTargetRef.current = resolvedDirectServer
-            setServer(resolvedDirectServer)
-          }
-
-          const normalized = streams.map((s, idx) => {
-            const lang = s.language || 'und'
-            const audioIdx = typeof s.audioIndex === 'number' ? s.audioIndex : idx
-            let trackUrl = s.url || ''
-            if (trackUrl && !trackUrl.includes('audio=')) {
-              trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
-            }
-            return {
-              ...s,
-              id: s.id || `${id}_${lang}_${audioIdx}`,
-              audioIndex: audioIdx,
-              url: trackUrl,
-            }
-          })
-          const primary = normalized[0]
-          setAvailableTracks(normalized)
-          setSelectedTrack(primary)
-          setSource({
-            type: primary.url?.includes('.m3u8') ? 'hls' : (primary.format || 'video'),
-            url: primary.url,
-            subtitles: primary.subtitles || [],
-            module: { name: primary.name },
-          })
-          setProgress({ message: 'Stream ready!', pct: 100 })
-          return
-        }
-
-        // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon & Mars)
-        const healthyEmbeds = sortServersByHealth(
-          EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
-        )
-        const fallback = healthyEmbeds[0] || EMBED_SERVERS[0]
-        if (fallback?.url) {
-          const fromName = picked.id === 'auto' ? 'Direct servers' : (picked.id === 'castle' ? 'EARTH' : picked.id === 'hubcloud' ? 'MOON' : 'MARS')
-          triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${fallback.name}`)
-          report({ message: `${fromName} unavailable — auto shifting to mirror server…`, pct: 85 })
-          setAvailableTracks([])
-          setSelectedTrack(null)
-          recordSourceAttempt(fallback.id)
-          autoShiftTargetRef.current = fallback.id
-          setServer(fallback.id)
-          setLastEmbedServer(fallback.id)
-          setSource({
-            type: 'iframe',
-            url: fallback.url(kind, id, curSeason, curEpisode),
-            subtitles: [],
-            module: { name: fallback.name },
-          })
-          setProgress({ message: 'Loading stream…', pct: 100 })
-          return
-        }
-      }
-      if (picked && picked.id !== 'auto' && picked.url) {
+      if (isExplicitEmbed && picked?.url) {
         setAvailableTracks([])
         setSelectedTrack(null)
         recordSourceAttempt(picked.id)
@@ -1019,6 +812,234 @@ export default function WatchPlayer({
             setSource((prev) => (prev ? { ...prev, subtitles: extraSubs } : prev))
           }
         }).catch(() => {})
+        return
+      }
+
+      // Default & Primary Path: Always prefer direct servers first (EARTH, MOON, MARS)
+      // If media is not available on direct servers, auto shift to embed mirrors
+      let streams = []
+      let resolvedDirectServer = null
+
+      const tryCastle = async () => {
+        report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
+        const q = new URLSearchParams({
+          tmdb: String(id),
+          type: kind,
+          season: String(curSeason),
+          episode: String(curEpisode),
+        })
+        if (title) q.set('title', title)
+        if (year) q.set('year', String(year))
+        q.set('key', 'streak_stream_secret_2026')
+        const endpoints = [
+          'https://streak-stream-proxy.bharat93065.workers.dev/castle',
+          '/api/castle',
+          'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
+        ]
+        for (const ep of endpoints) {
+          try {
+            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
+            if (res.ok) {
+              const data = await res.json()
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
+              // If Castle responded cleanly that it has no streams, don't waste time on redundant mirrors
+              if (data && data.ok === false) {
+                return []
+              }
+            }
+          } catch {
+            /* try next endpoint only on network timeout or fetch error */
+          }
+        }
+        return []
+      }
+
+      const tryHubCloud = async () => {
+        report({ message: 'Resolving MOON (Secondary Direct)…', pct: 50 })
+        const q = new URLSearchParams({
+          tmdb: String(id),
+          type: kind,
+          season: String(curSeason),
+          episode: String(curEpisode),
+        })
+        if (title) q.set('title', title)
+        if (year) q.set('year', String(year))
+        try {
+          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              return data.streams
+            }
+          }
+        } catch {}
+        return []
+      }
+
+      const tryMars = async () => {
+        report({ message: 'Resolving MARS (Direct)…', pct: 65 })
+        try {
+          const q = new URLSearchParams({
+            id: String(id),
+            type: kind,
+            season: String(curSeason),
+            episode: String(curEpisode),
+          })
+          if (title) q.set('title', title)
+          if (year) q.set('year', String(year))
+          const res = await fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              return data.streams
+            }
+          }
+        } catch {}
+
+        // Client-side direct fallback: fetchMarsDirect (bypasses Cloudflare datacenter IP limits)
+        try {
+          const clientStreams = await fetchMarsDirect({
+            tmdbId: id,
+            type: kind,
+            season: curSeason,
+            episode: curEpisode,
+            title,
+            year,
+          })
+          if (clientStreams && clientStreams.length > 0) {
+            return clientStreams
+          }
+        } catch {}
+
+        return []
+      }
+
+      const serverOrder =
+        server === 'hubcloud'
+          ? ['hubcloud', ...sortServersByHealth(['castle', 'mars'])]
+          : server === 'mars'
+          ? ['mars', ...sortServersByHealth(['castle', 'hubcloud'])]
+          : server === 'auto'
+          ? sortServersByHealth(['castle', 'hubcloud', 'mars'])
+          : ['castle', ...sortServersByHealth(['hubcloud', 'mars'])]
+
+      try {
+        for (const sId of serverOrder) {
+          if (cancelled) return
+          if (failedServersRef.current.has(sId)) continue
+
+          if (sId === 'castle') {
+            report({ message: 'Searching EARTH (Direct HD)…', pct: 40 })
+            recordSourceAttempt('castle')
+            const startT = performance.now()
+            streams = await tryCastle()
+            if (streams.length > 0) {
+              recordSourceSuccess('castle', Math.round(performance.now() - startT))
+              resolvedDirectServer = 'castle'
+              break
+            } else {
+              recordSourceFailure('castle', 'Empty streams / unavailable')
+              failedServersRef.current.add('castle')
+              report({ message: 'EARTH unavailable — connecting to MOON…', pct: 55 })
+            }
+          } else if (sId === 'hubcloud') {
+            report({ message: 'Searching MOON (Direct HD)…', pct: 60 })
+            recordSourceAttempt('hubcloud')
+            const startT = performance.now()
+            streams = await tryHubCloud()
+            if (streams.length > 0) {
+              recordSourceSuccess('hubcloud', Math.round(performance.now() - startT))
+              resolvedDirectServer = 'hubcloud'
+              break
+            } else {
+              recordSourceFailure('hubcloud', 'Empty streams / unavailable')
+              failedServersRef.current.add('hubcloud')
+              report({ message: 'MOON unavailable — connecting to MARS…', pct: 75 })
+            }
+          } else if (sId === 'mars') {
+            report({ message: 'Searching MARS (Direct HD)…', pct: 75 })
+            recordSourceAttempt('mars')
+            const startT = performance.now()
+            streams = await tryMars()
+            if (streams.length > 0) {
+              recordSourceSuccess('mars', Math.round(performance.now() - startT))
+              resolvedDirectServer = 'mars'
+              break
+            } else {
+              recordSourceFailure('mars', 'Empty streams / unavailable')
+              failedServersRef.current.add('mars')
+              report({ message: 'Direct servers unavailable — shifting to mirror…', pct: 85 })
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Direct stream fetch failed:', e)
+      }
+
+      if (cancelled) return
+
+      if (streams.length > 0 && resolvedDirectServer) {
+        if (server !== resolvedDirectServer) {
+          if (DIRECT_SERVERS.some((s) => s.id === server) && server !== 'auto') {
+            const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : 'MARS'
+            const toName = resolvedDirectServer === 'hubcloud' ? 'MOON' : resolvedDirectServer === 'mars' ? 'MARS' : 'EARTH'
+            triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${toName}`)
+          }
+          autoShiftTargetRef.current = resolvedDirectServer
+          setServer(resolvedDirectServer)
+        }
+
+        const normalized = streams.map((s, idx) => {
+          const lang = s.language || 'und'
+          const audioIdx = typeof s.audioIndex === 'number' ? s.audioIndex : idx
+          let trackUrl = s.url || ''
+          if (trackUrl && !trackUrl.includes('audio=')) {
+            trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
+          }
+          return {
+            ...s,
+            id: s.id || `${id}_${lang}_${audioIdx}`,
+            audioIndex: audioIdx,
+            url: trackUrl,
+          }
+        })
+        const primary = normalized[0]
+        setAvailableTracks(normalized)
+        setSelectedTrack(primary)
+        setSource({
+          type: primary.url?.includes('.m3u8') ? 'hls' : (primary.format || 'video'),
+          url: primary.url,
+          subtitles: primary.subtitles || [],
+          module: { name: primary.name },
+        })
+        setProgress({ message: 'Stream ready!', pct: 100 })
+        return
+      }
+
+      // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon & Mars)
+      const healthyEmbeds = sortServersByHealth(
+        EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
+      )
+      const fallback = healthyEmbeds[0] || EMBED_SERVERS[0]
+      if (fallback?.url) {
+        const fromName = server === 'auto' ? 'Direct servers' : (server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct servers')
+        triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${fallback.name}`)
+        report({ message: `${fromName} unavailable — auto shifting to mirror server…`, pct: 85 })
+        setAvailableTracks([])
+        setSelectedTrack(null)
+        recordSourceAttempt(fallback.id)
+        autoShiftTargetRef.current = fallback.id
+        setServer(fallback.id)
+        setLastEmbedServer(fallback.id)
+        setSource({
+          type: 'iframe',
+          url: fallback.url(kind, id, curSeason, curEpisode),
+          subtitles: [],
+          module: { name: fallback.name },
+        })
+        setProgress({ message: 'Loading stream…', pct: 100 })
         return
       }
       let stream = null

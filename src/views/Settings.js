@@ -96,7 +96,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'hubcloud', 'mars', 'vidlink', 'vidsrc', 'vidrift', 'vidy', 'cinesrc', 'yapgrid', 'auto'].includes(s)) {
+      if (s && ['castle', 'hubcloud', 'mars', 'auto'].includes(s)) {
         setServer(s)
       } else {
         setServer('castle')
