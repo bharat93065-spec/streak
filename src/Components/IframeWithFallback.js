@@ -5,7 +5,6 @@ import {
   recordSourceSuccess,
   recordSourceFailure,
   sortServersByHealth,
-  getSourceHealth,
 } from '../lib/sourceAnalytics'
 
 const FALLBACK_SERVERS = [
@@ -43,12 +42,6 @@ const FALLBACK_SERVERS = [
   },
 ]
 
-function getHealthDotColor(health) {
-  if (health === 'healthy') return '#10b981'
-  if (health === 'degraded') return '#f59e0b'
-  if (health === 'dying') return '#ef4444'
-  return '#94a3b8'
-}
 
 function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFallback, onLoad }) {
   const [src, setSrc] = useState(initialSrc)
@@ -56,7 +49,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
   const [tried, setTried] = useState([0])
   const [isSlow, setIsSlow] = useState(false)
   const [countdown, setCountdown] = useState(5)
-  const [showMirrorMenu, setShowMirrorMenu] = useState(false)
   const iframeRef = useRef(null)
   const timeoutRef = useRef(null)
   const countdownIntervalRef = useRef(null)
@@ -112,7 +104,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
     setServerIdx(nextIdx)
     setIsSlow(false)
     setCountdown(5)
-    setShowMirrorMenu(false)
     const s = FALLBACK_SERVERS[nextIdx]
     const nextUrl = s.url(kind, id, season, episode)
     setSrc(nextUrl)
@@ -196,120 +187,9 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
   const pool = untried.length > 0 ? untried : FALLBACK_SERVERS
   const sortedNext = sortServersByHealth(pool).filter((s) => s.id !== currentServer.id)
   const nextServer = sortedNext[0] || FALLBACK_SERVERS[(serverIdx + 1) % FALLBACK_SERVERS.length]
-  const currentHealth = getSourceHealth(currentServer.id)
-  const nextHealth = getSourceHealth(nextServer.id)
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#000' }}>
-      {/* Mirror Quick Switcher & Health Floating Bar */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '16px',
-          right: '16px',
-          zIndex: 45,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setShowMirrorMenu((prev) => !prev)}
-          style={{
-            background: 'rgba(15, 17, 26, 0.85)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
-            borderRadius: '20px',
-            padding: '6px 14px',
-            color: '#e2e8f0',
-            fontSize: '0.78rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.5)',
-            transition: 'all 0.2s ease',
-          }}
-          title="Switch mirror server"
-        >
-          <span
-            style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              background: getHealthDotColor(currentHealth),
-              boxShadow: `0 0 8px ${getHealthDotColor(currentHealth)}`,
-            }}
-          />
-          <span>{currentServer.name}</span>
-          <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>▾</span>
-        </button>
-
-        {showMirrorMenu && (
-          <div
-            style={{
-              position: 'absolute',
-              top: '40px',
-              right: '0',
-              background: 'rgba(15, 17, 26, 0.95)',
-              backdropFilter: 'blur(24px)',
-              border: '1px solid rgba(255, 255, 255, 0.18)',
-              borderRadius: '12px',
-              padding: '6px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
-              minWidth: '160px',
-              boxShadow: '0 12px 32px rgba(0,0,0,0.8)',
-              zIndex: 50,
-            }}
-          >
-            {sortServersByHealth(FALLBACK_SERVERS).map((s) => {
-              const sIdx = FALLBACK_SERVERS.findIndex((x) => x.id === s.id)
-              const health = getSourceHealth(s.id)
-              const isCur = s.id === currentServer.id
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => tryNext(sIdx)}
-                  style={{
-                    background: isCur ? 'rgba(229, 9, 20, 0.25)' : 'transparent',
-                    border: isCur ? '1px solid #e50914' : '1px solid transparent',
-                    color: isCur ? '#ffffff' : '#cbd5e1',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    fontSize: '0.78rem',
-                    fontWeight: isCur ? 700 : 500,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span
-                      style={{
-                        width: '7px',
-                        height: '7px',
-                        borderRadius: '50%',
-                        background: getHealthDotColor(health),
-                      }}
-                    />
-                    {s.name}
-                  </span>
-                  {isCur && <span style={{ fontSize: '0.68rem', color: '#e50914' }}>Active</span>}
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
       {/* Auto-Fallback Toast with Countdown */}
       {isSlow && (
         <div
