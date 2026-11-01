@@ -832,8 +832,9 @@ export default function WatchPlayer({
         q.set('key', 'streak_stream_secret_2026')
         const endpoints = [
           'https://streak-stream-proxy.bharat93065.workers.dev/castle',
-          '/api/castle',
           'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
+          'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
+          '/api/castle',
         ]
         for (const ep of endpoints) {
           try {

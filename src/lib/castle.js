@@ -112,6 +112,7 @@ async function decrypt(cryptoKey, iv, encText) {
 const DEFAULT_WORKER_URLS = [
   "https://streak-stream-proxy.bharat93065.workers.dev",
   "https://stream-proxy-2.bharatbansal583.workers.dev",
+  "https://steep-hill-8c96.bharatbansal584.workers.dev",
 ];
 
 function getWorkerUrls() {
