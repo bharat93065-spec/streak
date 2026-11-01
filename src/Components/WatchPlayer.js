@@ -678,15 +678,14 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Check if another direct server is available, sorted by real-time health
-    const directCandidates = sortServersByHealth(
-      ['castle', 'hubcloud', 'mars'].filter((sId) => !failedServersRef.current.has(sId))
-    )
+    // 1. Strictly follow direct hierarchy: EARTH (Primary) -> MOON (Secondary) -> MARS (Third)
+    const DIRECT_CHAIN = ['castle', 'hubcloud', 'mars']
+    const directCandidates = DIRECT_CHAIN.filter((sId) => !failedServersRef.current.has(sId))
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
       const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct'
       const toName = nextServerId === 'castle' ? 'EARTH' : nextServerId === 'hubcloud' ? 'MOON' : 'MARS'
-      triggerAutoShiftNotice(`${fromName} stream failed — shifting to ${toName}…`)
+      triggerAutoShiftNotice(`${fromName} stream failed — auto shifting to ${toName}…`)
       setAvailableTracks([])
       setSelectedTrack(null)
       setServer(nextServerId)
@@ -916,14 +915,13 @@ export default function WatchPlayer({
         return []
       }
 
+      // Strictly follow user's hierarchy: EARTH (primary) -> MOON (secondary) -> MARS (third)
       const serverOrder =
         server === 'hubcloud'
-          ? ['hubcloud', ...sortServersByHealth(['castle', 'mars'])]
+          ? ['hubcloud', 'mars', 'castle']
           : server === 'mars'
-          ? ['mars', ...sortServersByHealth(['castle', 'hubcloud'])]
-          : server === 'auto'
-          ? sortServersByHealth(['castle', 'hubcloud', 'mars'])
-          : ['castle', ...sortServersByHealth(['hubcloud', 'mars'])]
+          ? ['mars', 'castle', 'hubcloud']
+          : ['castle', 'hubcloud', 'mars']
 
       try {
         for (const sId of serverOrder) {
@@ -931,7 +929,7 @@ export default function WatchPlayer({
           if (failedServersRef.current.has(sId)) continue
 
           if (sId === 'castle') {
-            report({ message: 'Searching EARTH (Direct HD)…', pct: 40 })
+            report({ message: 'Searching EARTH (Primary Direct)…', pct: 40 })
             recordSourceAttempt('castle')
             const startT = performance.now()
             streams = await tryCastle()
@@ -942,10 +940,10 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('castle', 'Empty streams / unavailable')
               failedServersRef.current.add('castle')
-              report({ message: 'EARTH unavailable — connecting to MOON…', pct: 55 })
+              report({ message: 'EARTH unavailable — auto shifting to MOON (Secondary)…', pct: 55 })
             }
           } else if (sId === 'hubcloud') {
-            report({ message: 'Searching MOON (Direct HD)…', pct: 60 })
+            report({ message: 'Searching MOON (Secondary Direct)…', pct: 60 })
             recordSourceAttempt('hubcloud')
             const startT = performance.now()
             streams = await tryHubCloud()
@@ -956,10 +954,10 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('hubcloud', 'Empty streams / unavailable')
               failedServersRef.current.add('hubcloud')
-              report({ message: 'MOON unavailable — connecting to MARS…', pct: 75 })
+              report({ message: 'MOON unavailable — auto shifting to MARS (Third)…', pct: 75 })
             }
           } else if (sId === 'mars') {
-            report({ message: 'Searching MARS (Direct HD)…', pct: 75 })
+            report({ message: 'Searching MARS (Third Direct)…', pct: 75 })
             recordSourceAttempt('mars')
             const startT = performance.now()
             streams = await tryMars()
@@ -970,7 +968,7 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('mars', 'Empty streams / unavailable')
               failedServersRef.current.add('mars')
-              report({ message: 'Direct servers unavailable — shifting to mirror…', pct: 85 })
+              report({ message: 'Direct servers unavailable — auto shifting to mirror…', pct: 85 })
             }
           }
         }
@@ -1451,7 +1449,7 @@ export default function WatchPlayer({
                   onClick={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                 >
-                  {sortServersByHealth(!isDirectMode ? EMBED_SERVERS : DIRECT_SERVERS).map((s) => {
+                  {(isDirectMode ? DIRECT_SERVERS : sortServersByHealth(EMBED_SERVERS)).map((s) => {
                     const isSelected = s.id === server
                     const health = getSourceHealth(s.id)
                     const dotColor = health === 'healthy' ? '#10b981' : health === 'degraded' ? '#f59e0b' : health === 'dying' ? '#ef4444' : '#94a3b8'
