@@ -17,35 +17,6 @@ import {
 const SERVER_KEY = 'streak.server'
 
 const EMBED_SERVERS = [
-  { id: 'vidlink', name: 'VidLink (ads)' },
-  { id: 'vidsrc', name: 'Olympius (ads)' },
-  { id: 'vidy', name: 'Excalibur (ads)' },
-  { id: 'cinesrc', name: 'Apollo (ads)' },
-]
-
-const DIRECT_SERVERS = [
-  { id: 'castle', name: 'EARTH (NO ADS)' },
-  { id: 'hubcloud', name: 'MOON (NO ADS)' },
-  { id: 'mars', name: 'MARS (NO ADS)' },
-  { id: 'auto', name: 'Auto (Prefer Direct)' },
-]
-
-const SERVERS = [
-  {
-    id: 'castle',
-    name: 'EARTH (NO ADS)',
-    isDirect: true,
-  },
-  {
-    id: 'hubcloud',
-    name: 'MOON (NO ADS)',
-    isDirect: true,
-  },
-  {
-    id: 'mars',
-    name: 'MARS (NO ADS)',
-    isDirect: true,
-  },
   {
     id: 'vidlink',
     name: 'VidLink (ads)',
@@ -78,7 +49,18 @@ const SERVERS = [
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
         : `https://cinesrc.st/embed/movie/${id}`,
   },
+]
+
+const DIRECT_SERVERS = [
+  { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
+  { id: 'hubcloud', name: 'MOON (NO ADS)', isDirect: true },
+  { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
+]
+
+const SERVERS = [
+  ...DIRECT_SERVERS,
+  ...EMBED_SERVERS,
 ]
 
 function readServer() {
@@ -792,9 +774,9 @@ export default function WatchPlayer({
         }
         return null
       }
-      const isExplicitEmbed = manualEmbedSelectedRef.current === true && EMBED_SERVERS.some((s) => s.id === server)
+      const isEmbedServer = EMBED_SERVERS.some((s) => s.id === server)
 
-      if (isExplicitEmbed && picked?.url) {
+      if (isEmbedServer && picked?.url) {
         setAvailableTracks([])
         setSelectedTrack(null)
         recordSourceAttempt(picked.id)

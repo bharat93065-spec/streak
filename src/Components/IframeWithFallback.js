@@ -176,9 +176,6 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current)
       iframe.removeEventListener('load', handleLoad)
       iframe.removeEventListener('error', handleError)
-      try {
-        iframe.src = 'about:blank'
-      } catch {}
     }
   }, [src, serverIdx, tryNext, onLoad])
 
