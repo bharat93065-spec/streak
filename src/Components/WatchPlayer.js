@@ -18,60 +18,44 @@ const SERVER_KEY = 'streak.server'
 
 const EMBED_SERVERS = [
   {
+    id: 'vidspark',
+    name: 'VidSpark (Bollywood)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidspark.to/tv/${id}/${s}/${e}`
+        : `https://vidspark.to/movie/${id}`,
+  },
+  {
     id: 'vidlink',
-    name: 'VidLink (ads)',
+    name: 'VidLink (Bollywood & Global)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidlink.pro/tv/${id}/${s}/${e}`
         : `https://vidlink.pro/movie/${id}`,
   },
   {
-    id: 'smashy',
-    name: 'Smashy (Bollywood)',
+    id: 'cinesrc',
+    name: 'Apollo (CineSrc)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://player.smashystream.com/tv/${id}?s=${s}&e=${e}`
-        : `https://player.smashystream.com/movie/${id}`,
+        ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
+        : `https://cinesrc.st/embed/movie/${id}`,
   },
   {
-    id: 'autoembed',
-    name: 'AutoEmbed (Bollywood)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://autoembed.co/tv/tmdb/${id}-${s}-${e}`
-        : `https://autoembed.co/movie/tmdb/${id}`,
-  },
-  {
-    id: 'twoembed',
-    name: '2Embed (Bollywood)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
-        : `https://www.2embed.cc/embed/${id}`,
-  },
-  {
-    id: 'vidsrc',
-    name: 'Olympius (ads)',
+    id: 'vidsrc_pm',
+    name: 'VidSrc PM (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.pm/embed/movie/${id}`,
   },
   {
-    id: 'vidy',
-    name: 'Excalibur (ads)',
+    id: 'vidsrc_to',
+    name: 'VidSrc TO (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
-        : `https://www.vidy.st/movie/${id}`,
-  },
-  {
-    id: 'cinesrc',
-    name: 'Apollo (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
-        : `https://cinesrc.st/embed/movie/${id}`,
+        ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
+        : `https://vidsrc.to/embed/movie/${id}`,
   },
   {
     id: 'vidsrc_su',
@@ -80,14 +64,6 @@ const EMBED_SERVERS = [
       kind === 'tv'
         ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.su/embed/movie/${id}`,
-  },
-  {
-    id: 'vidsrc_rip',
-    name: 'VidSrc RIP (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidsrc.rip/embed/tv/${id}/${s}/${e}`
-        : `https://vidsrc.rip/embed/movie/${id}`,
   },
 ]
 
@@ -142,7 +118,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidlink'
+    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidspark'
   })
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
   const autoShiftNoticeTimerRef = useRef(null)
@@ -226,7 +202,7 @@ export default function WatchPlayer({
       pickServer('castle')
     } else {
       manualEmbedSelectedRef.current = true
-      pickServer(lastEmbedServer || 'vidlink')
+      pickServer(lastEmbedServer || 'vidspark')
     }
   }
 
@@ -863,7 +839,13 @@ export default function WatchPlayer({
             if (res.ok) {
               const data = await res.json()
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                return data.streams
+                const validStreams = data.streams.filter((s) => {
+                  const u = (s.rawUrl || s.url || '').toLowerCase()
+                  return !u.includes('preview') && !u.includes('_preview_')
+                })
+                if (validStreams.length > 0) {
+                  return validStreams
+                }
               }
               // If Castle responded cleanly that it has no streams, don't waste time on redundant mirrors
               if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
