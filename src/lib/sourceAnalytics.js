@@ -7,12 +7,12 @@ export const MONITORED_SOURCES = [
   { id: 'castle', name: 'EARTH', label: 'EARTH (Primary Direct)', type: 'direct', badge: 'Primary Direct', speed: 'Ultra Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON (Secondary Direct)', type: 'direct', badge: 'Secondary Direct', speed: 'Ultra Fast' },
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
-  { id: 'vidspark', name: 'VidSpark', label: 'VidSpark (Bollywood)', type: 'mirror', badge: 'Bollywood', speed: 'Ultra Fast' },
-  { id: 'vidlink', name: 'VidLink', label: 'VidLink (Bollywood & Global)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
-  { id: 'cinesrc', name: 'Apollo', label: 'Apollo (CineSrc)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
-  { id: 'vidsrc_pm', name: 'VidSrc PM', label: 'VidSrc PM (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
-  { id: 'vidsrc_to', name: 'VidSrc TO', label: 'VidSrc TO (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
-  { id: 'vidsrc_su', name: 'VidSrc SU', label: 'VidSrc SU (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
+  { id: 'vidspark', name: 'Avalon', label: 'Avalon (Bollywood)', type: 'mirror', badge: 'Bollywood', speed: 'Ultra Fast' },
+  { id: 'vidlink', name: 'Excalibur', label: 'Excalibur (Bollywood & Global)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
+  { id: 'cinesrc', name: 'Apollo', label: 'Apollo (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
+  { id: 'vidsrc_pm', name: 'Olympius', label: 'Olympius (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
+  { id: 'vidsrc_to', name: 'Valhalla', label: 'Valhalla (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
+  { id: 'vidsrc_su', name: 'Titan', label: 'Titan (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
 ]
 
 /**

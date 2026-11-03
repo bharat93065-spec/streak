@@ -31,32 +31,46 @@ const SERVERS = [
     desc: 'High-speed direct HLS engine with multi-language audio tracks and zero ads.',
   },
   {
-    id: 'vidlink',
-    name: 'VidLink (ads)',
+    id: 'vidspark',
+    name: 'Avalon (Bollywood)',
     speed: 'Ultra Fast',
-    badge: 'Mirror',
-    desc: 'Ultra fast adaptive cloud stream engine with instant start for movies and TV shows.',
+    badge: 'Bollywood',
+    desc: 'Top Bollywood and Indian cinema mirror with full HD catalog, fast streaming, and zero geo-restrictions.',
   },
   {
-    id: 'vidsrc',
-    name: 'Olympius',
+    id: 'vidlink',
+    name: 'Excalibur (ads)',
+    speed: 'Ultra Fast',
+    badge: 'Mirror',
+    desc: 'Legendary multi-source cloud stream engine with instant start for Bollywood, Hollywood and TV shows.',
+  },
+  {
+    id: 'cinesrc',
+    name: 'Apollo (ads)',
+    speed: 'Ultra Fast',
+    badge: 'Mirror',
+    desc: 'High-speed cloud stream engine with clean SSL and instant start for movies and TV series.',
+  },
+  {
+    id: 'vidsrc_pm',
+    name: 'Olympius (ads)',
     speed: 'Fast',
     badge: 'Mirror',
     desc: 'Worldwide content mirror offering full movie and television series catalog with clean SSL.',
   },
   {
-    id: 'vidy',
-    name: 'Excalibur',
+    id: 'vidsrc_to',
+    name: 'Valhalla (ads)',
     speed: 'Fast',
     badge: 'Mirror',
-    desc: 'Alternative high-speed adaptive HLS streaming mirror with multi-audio support.',
+    desc: 'High-speed global content mirror with resilient multi-node delivery.',
   },
   {
-    id: 'cinesrc',
-    name: 'Apollo',
-    speed: 'Ultra Fast',
+    id: 'vidsrc_su',
+    name: 'Titan (ads)',
+    speed: 'Fast',
     badge: 'Mirror',
-    desc: 'High-speed cloud stream engine with instant start for movies and TV shows.',
+    desc: 'Deep fallback streaming mirror with comprehensive catalog coverage.',
   },
   {
     id: 'auto',
@@ -96,7 +110,7 @@ export default function Settings() {
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && ['castle', 'hubcloud', 'mars', 'auto'].includes(s)) {
+      if (s && SERVERS.some((srv) => srv.id === s)) {
         setServer(s)
       } else {
         setServer('castle')

@@ -10,7 +10,7 @@ import {
 const FALLBACK_SERVERS = [
   {
     id: 'vidspark',
-    name: 'VidSpark (Bollywood)',
+    name: 'Avalon (Bollywood)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidspark.to/tv/${id}/${s}/${e}`
@@ -18,7 +18,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidlink',
-    name: 'VidLink (Bollywood & Global)',
+    name: 'Excalibur (Bollywood & Global)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidlink.pro/tv/${id}/${s}/${e}`
@@ -26,7 +26,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'cinesrc',
-    name: 'Apollo (CineSrc)',
+    name: 'Apollo (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
@@ -34,7 +34,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidsrc_pm',
-    name: 'VidSrc PM',
+    name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
@@ -42,7 +42,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidsrc_to',
-    name: 'VidSrc TO',
+    name: 'Valhalla (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
@@ -50,7 +50,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidsrc_su',
-    name: 'VidSrc SU',
+    name: 'Titan (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`

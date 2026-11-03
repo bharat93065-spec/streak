@@ -66,7 +66,7 @@ export default function Privacy() {
         <section className="legalSection">
           <h2>4. Third-Party Embeds and Cookies</h2>
           <p>
-            When playing media via embed mirrors (e.g. VidLink, Olympius, Apollo, Excalibur), video playback occurs inside a sandboxed <code>&lt;iframe&gt;</code> element hosted by third-party services.
+            When playing media via embed mirrors (e.g. Avalon, Excalibur, Apollo, Olympius, Valhalla, Titan), video playback occurs inside a sandboxed <code>&lt;iframe&gt;</code> element hosted by third-party services.
           </p>
           <p>
             These external hosts may independently place their own cookies, utilize web beacons, or deliver advertising networks according to their respective privacy policies. 4Movie employs built-in anti-popunder defenses and click-interception barriers when ads are toggled off, but we encourage users to review third-party policies when interacting with external embed frames.
