@@ -830,22 +830,22 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
-        const endpoints = [
+        const workerEndpoints = [
           'https://streak-stream-proxy.bharat93065.workers.dev/castle',
           'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
-          '/api/castle',
-        ]
+        ].sort(() => Math.random() - 0.5)
+        const endpoints = [...workerEndpoints, '/api/castle']
         for (const ep of endpoints) {
           try {
-            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
+            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
             if (res.ok) {
               const data = await res.json()
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
                 return data.streams
               }
               // If Castle responded cleanly that it has no streams, don't waste time on redundant mirrors
-              if (data && data.ok === false) {
+              if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
                 return []
               }
             }

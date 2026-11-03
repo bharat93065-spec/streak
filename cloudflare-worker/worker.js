@@ -514,7 +514,8 @@ export default {
 
       try {
         const { cryptoKey, fullKey } = await getSecurityKey();
-        const query = year ? `${title} ${year}` : title;
+        const cleanTitle = (title || '').replace(/[:\-&_]/g, ' ').replace(/\s+/g, ' ').trim();
+        const query = cleanTitle || title;
         const searchUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(query)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
         const searchRes = await fetch(searchUrl, {
           headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)', packageName: PACKAGE_NAME },
@@ -525,8 +526,23 @@ export default {
           });
         }
 
-        const searchData = await decrypt(cryptoKey, fullKey, await searchRes.text());
-        const rows = searchData?.data?.rows || [];
+        let searchData = await decrypt(cryptoKey, fullKey, await searchRes.text());
+        let rows = searchData?.data?.rows || [];
+
+        if (!rows.length) {
+          const altQuery = year ? `${cleanTitle} ${year}` : title;
+          if (altQuery !== query) {
+            const retryUrl = `${BASE_URL}/film-api/v1.1.0/movie/searchByKeyword?channel=${CHANNEL}&clientType=${CLIENT_TYPE}&keyword=${encodeURIComponent(altQuery)}&lang=${LANG}&mode=1&packageName=${PACKAGE_NAME}&page=1&size=30`;
+            const retryRes = await fetch(retryUrl, {
+              headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13)', packageName: PACKAGE_NAME },
+            });
+            if (retryRes.ok) {
+              searchData = await decrypt(cryptoKey, fullKey, await retryRes.text());
+              rows = searchData?.data?.rows || [];
+            }
+          }
+        }
+
         if (!rows.length) {
           return new Response(JSON.stringify({ ok: false, streams: [] }), {
             headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },

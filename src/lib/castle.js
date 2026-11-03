@@ -4,6 +4,7 @@ const CLIENT_TYPE = "1";
 const LANG = "en-US";
 const PACKAGE_NAME = "com.external.castle";
 const APK_SIGN_KEY = "ED0955EB04E67A1D9F3305B95454FED485261475";
+const SUFFIX = "T!BgJB";
 const LANG_PRIORITY = ["hi", "en", "ost", "ta", "te", "ml", "kn", "bn", "mr", "pa", "es", "ja", "ko"];
 const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 
@@ -178,6 +179,10 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
             });
             streamCache.set(cacheKey, { at: Date.now(), streams: normalizedStreams });
             return normalizedStreams;
+          }
+          if (wJson && (wJson.ok === false || (Array.isArray(wJson.streams) && wJson.streams.length === 0))) {
+            streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+            return [];
           }
         }
       } catch {}
