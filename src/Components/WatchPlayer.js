@@ -26,6 +26,30 @@ const EMBED_SERVERS = [
         : `https://vidlink.pro/movie/${id}`,
   },
   {
+    id: 'smashy',
+    name: 'Smashy (Bollywood)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.smashystream.com/tv/${id}?s=${s}&e=${e}`
+        : `https://player.smashystream.com/movie/${id}`,
+  },
+  {
+    id: 'autoembed',
+    name: 'AutoEmbed (Bollywood)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://autoembed.co/tv/tmdb/${id}-${s}-${e}`
+        : `https://autoembed.co/movie/tmdb/${id}`,
+  },
+  {
+    id: 'twoembed',
+    name: '2Embed (Bollywood)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
+        : `https://www.2embed.cc/embed/${id}`,
+  },
+  {
     id: 'vidsrc',
     name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
@@ -48,6 +72,22 @@ const EMBED_SERVERS = [
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
         : `https://cinesrc.st/embed/movie/${id}`,
+  },
+  {
+    id: 'vidsrc_su',
+    name: 'VidSrc SU (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`
+        : `https://vidsrc.su/embed/movie/${id}`,
+  },
+  {
+    id: 'vidsrc_rip',
+    name: 'VidSrc RIP (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidsrc.rip/embed/tv/${id}/${s}/${e}`
+        : `https://vidsrc.rip/embed/movie/${id}`,
   },
 ]
 

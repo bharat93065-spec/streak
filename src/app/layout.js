@@ -262,6 +262,12 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href="https://vidsrc.pm" />
         <link rel="preconnect" href="https://cinesrc.st" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cinesrc.st" />
+        <link rel="preconnect" href="https://player.smashystream.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://player.smashystream.com" />
+        <link rel="preconnect" href="https://autoembed.co" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://autoembed.co" />
+        <link rel="preconnect" href="https://www.2embed.cc" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.2embed.cc" />
         <link rel="preconnect" href="https://yapgrid.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://yapgrid.com" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
