@@ -139,11 +139,36 @@ export default function RootLayout({ children }) {
   try {
     var origFetch = window.fetch;
     var PROXIES = [
-      'https://streak-stream-proxy.bharat93065.workers.dev',
       'https://stream-proxy-2.bharatbansal583.workers.dev',
-      'https://steep-hill-8c96.bharatbansal584.workers.dev'
+      'https://steep-hill-8c96.bharatbansal584.workers.dev',
+      'https://streak-stream-proxy.bharat93065.workers.dev'
     ];
-    var ACTIVE_PROXY = PROXIES[Math.floor(Math.random() * PROXIES.length)];
+
+    function fetchWithFailover(subpath, isHls, init) {
+      var shuffled = PROXIES.slice();
+      function tryIdx(idx) {
+        if (idx >= shuffled.length) {
+          return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'All proxies exhausted' }), { status: 503 }));
+        }
+        var pUrl = shuffled[idx] + (isHls ? '/hls-proxy' : '/castle') + subpath;
+        if (pUrl.indexOf('key=') === -1) {
+          pUrl += (pUrl.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
+        }
+        return origFetch.call(window, pUrl, init).then(function(res){
+          if (res && (res.ok || (isHls && res.status === 206))) {
+            return res;
+          }
+          if (res && (res.status === 404 || res.status === 429 || res.status >= 500)) {
+            return tryIdx(idx + 1);
+          }
+          return res;
+        }).catch(function(){
+          return tryIdx(idx + 1);
+        });
+      }
+      return tryIdx(0);
+    }
+
     window.fetch = function(input, init){
       try {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
@@ -173,38 +198,49 @@ export default function RootLayout({ children }) {
         }
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
-          var workerHls = ACTIVE_PROXY + '/hls-proxy' + url.slice(hlsIdx + 14);
-          if(workerHls.indexOf('key=') === -1){
-            workerHls += (workerHls.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
-          }
+          var restHls = url.slice(hlsIdx + 14);
           return origFetch.call(this, input, init).then(function(res){
             if(res && (res.ok || res.status === 206)){
               return res;
             }
             if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
-              return origFetch.call(window, workerHls, init);
+              return fetchWithFailover(restHls, true, init);
             }
             return res;
           }).catch(function(){
-            return origFetch.call(window, workerHls, init);
+            return fetchWithFailover(restHls, true, init);
           });
         }
         var castleIdx = url.indexOf('/api/castle');
         if(castleIdx !== -1){
-          var workerCastle = ACTIVE_PROXY + '/castle' + url.slice(castleIdx + 11);
-          if(workerCastle.indexOf('key=') === -1){
-            workerCastle += (workerCastle.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
-          }
+          var restCastle = url.slice(castleIdx + 11);
           return origFetch.call(this, input, init).then(function(res){
             if(res && res.ok){
               return res;
             }
             if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
-              return origFetch.call(window, workerCastle, init);
+              return fetchWithFailover(restCastle, false, init);
             }
             return res;
           }).catch(function(){
-            return origFetch.call(window, workerCastle, init);
+            return fetchWithFailover(restCastle, false, init);
+          });
+        }
+        // Intercept any worker proxy URL that returns 429 or 5xx and automatically failover
+        var isDirectWorker = url.indexOf('.workers.dev/hls-proxy') !== -1;
+        if(isDirectWorker){
+          var qIdx = url.indexOf('/hls-proxy');
+          var sub = url.slice(qIdx + 10);
+          return origFetch.call(this, input, init).then(function(res){
+            if(res && (res.ok || res.status === 206)){
+              return res;
+            }
+            if(res && (res.status === 429 || res.status >= 500)){
+              return fetchWithFailover(sub, true, init);
+            }
+            return res;
+          }).catch(function(){
+            return fetchWithFailover(sub, true, init);
           });
         }
       } catch(e){}

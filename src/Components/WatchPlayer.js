@@ -830,12 +830,11 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
-        const workerEndpoints = [
-          'https://streak-stream-proxy.bharat93065.workers.dev/castle',
+        const healthyWorkers = [
           'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
         ].sort(() => Math.random() - 0.5)
-        const endpoints = [...workerEndpoints, '/api/castle']
+        const endpoints = [...healthyWorkers, 'https://streak-stream-proxy.bharat93065.workers.dev/castle', '/api/castle']
         for (const ep of endpoints) {
           try {
             const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3500) })

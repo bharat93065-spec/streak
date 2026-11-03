@@ -26,6 +26,12 @@ if (fs.existsSync(workerIndexPath)) {
     modified = true;
   }
 
+  // Remove the catch-all resource 404 that breaks static Edge API routes (/api/castle, /api/hubcloud, /api/mars, etc.)
+  if (workerContent.includes('resource:[{src:"^/.*$",status:404}]')) {
+    workerContent = workerContent.replace('resource:[{src:"^/.*$",status:404}]', 'resource:[]');
+    modified = true;
+  }
+
   if (modified) {
     fs.writeFileSync(workerIndexPath, workerContent, 'utf8');
     console.log('[patch-nop] Successfully patched .vercel/output/static/_worker.js/index.js');
