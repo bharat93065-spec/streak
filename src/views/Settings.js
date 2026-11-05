@@ -102,6 +102,7 @@ export default function Settings() {
   const [subLang, setSubLang] = useState('en')
   const [subOffset, setSubOffset] = useState('0.0')
   const [quality, setQuality] = useState('1080p')
+  const [adsBlocked, setAdsBlocked] = useState(false)
   const [listCount, setListCount] = useState(0)
   const [syncCode, setSyncCode] = useState('')
   const [importInput, setImportInput] = useState('')
@@ -115,6 +116,12 @@ export default function Settings() {
       } else {
         setServer('castle')
       }
+
+      const isOff =
+        localStorage.getItem('4movie_ads_off') === '1' ||
+        sessionStorage.getItem('4movie_ads_off') === '1' ||
+        (document.cookie && document.cookie.indexOf('4movie_ads_off=1') !== -1)
+      setAdsBlocked(Boolean(isOff))
 
       const ap = localStorage.getItem('4movie.autoplay')
       if (ap !== null) setAutoplay(ap === 'true')
@@ -165,6 +172,28 @@ export default function Settings() {
     try {
       localStorage.setItem('4movie.subtitles.auto', String(next))
       toast.success(next ? 'Subtitles will auto-load' : 'Subtitles turned off by default')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleAdsBlockedToggle() {
+    const next = !adsBlocked
+    setAdsBlocked(next)
+    try {
+      if (next) {
+        localStorage.setItem('4movie_ads_off', '1')
+        sessionStorage.setItem('4movie_ads_off', '1')
+        document.cookie = '4movie_ads_off=1; path=/; max-age=31536000; SameSite=Lax'
+        toast.success('Ad blocker enabled – zero ads and popups.')
+      } else {
+        localStorage.removeItem('4movie_ads_off')
+        sessionStorage.removeItem('4movie_ads_off')
+        document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
+        toast.success('Ads enabled.')
+      }
+      window.dispatchEvent(new CustomEvent('4movie:ads-changed', { detail: { enabled: !next } }))
+      setTimeout(() => window.location.reload(), 400)
     } catch {
       /* ignore */
     }
@@ -273,6 +302,10 @@ export default function Settings() {
       localStorage.removeItem('4movie.subtitles.lang')
       localStorage.removeItem('4movie.subtitles.offset')
       localStorage.removeItem('4movie.quality')
+      localStorage.removeItem('4movie_ads_off')
+      sessionStorage.removeItem('4movie_ads_off')
+      document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
+      setAdsBlocked(false)
       setServer('castle')
       setAutoplay(true)
       setAutoSubtitles(true)
@@ -408,6 +441,22 @@ export default function Settings() {
                   className={`settingsToggle ${autoSubtitles ? 'is-active' : ''}`}
                   onClick={handleAutoSubtitlesToggle}
                   aria-label="Toggle auto-enable subtitles"
+                >
+                  <span className="settingsToggleThumb" />
+                </button>
+              </div>
+
+              {/* Ad Blocker Toggle */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Ad Blocker Protection</h3>
+                  <p>Block external popup windows, ad network scripts, and click traps across all pages.</p>
+                </div>
+                <button
+                  type="button"
+                  className={`settingsToggle ${adsBlocked ? 'is-active' : ''}`}
+                  onClick={handleAdsBlockedToggle}
+                  aria-label="Toggle Ad Blocker protection"
                 >
                   <span className="settingsToggleThumb" />
                 </button>

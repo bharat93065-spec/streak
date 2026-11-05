@@ -374,11 +374,13 @@ a {
     position: relative;
     display: inline-flex;
     align-items: center;
+    z-index: 100;
 }
 .adsToggleBtn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    pointer-events: auto !important;
     background: rgba(18, 18, 24, 0.78);
     backdrop-filter: blur(28px) saturate(180%);
     -webkit-backdrop-filter: blur(28px) saturate(180%);

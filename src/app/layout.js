@@ -65,12 +65,6 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <meta name="profiton-domain-verification" content="9396ea7ae96fc68f1dd0633a3b4a6435c2f6b657ff806c5f007638ddb0783ed3" />
-        <script
-          data-cfasync="false"
-          async
-          type="text/javascript"
-          src="//tx.roxyfervid.com/rC3LN8XwbN3w/160658"
-        />
         <link rel="preconnect" href="https://tx.roxyfervid.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://tx.roxyfervid.com" />
         <script
@@ -85,26 +79,46 @@ export default function RootLayout({ children }) {
     }catch(e){ return false }
   }
 
-  // 1. If ads are off, immediately unregister all Monetag service workers
+  // 1. If ads are off, immediately unregister all ad network service workers
   if(isOff() && typeof navigator !== 'undefined' && navigator.serviceWorker){
     navigator.serviceWorker.getRegistrations().then(function(regs){
       for(var i=0; i<regs.length; i++) regs[i].unregister();
     }).catch(function(){});
   }
 
-  // 2. Always intercept window.open so ad popunders and blank traps are blocked whenever ads are off
+  // 2. Intercept window.open so ad popunders and blank traps are blocked whenever ads are off
   var origOpen = window.open;
-  window.open = function(url, target, features){
-    if(isOff()){
-      if(!url || (typeof url==='string' && (url.includes('about:blank') || (!url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))))){
-        console.warn('[AdBlock] Blocked window.open popunder:', url);
-        return null;
+  try {
+    Object.defineProperty(window, 'open', {
+      configurable: true,
+      get: function() {
+        return function(url, target, features){
+          if(isOff()){
+            if(!url || (typeof url==='string' && (url.includes('about:blank') || (!url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))))){
+              console.warn('[AdBlock] Blocked window.open popunder:', url);
+              return null;
+            }
+          }
+          return origOpen.apply(this, arguments);
+        };
+      },
+      set: function(fn) {
+        origOpen = fn;
       }
-    }
-    return origOpen.apply(this, arguments);
-  };
+    });
+  } catch(e) {
+    window.open = function(url, target, features){
+      if(isOff()){
+        if(!url || (typeof url==='string' && (url.includes('about:blank') || (!url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))))){
+          console.warn('[AdBlock] Blocked window.open popunder:', url);
+          return null;
+        }
+      }
+      return origOpen.apply(this, arguments);
+    };
+  }
 
-  // 3. Intercept synthetic link clicks and form submissions targeting external ad pages
+  // 3. Intercept synthetic link clicks targeting external ad pages
   var origClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function(){
     if(isOff()){
@@ -118,8 +132,28 @@ export default function RootLayout({ children }) {
   };
 
   // 4. Global capture click blocker against ad traps, overlays, and redirects
+  function neutralizeAdElement(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    try {
+      var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (style && style.position === 'fixed' && (parseInt(style.zIndex, 10) >= 9999 || style.zIndex === '2147483647')) {
+        if (el.offsetWidth >= window.innerWidth * 0.7 && el.offsetHeight >= window.innerHeight * 0.7) {
+          el.remove();
+          return true;
+        }
+      }
+    } catch(err){}
+    return false;
+  }
+
   window.addEventListener('click', function(e){
     if(!isOff()) return;
+    if (neutralizeAdElement(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return false;
+    }
     var el = e.target;
     while(el && el !== document.body && el !== document.documentElement){
       if(el.tagName === 'A'){
@@ -136,13 +170,35 @@ export default function RootLayout({ children }) {
     }
   }, true);
 
+  window.addEventListener('pointerdown', function(e){
+    if(!isOff()) return;
+    if (neutralizeAdElement(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
   // 5. Load ad script ONLY if ads are NOT blocked
   if(!isOff()){
-    (function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
+    // Profiton Tag
+    try {
+      var pftn = document.createElement('script');
+      pftn.setAttribute('data-cfasync', 'false');
+      pftn.async = true;
+      pftn.type = 'text/javascript';
+      pftn.src = '//tx.roxyfervid.com/rC3LN8XwbN3w/160658';
+      document.head.appendChild(pftn);
+    } catch(err){}
+
+    // Monetag Tag
+    try {
+      (function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
+    } catch(err){}
   } else {
     // Purge any lingering ad tags
     try {
-      var bad = document.querySelectorAll('script[src*="al5sm.com"], script[data-zone="11985616"], [data-zone="11985616"]');
+      var bad = document.querySelectorAll('script[src*="al5sm.com"], script[src*="roxyfervid"], script[data-zone="11985616"], [data-zone="11985616"]');
       for(var b = 0; b < bad.length; b++) bad[b].remove();
     }catch(err){}
   }

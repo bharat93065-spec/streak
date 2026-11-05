@@ -65,11 +65,37 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
   const [tried, setTried] = useState([0])
   const [isSlow, setIsSlow] = useState(false)
   const [countdown, setCountdown] = useState(5)
+  const [adsBlocked, setAdsBlocked] = useState(false)
   const iframeRef = useRef(null)
   const timeoutRef = useRef(null)
   const countdownIntervalRef = useRef(null)
   const loadStartRef = useRef(Date.now())
   const hasReportedRef = useRef(false)
+
+  useEffect(() => {
+    const checkAds = () => {
+      try {
+        const off =
+          localStorage.getItem('4movie_ads_off') === '1' ||
+          sessionStorage.getItem('4movie_ads_off') === '1' ||
+          (document.cookie && document.cookie.indexOf('4movie_ads_off=1') !== -1)
+        setAdsBlocked(Boolean(off))
+      } catch {
+        setAdsBlocked(false)
+      }
+    }
+    checkAds()
+
+    const onAdsChanged = (e) => {
+      if (e?.detail?.enabled !== undefined) {
+        setAdsBlocked(!e.detail.enabled)
+      } else {
+        checkAds()
+      }
+    }
+    window.addEventListener('4movie:ads-changed', onAdsChanged)
+    return () => window.removeEventListener('4movie:ads-changed', onAdsChanged)
+  }, [])
 
   useEffect(() => {
     setSrc(initialSrc)
@@ -282,6 +308,11 @@ function IframeWithFallback({ src: initialSrc, kind, id, season, episode, onFall
         fetchPriority="high"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         allowFullScreen
+        sandbox={
+          adsBlocked
+            ? 'allow-scripts allow-same-origin allow-forms allow-presentation'
+            : undefined
+        }
         style={{ width: '100%', height: '100%', border: 'none' }}
       />
     </div>
