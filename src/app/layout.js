@@ -48,6 +48,9 @@ export const metadata = {
     apple: '/apple-touch-icon.png',
     shortcut: '/icon.png',
   },
+  other: {
+    'profiton-domain-verification': '9396ea7ae96fc68f1dd0633a3b4a6435c2f6b657ff806c5f007638ddb0783ed3',
+  },
 }
 
 export const viewport = {
@@ -61,6 +64,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <meta name="profiton-domain-verification" content="9396ea7ae96fc68f1dd0633a3b4a6435c2f6b657ff806c5f007638ddb0783ed3" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{
