@@ -66,6 +66,14 @@ export default function RootLayout({ children }) {
       <head>
         <meta name="profiton-domain-verification" content="9396ea7ae96fc68f1dd0633a3b4a6435c2f6b657ff806c5f007638ddb0783ed3" />
         <script
+          data-cfasync="false"
+          async
+          type="text/javascript"
+          src="//tx.roxyfervid.com/rC3LN8XwbN3w/160658"
+        />
+        <link rel="preconnect" href="https://tx.roxyfervid.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://tx.roxyfervid.com" />
+        <script
           dangerouslySetInnerHTML={{
             __html: `try{
 (function(){
