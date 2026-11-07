@@ -10,7 +10,6 @@ import { Toaster, toast } from 'react-hot-toast'
 import WatchPlayer from '../Components/WatchPlayer'
 
 import PersonModal from '../Components/PersonModal'
-import CommandPalette from '../Components/CommandPalette'
 import ShareModal from '../Components/ShareModal'
 import AdsToggle from '../Components/AdsToggle'
 import BrandLogo from '../Components/BrandLogo'
@@ -45,7 +44,6 @@ export default function Title({ kind, id: propId }) {
   const [error, setError] = useState('')
   const [logo, setLogo] = useState(null)
   const [selectedPersonId, setSelectedPersonId] = useState(null)
-  const [cmdOpen, setCmdOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
 
   const path = `/${kind}/${id}`
@@ -82,15 +80,15 @@ export default function Title({ kind, id: propId }) {
       const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setCmdOpen((v) => !v)
-      } else if (e.key === '/' && !isInput && !cmdOpen) {
+        router.push('/search')
+      } else if (e.key === '/' && !isInput) {
         e.preventDefault()
-        setCmdOpen(true)
+        router.push('/search')
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [cmdOpen])
+  }, [router])
 
   useEffect(() => {
     let cancelled = false
@@ -190,15 +188,14 @@ export default function Title({ kind, id: propId }) {
       </Link>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <AdsToggle />
-        <button
-          type="button"
+        <Link
+          href="/search"
           className="titleBarBtn"
-          onClick={() => setCmdOpen(true)}
           aria-label="Search"
           title="Search"
         >
           <Icon name="search" />
-        </button>
+        </Link>
       </div>
     </div>
   )
@@ -461,11 +458,6 @@ export default function Title({ kind, id: propId }) {
           onClose={() => setSelectedPersonId(null)}
         />
       )}
-
-      <CommandPalette
-        isOpen={cmdOpen}
-        onClose={() => setCmdOpen(false)}
-      />
 
       <ShareModal
         isOpen={shareOpen}

@@ -1,14 +1,13 @@
 'use client'
 import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import Icon from "./Icon";
-import CommandPalette from "./CommandPalette";
 import SurpriseModal from "./SurpriseModal";
 import AdsToggle from "./AdsToggle";
 import BrandLogo from "./BrandLogo";
 
-function HeaderNavLinks({ openSearch, cmdOpen }) {
+function HeaderNavLinks({ onSearchClick }) {
     const pathname = usePathname()
     const searchParams = useSearchParams()
     const type = searchParams.get('type') || ''
@@ -80,10 +79,10 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
                 <Link
                     href="/search"
                     aria-label="Search"
-                    title="Search (Cmd+K)"
-                    onClick={openSearch}
-                    aria-current={isActive('/search') || cmdOpen ? 'page' : undefined}
-                    className={`navIcon nav-action navSearchIconBtn ${isActive('/search') || cmdOpen ? 'is-active active' : ''}`}
+                    title="Search"
+                    onClick={onSearchClick}
+                    aria-current={isActive('/search') ? 'page' : undefined}
+                    className={`navIcon nav-action navSearchIconBtn ${isActive('/search') ? 'is-active active' : ''}`}
                 >
                     <Icon name="search" />
                     <span className="navLabel tab-label">Search</span>
@@ -104,7 +103,7 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
     )
 }
 
-function HeaderNavFallback({ openSearch, cmdOpen }) {
+function HeaderNavFallback({ onSearchClick }) {
     const pathname = usePathname()
     return (
         <nav className="HeaderNav nav-pill" aria-label="Main Navigation">
@@ -162,10 +161,10 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
                 <Link
                     href="/search"
                     aria-label="Search"
-                    title="Search (Cmd+K)"
-                    onClick={openSearch}
-                    aria-current={pathname === '/search' || cmdOpen ? 'page' : undefined}
-                    className={`navIcon nav-action navSearchIconBtn ${pathname === '/search' || cmdOpen ? 'is-active active' : ''}`}
+                    title="Search"
+                    onClick={onSearchClick}
+                    aria-current={pathname === '/search' ? 'page' : undefined}
+                    className={`navIcon nav-action navSearchIconBtn ${pathname === '/search' ? 'is-active active' : ''}`}
                 >
                     <Icon name="search" />
                     <span className="navLabel tab-label">Search</span>
@@ -187,8 +186,8 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
 }
 
 export default function Header(){
+    const router = useRouter()
     const [scrolled, setScrolled] = useState(false)
-    const [cmdOpen, setCmdOpen] = useState(false)
     const [surpriseOpen, setSurpriseOpen] = useState(false)
 
     useEffect(() => {
@@ -207,22 +206,31 @@ export default function Header(){
             const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault()
-                setCmdOpen((prev) => !prev)
-            } else if (e.key === '/' && !isInput && !cmdOpen && !surpriseOpen) {
-                e.preventDefault()
-                setCmdOpen(true)
+                router.push('/search')
+            } else if (e.key === '/' && !isInput && !surpriseOpen) {
+                if (typeof window !== 'undefined' && window.location.pathname === '/search') {
+                    e.preventDefault()
+                    const input = document.querySelector('.searchBarInput')
+                    if (input) {
+                        input.focus()
+                        input.select()
+                    }
+                } else {
+                    e.preventDefault()
+                    router.push('/search')
+                }
             }
         }
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [cmdOpen, surpriseOpen])
+    }, [surpriseOpen, router])
 
-    const openSearch = (e) => {
+    const handleSearchClick = (e) => {
         if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) {
             return
         }
-        if (e && e.preventDefault) e.preventDefault()
         if (typeof window !== 'undefined' && window.location.pathname === '/search') {
+            if (e && e.preventDefault) e.preventDefault()
             const input = document.querySelector('.searchBarInput')
             if (input) {
                 input.focus()
@@ -230,12 +238,6 @@ export default function Header(){
                 return
             }
         }
-        setCmdOpen(true)
-    }
-
-    const openSurprise = (e) => {
-        e.preventDefault()
-        setSurpriseOpen(true)
     }
 
     return(
@@ -246,8 +248,8 @@ export default function Header(){
                         <BrandLogo />
                     </Link>
 
-                    <Suspense fallback={<HeaderNavFallback openSearch={openSearch} cmdOpen={cmdOpen} />}>
-                        <HeaderNavLinks openSearch={openSearch} cmdOpen={cmdOpen} />
+                    <Suspense fallback={<HeaderNavFallback onSearchClick={handleSearchClick} />}>
+                        <HeaderNavLinks onSearchClick={handleSearchClick} />
                     </Suspense>
 
                     <div className="HeaderRight">
@@ -255,12 +257,6 @@ export default function Header(){
                     </div>
                 </div>
             </header>
-
-            <CommandPalette
-                isOpen={cmdOpen}
-                onClose={() => setCmdOpen(false)}
-                onSurpriseMe={() => setSurpriseOpen(true)}
-            />
 
             <SurpriseModal
                 isOpen={surpriseOpen}
