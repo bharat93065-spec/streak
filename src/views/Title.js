@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
-import Loading from '../Components/Loading'
 import { Toaster, toast } from 'react-hot-toast'
 import WatchPlayer from '../Components/WatchPlayer'
 
@@ -256,7 +255,6 @@ export default function Title({ kind, id: propId }) {
 
   return (
     <>
-      <Loading />
       <Toaster />
       <main className="titlePage">
         {bar}

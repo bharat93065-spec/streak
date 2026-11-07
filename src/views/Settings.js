@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Icon from '../Components/Icon'
 import { useRouter } from 'next/navigation'
-import Loading from '../Components/Loading'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import toast, { Toaster } from 'react-hot-toast'
@@ -321,7 +320,6 @@ export default function Settings() {
 
   return (
     <>
-      <Loading />
       <Toaster
         position="bottom-center"
         toastOptions={{

@@ -4,7 +4,6 @@ import { useEffect, useState, useMemo } from 'react'
 import Header from '../Components/Header'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
-import Loading from '../Components/Loading'
 import { Toaster, toast } from 'react-hot-toast'
 
 const API = '/api/tmdb'
@@ -164,7 +163,6 @@ export default function List() {
 
   return (
     <>
-      <Loading />
       <Toaster />
       <Header />
       <main className="listPage">
