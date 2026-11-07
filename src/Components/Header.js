@@ -77,6 +77,18 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
             <span className="navDiv nav-divider" aria-hidden="true" />
 
             <div className="nav-actions">
+                <a
+                    href="https://discord.gg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Discord"
+                    title="Discord"
+                    className="navIcon nav-action navDiscord"
+                >
+                    <Icon name="discord" />
+                    <span className="navLabel tab-label">Discord</span>
+                </a>
+
                 <Link
                     href="/search"
                     aria-label="Search"
@@ -159,6 +171,18 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
             <span className="navDiv nav-divider" aria-hidden="true" />
 
             <div className="nav-actions">
+                <a
+                    href="https://discord.gg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Discord"
+                    title="Discord"
+                    className="navIcon nav-action navDiscord"
+                >
+                    <Icon name="discord" />
+                    <span className="navLabel tab-label">Discord</span>
+                </a>
+
                 <Link
                     href="/search"
                     aria-label="Search"

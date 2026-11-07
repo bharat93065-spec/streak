@@ -149,7 +149,7 @@ export default function Search() {
           return true
         })
 
-        setTrending(unique.slice(0, 24))
+        setTrending(unique.slice(0, 25))
       } catch {
         // Fallback gracefully
       } finally {
@@ -246,10 +246,10 @@ export default function Search() {
       <main className="searchPage">
         {/* Hero Search Section */}
         <div className="searchHero">
-          <span className="searchTag">4MOVIE SEARCH</span>
+          <span className="searchTag">4MOVIES SEARCH</span>
           <h1 className="searchHeroTitle">What are you watching?</h1>
           <p className="searchHeroSubtitle">
-            Search movies, TV shows, and cast, then start streaming instantly.
+            Search movies and TV shows, then pick up exactly where you left off.
           </p>
 
           <form
