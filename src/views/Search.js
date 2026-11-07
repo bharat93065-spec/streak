@@ -213,7 +213,7 @@ export default function Search() {
     // Read live input text directly from DOM node to eliminate any React state latency
     const liveText = (inputRef.current?.value ?? query ?? '').trim()
     if (!liveText) {
-      clearSearch()
+      inputRef.current?.focus()
       return
     }
 
@@ -263,6 +263,7 @@ export default function Search() {
               className="searchBarIconBtn"
               aria-label="Submit search"
               title="Search"
+              onClick={handleSubmit}
             >
               <Icon name="search" />
             </button>

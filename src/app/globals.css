@@ -9500,11 +9500,17 @@ body:has(:fullscreen) .HeaderNav {
     cursor: pointer;
     border-radius: 50%;
     transition: all 0.2s ease;
+    z-index: 2;
+    pointer-events: auto;
 }
 
 .searchBarIconBtn:hover {
     color: #ffffff;
     transform: translateY(-50%) scale(1.1);
+}
+
+.searchBarIconBtn:active {
+    transform: translateY(-50%) scale(0.95);
 }
 
 .searchBarIcon svg,
@@ -9547,6 +9553,8 @@ body:has(:fullscreen) .HeaderNav {
     justify-content: center;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
+    z-index: 2;
+    pointer-events: auto;
 }
 
 .searchBarClearBtn:hover {

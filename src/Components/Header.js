@@ -81,6 +81,7 @@ function HeaderNavLinks({ openSearch, cmdOpen }) {
                     href="/search"
                     aria-label="Search"
                     title="Search (Cmd+K)"
+                    onClick={openSearch}
                     aria-current={isActive('/search') || cmdOpen ? 'page' : undefined}
                     className={`navIcon nav-action navSearchIconBtn ${isActive('/search') || cmdOpen ? 'is-active active' : ''}`}
                 >
@@ -162,6 +163,7 @@ function HeaderNavFallback({ openSearch, cmdOpen }) {
                     href="/search"
                     aria-label="Search"
                     title="Search (Cmd+K)"
+                    onClick={openSearch}
                     aria-current={pathname === '/search' || cmdOpen ? 'page' : undefined}
                     className={`navIcon nav-action navSearchIconBtn ${pathname === '/search' || cmdOpen ? 'is-active active' : ''}`}
                 >
@@ -216,7 +218,18 @@ export default function Header(){
     }, [cmdOpen, surpriseOpen])
 
     const openSearch = (e) => {
-        e.preventDefault()
+        if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) {
+            return
+        }
+        if (e && e.preventDefault) e.preventDefault()
+        if (typeof window !== 'undefined' && window.location.pathname === '/search') {
+            const input = document.querySelector('.searchBarInput')
+            if (input) {
+                input.focus()
+                input.select()
+                return
+            }
+        }
         setCmdOpen(true)
     }
 

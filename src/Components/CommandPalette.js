@@ -216,9 +216,15 @@ export default function CommandPalette({ isOpen, onClose, onSurpriseMe }) {
       >
         {/* Search Input Bar */}
         <form className="cmdPaletteSearchForm" onSubmit={handleSearchSubmit}>
-          <div className="cmdPaletteSearchIcon">
+          <button
+            type="submit"
+            className="cmdPaletteSearchIcon"
+            aria-label="Submit search"
+            title="Search"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+          >
             <Icon name="search" size="1.15em" />
-          </div>
+          </button>
           <input
             ref={inputRef}
             type="text"
