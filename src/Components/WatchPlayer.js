@@ -1613,9 +1613,9 @@ export default function WatchPlayer({
                 onChange={(e) => {
                   const s = Number(e.target.value)
                   setDrawerSeason(s)
-                  onSelectSeason?.(s)
                 }}
                 aria-label="Select Season"
+                className="unified-episodes-season-select"
               >
                 {seasonsList.map((s) => (
                   <option key={s.season_number} value={s.season_number}>
