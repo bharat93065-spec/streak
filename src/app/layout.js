@@ -173,28 +173,40 @@ export default function RootLayout({ children }) {
   // Direct Play Action Protection & Ad Overlay Bypass
   function handleDirectActionBypass(e) {
     try {
+      // 1. If player modal is open, or user is clicking inside player/controls, NEVER touch or trigger page buttons!
+      if (
+        document.querySelector('.Player.is-open') ||
+        document.querySelector('.watchPlayer') ||
+        document.body.classList.contains('player-active')
+      ) {
+        return;
+      }
       var target = e.target;
+      if (target && target.closest && target.closest('.Player, .watchPlayer, .art-video-player, .art-bottom, .art-controls, .art-progress')) {
+        return;
+      }
+
+      // 2. Only bypass if an ad overlay is actually sitting in front of the Play button
       var btn = target && target.closest ? target.closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay') : null;
       if (!btn && document.elementsFromPoint && typeof e.clientX === 'number') {
-        var under = document.elementsFromPoint(e.clientX, e.clientY);
-        for (var i = 0; i < under.length; i++) {
-          if (under[i] && under[i].closest && (btn = under[i].closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay'))) {
-            break;
+        var s = target && window.getComputedStyle ? window.getComputedStyle(target) : null;
+        var isOverlay = s && s.position === 'fixed' && (parseInt(s.zIndex, 10) >= 9999 || s.zIndex === '2147483647');
+        if (isOverlay) {
+          var under = document.elementsFromPoint(e.clientX, e.clientY);
+          for (var i = 0; i < under.length; i++) {
+            if (under[i] && under[i].closest && (btn = under[i].closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay'))) {
+              break;
+            }
           }
-        }
-      }
-      if (btn) {
-        if (target && target !== btn && !btn.contains(target)) {
-          var s = window.getComputedStyle ? window.getComputedStyle(target) : null;
-          if (s && s.position === 'fixed' && (parseInt(s.zIndex, 10) >= 9999 || s.zIndex === '2147483647')) {
+          if (btn) {
             try { target.remove(); } catch(err){}
+            try {
+              if (typeof btn.click === 'function') {
+                btn.click();
+              }
+            } catch(err){}
           }
         }
-        try {
-          if (typeof btn.click === 'function') {
-            btn.click();
-          }
-        } catch(err){}
       }
     } catch(err){}
   }

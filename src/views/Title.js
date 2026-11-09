@@ -263,7 +263,7 @@ export default function Title({ kind, id: propId }) {
   return (
     <>
       <Toaster />
-      <main className="titlePage">
+      <main className="titlePage" aria-hidden={Boolean(player)} inert={player ? '' : undefined}>
         {bar}
         {info && (
           <section className="titleHero" style={{ backgroundImage: backdrop ? `url(${backdrop})` : 'none' }}>
@@ -537,7 +537,9 @@ export default function Title({ kind, id: propId }) {
           />
         </div>
       )}
-      <Footer />
+      <div inert={player ? '' : undefined}>
+        <Footer />
+      </div>
     </>
   )
 }

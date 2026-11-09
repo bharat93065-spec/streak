@@ -818,6 +818,15 @@ export default function StreamPlayer({
             let mediaErrorCount = 0
             let networkErrorCount = 0
             let consecutiveFragStalls = 0
+            hls.on(Ctor.Events.FRAG_LOADED, () => {
+              consecutiveFragStalls = 0
+            })
+            video.addEventListener('playing', () => {
+              consecutiveFragStalls = 0
+            })
+            video.addEventListener('seeked', () => {
+              consecutiveFragStalls = 0
+            })
             hls.on(Ctor.Events.ERROR, (_e, data) => {
               if (dead) return
               if (!data?.fatal) {
@@ -1095,6 +1104,9 @@ export default function StreamPlayer({
 
     art.on('seek', (time) => {
       if (dead) return
+      if (typeof time === 'number' && !isNaN(time)) {
+        lastTimeRef.current = time
+      }
       setVideoTime(time)
     })
 
@@ -1165,6 +1177,8 @@ export default function StreamPlayer({
       }
     })
     art.on('video:playing', resetStallWatchdog)
+    art.on('video:seeking', resetStallWatchdog)
+    art.on('video:seeked', resetStallWatchdog)
 
     return () => {
       dead = true

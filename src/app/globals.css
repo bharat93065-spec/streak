@@ -2462,6 +2462,12 @@ body:has(.Player.is-open) {
     margin: 0 !important;
     padding: 0 !important;
 }
+body:has(.Player.is-open) .titlePage,
+body:has(.Player.is-open) main,
+body.player-active .titlePage,
+body.player-active main {
+    pointer-events: none !important;
+}
 /* Completely hide header & mobile bottom dock during video playback & fullscreen */
 body:has(.Player) .Header,
 body:has(.Player) .HeaderNav,
