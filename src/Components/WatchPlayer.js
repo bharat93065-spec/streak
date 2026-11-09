@@ -135,13 +135,7 @@ export default function WatchPlayer({
   const manualEmbedSelectedRef = useRef(false)
   const failedServersRef = useRef(new Set())
 
-  const triggerAutoShiftNotice = useCallback((msg) => {
-    setAutoShiftNotice(msg)
-    if (autoShiftNoticeTimerRef.current) clearTimeout(autoShiftNoticeTimerRef.current)
-    autoShiftNoticeTimerRef.current = setTimeout(() => {
-      setAutoShiftNotice('')
-    }, 4500)
-  }, [])
+  const triggerAutoShiftNotice = useCallback(() => {}, [])
 
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
@@ -1665,23 +1659,6 @@ export default function WatchPlayer({
         </div>
       )}
 
-      {/* Floating Auto-Shift / Source Notification (Always Visible) */}
-      {autoShiftNotice && (
-        <div className="watchFloatingNotice" role="status" aria-live="polite">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-          </svg>
-          <span>{autoShiftNotice}</span>
-          <button
-            type="button"
-            className="watchFloatingNoticeClose"
-            onClick={() => setAutoShiftNotice('')}
-            aria-label="Dismiss notice"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* 7movies-style Loading State with Real-Time Progress */}
       {!source && !error && (
@@ -1844,14 +1821,6 @@ export default function WatchPlayer({
             id={id}
             season={curSeason}
             episode={curEpisode}
-            onFallback={(name, nextUrl, serverId) => {
-              if (serverId) {
-                autoShiftTargetRef.current = serverId
-                setServer(serverId)
-                setLastEmbedServer(serverId)
-                triggerAutoShiftNotice(`Switched to ${name}`)
-              }
-            }}
             onLoad={() => {}}
           />
         ))}
