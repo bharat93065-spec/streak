@@ -10695,7 +10695,7 @@ body:has(:fullscreen) .HeaderNav {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 35;
+    z-index: 22;
     background: linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.15) 75%, transparent 100%),
                 linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 40%, rgba(0, 0, 0, 0.75) 100%);
     display: flex;
@@ -10704,6 +10704,7 @@ body:has(:fullscreen) .HeaderNav {
     animation: pauseOverlayFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
     user-select: none;
     -webkit-user-select: none;
+    pointer-events: auto;
 }
 
 @keyframes pauseOverlayFadeIn {
@@ -10846,10 +10847,14 @@ body:has(:fullscreen) .HeaderNav {
     letter-spacing: 0.01em;
 }
 
-/* Hide ArtPlayer default center circle play icon */
+/* Hide ArtPlayer default center circle play icon and ensure bottom controls stay above paused overlay */
 .streamPlayer .art-state,
 .streamPlayer .art-state-play {
     display: none !important;
+}
+
+.streamPlayer .art-bottom {
+    z-index: 30 !important;
 }
 
 /* Responsive adjustments for mobile and tablet */

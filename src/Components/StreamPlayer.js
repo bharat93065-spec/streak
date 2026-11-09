@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 
@@ -253,6 +254,7 @@ export default function StreamPlayer({
 
   // Paused Screen Overlay State
   const [isPaused, setIsPaused] = useState(false)
+  const [artPlayerEl, setArtPlayerEl] = useState(null)
   const [videoTime, setVideoTime] = useState(initialTime || 0)
   const [videoDuration, setVideoDuration] = useState(0)
 
@@ -917,6 +919,7 @@ export default function StreamPlayer({
     })
 
     artRef.current = art
+    setArtPlayerEl(art.template?.$player || art.template?.$container || el.current)
 
     // Keep Artplayer responsive to mobile orientation changes and window resizes
     const handleResize = () => {
@@ -1073,7 +1076,7 @@ export default function StreamPlayer({
       if (dead) return
       const cur = art.currentTime || 0
       const dur = art.duration && isFinite(art.duration) ? art.duration : 0
-      if (cur > 0.4 && !art.ended) {
+      if (!art.ended) {
         setIsPaused(true)
         setVideoTime(cur)
         if (dur > 0) setVideoDuration(dur)
@@ -1218,6 +1221,7 @@ export default function StreamPlayer({
       }
 
       artRef.current = null
+      setArtPlayerEl(null)
       blobs.forEach((b) => URL.revokeObjectURL(b))
     }
   }, [url])
@@ -1493,77 +1497,81 @@ export default function StreamPlayer({
       <div ref={el} className="streamPlayer" />
 
       {/* Netflix / ThugTV Style Paused Screen Overlay */}
-      {isPaused && (
-        <div
-          className="playerPausedOverlay"
-          onClick={() => {
-            artRef.current?.play?.()
-            setIsPaused(false)
-            onPauseChange?.(false)
-          }}
-        >
+      {isPaused && (() => {
+        const overlay = (
           <div
-            className="playerPausedContent"
-            onClick={(e) => e.stopPropagation()}
+            className="playerPausedOverlay"
+            onClick={() => {
+              artRef.current?.play?.()
+              setIsPaused(false)
+              onPauseChange?.(false)
+            }}
           >
-            <span className="playerPausedBadge">Paused</span>
-            <h2 className="playerPausedTitle">{mainTitle || title}</h2>
-            {metaText ? <p className="playerPausedMeta">{metaText}</p> : null}
-            <div className="playerPausedActions">
-              <button
-                type="button"
-                className="playerPausedResumeBtn"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  artRef.current?.play?.()
-                  setIsPaused(false)
-                  onPauseChange?.(false)
-                }}
-                title="Resume Playback (Space)"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="6 3 20 12 6 21 6 3" />
-                </svg>
-                <span>Resume</span>
-              </button>
-
-              <button
-                type="button"
-                className="playerPausedRestartBtn"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (artRef.current) {
-                    artRef.current.currentTime = 0
-                    artRef.current.play?.()
-                  }
-                  setIsPaused(false)
-                  onPauseChange?.(false)
-                }}
-                title="Start over from beginning"
-              >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+            <div
+              className="playerPausedContent"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="playerPausedBadge">Paused</span>
+              <h2 className="playerPausedTitle">{mainTitle || title}</h2>
+              {metaText ? <p className="playerPausedMeta">{metaText}</p> : null}
+              <div className="playerPausedActions">
+                <button
+                  type="button"
+                  className="playerPausedResumeBtn"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    artRef.current?.play?.()
+                    setIsPaused(false)
+                    onPauseChange?.(false)
+                  }}
+                  title="Resume Playback (Space)"
                 >
-                  <polyline points="1 4 1 10 7 10" />
-                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                </svg>
-                <span>Start over</span>
-              </button>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  <span>Resume</span>
+                </button>
 
-              {timeLeftText ? (
-                <span className="playerPausedTimeLeft">{timeLeftText}</span>
-              ) : null}
+                <button
+                  type="button"
+                  className="playerPausedRestartBtn"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (artRef.current) {
+                      artRef.current.currentTime = 0
+                      artRef.current.play?.()
+                    }
+                    setIsPaused(false)
+                    onPauseChange?.(false)
+                  }}
+                  title="Start over from beginning"
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="1 4 1 10 7 10" />
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                  </svg>
+                  <span>Start over</span>
+                </button>
+
+                {timeLeftText ? (
+                  <span className="playerPausedTimeLeft">{timeLeftText}</span>
+                ) : null}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+
+        return artPlayerEl ? createPortal(overlay, artPlayerEl) : overlay
+      })()}
 
       {/* Mobile Brightness Dimmer Overlay */}
       <div
