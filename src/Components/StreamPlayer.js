@@ -561,6 +561,128 @@ export default function StreamPlayer({
       selector: autoSkipItems,
     })
 
+    // In-Player Quality Selector (Adjustable: Auto, 1080p, 720p, 480p, 360p, 240p)
+    let initialPrefQuality = 'Auto'
+    try {
+      initialPrefQuality = localStorage.getItem('streak_preferred_quality') || 'Auto'
+    } catch {}
+
+    const standardQualityTiers = ['Auto', '1080p', '720p', '480p', '360p', '240p']
+
+    const applyQuality = (targetQ, playerInstance) => {
+      const artPlayer = playerInstance || art
+      const hlsInstance = artPlayer?.hls
+      try { localStorage.setItem('streak_preferred_quality', targetQ) } catch {}
+
+      if (!hlsInstance) {
+        if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ}`
+        const qSetting = artPlayer?.setting?.find?.('quality')
+        if (qSetting) qSetting.tooltip = targetQ
+        return targetQ
+      }
+
+      if (targetQ === 'Auto') {
+        hlsInstance.currentLevel = -1
+        hlsInstance.autoLevelCapping = -1
+        if (hlsInstance.config) {
+          hlsInstance.config.maxBufferSize = 30 * 1000 * 1000
+          hlsInstance.config.maxBufferLength = 30
+        }
+        const activeLvl = hlsInstance.currentLevel >= 0 ? hlsInstance.levels?.[hlsInstance.currentLevel] : null
+        const activeHeight = activeLvl?.height || artPlayer?.video?.videoHeight || (currentTrack?.quality ? parseInt(currentTrack.quality, 10) : 720)
+        const label = `Auto (${activeHeight}p)`
+        if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${label}`
+        const qSetting = artPlayer?.setting?.find?.('quality')
+        if (qSetting) qSetting.tooltip = label
+        return label
+      }
+
+      const targetHeight = parseInt(targetQ, 10) || 720
+      const levels = hlsInstance.levels || []
+
+      // 1. Try to find matching native level in HLS stream
+      let bestIdx = -1
+      let minDiff = Infinity
+      levels.forEach((lvl, idx) => {
+        const h = lvl.height || 0
+        if (h > 0) {
+          const diff = Math.abs(h - targetHeight)
+          if (diff < minDiff) {
+            minDiff = diff
+            bestIdx = idx
+          }
+        }
+      })
+
+      // If we found a native level within reasonable distance (within 160px)
+      if (bestIdx >= 0 && minDiff <= 160) {
+        hlsInstance.currentLevel = bestIdx
+        hlsInstance.nextLevel = bestIdx
+        if (targetHeight <= 360 && hlsInstance.config) {
+          // Data Saver mode buffer throttling
+          hlsInstance.config.maxBufferSize = 1 * 1024 * 1024
+          hlsInstance.config.maxBufferLength = 8
+        } else if (hlsInstance.config) {
+          hlsInstance.config.maxBufferSize = 30 * 1000 * 1000
+          hlsInstance.config.maxBufferLength = 30
+        }
+        if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ}`
+        const qSetting = artPlayer?.setting?.find?.('quality')
+        if (qSetting) qSetting.tooltip = targetQ
+        return targetQ
+      }
+
+      // 2. If target is 1080p and current server is castle (720p max), check if other direct servers (MARS/MOON) provide 1080p
+      if (targetHeight >= 1080 && currentServer === 'castle') {
+        const altServer = servers.find((s) => s.id === 'mars' || s.id === 'hubcloud')
+        if (altServer && onSelectServer) {
+          if (artPlayer?.notice) artPlayer.notice.show = `Switching to 1080p stream on ${altServer.name}…`
+          onSelectServer(altServer.id)
+          const qSetting = artPlayer?.setting?.find?.('quality')
+          if (qSetting) qSetting.tooltip = targetQ
+          return targetQ
+        }
+      }
+
+      // 3. For single-level streams or where native level isn't in manifest:
+      // If user chose lower quality (360p or 240p) to save mobile data or stop buffering:
+      if (targetHeight <= 360) {
+        if (hlsInstance.config) {
+          hlsInstance.config.maxBufferSize = 1048576 // 1MB buffer cap
+          hlsInstance.config.maxBufferLength = 8 // 8 second buffer cap
+        }
+        if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ} (Data Saver Active)`
+        const qSetting = artPlayer?.setting?.find?.('quality')
+        if (qSetting) qSetting.tooltip = targetQ
+        return targetQ
+      }
+
+      // For standard/high qualities, set level 0 if available
+      if (levels.length > 0) {
+        hlsInstance.currentLevel = 0
+      }
+      if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ}`
+      const qSetting = artPlayer?.setting?.find?.('quality')
+      if (qSetting) qSetting.tooltip = targetQ
+      return targetQ
+    }
+
+    settingsList.push({
+      name: 'quality',
+      width: 280,
+      html: 'Quality',
+      tooltip: initialPrefQuality,
+      selector: standardQualityTiers.map((q) => ({
+        html: q,
+        quality: q,
+        default: q === initialPrefQuality,
+      })),
+      onSelect(item) {
+        const targetQ = item.quality || item.html
+        return applyQuality(targetQ, art)
+      },
+    })
+
     // TheIntroDB Chapter & Segment Timeline Markers
     const highlightList = []
     if (introData?.intro) {
@@ -801,33 +923,53 @@ export default function StreamPlayer({
             }
             video.addEventListener('loadedmetadata', enforceSingleAudioTrack)
 
+            const syncQualityMenu = () => {
+              if (dead || !art || !hls) return
+              const levels = hls.levels || []
+              const vidHeight = video.videoHeight || (currentTrack?.quality ? parseInt(currentTrack.quality, 10) : 0) || (url.match(/(\d{3,4})p?/i)?.[1] ? parseInt(url.match(/(\d{3,4})p?/i)[1], 10) : 720)
+
+              let currentPref = 'Auto'
+              try {
+                currentPref = localStorage.getItem('streak_preferred_quality') || 'Auto'
+              } catch {}
+
+              const activeH = (hls.currentLevel >= 0 && levels[hls.currentLevel]?.height)
+                ? levels[hls.currentLevel].height
+                : vidHeight
+
+              const rootTooltip = currentPref === 'Auto' ? `Auto (${activeH}p)` : currentPref
+
+              const settingObj = {
+                name: 'quality',
+                html: 'Quality',
+                tooltip: rootTooltip,
+                width: 280,
+                selector: standardQualityTiers.map((q) => ({
+                  html: q,
+                  quality: q,
+                  default: q === currentPref,
+                })),
+                onSelect(item) {
+                  const targetQ = item.quality || item.html
+                  return applyQuality(targetQ, art)
+                },
+              }
+
+              if (art.setting.find?.('quality')) {
+                art.setting.update(settingObj)
+              } else {
+                art.setting.add(settingObj)
+              }
+
+              if (currentPref !== 'Auto') {
+                applyQuality(currentPref, art)
+              }
+            }
+
             hls.on(Ctor.Events.MANIFEST_PARSED, () => {
               if (dead) return
               syncAudioTracks()
-              const levels = (hls.levels || [])
-                .map((l, i) => ({
-                  html: l.height ? `${l.height}p` : l.bitrate ? `${Math.round(l.bitrate / 1000)}kbps` : `Q${i + 1}`,
-                  level: i,
-                }))
-                .reverse()
-              if (levels.length) {
-                const settingObj = {
-                  name: 'quality',
-                  html: 'Quality',
-                  tooltip: 'Auto',
-                  width: 280,
-                  selector: [{ html: 'Auto', level: -1, default: true }, ...levels],
-                  onSelect(item) {
-                    hls.currentLevel = item.level
-                    return item.html
-                  },
-                }
-                if (art.setting.find?.('quality')) {
-                  art.setting.update(settingObj)
-                } else {
-                  art.setting.add(settingObj)
-                }
-              }
+              syncQualityMenu()
 
               // Restore playback position on track switch or continue watching
               const resumeTime = lastTimeRef.current || initialTime || 0
@@ -835,6 +977,30 @@ export default function StreamPlayer({
                 video.currentTime = resumeTime
                 art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
               }
+            })
+
+            hls.on(Ctor.Events.LEVEL_LOADED, () => {
+              if (dead) return
+              syncQualityMenu()
+            })
+
+            hls.on(Ctor.Events.LEVEL_SWITCHED, (evt, data) => {
+              if (dead || !art || !hls) return
+              let currentPref = 'Auto'
+              try { currentPref = localStorage.getItem('streak_preferred_quality') || 'Auto' } catch {}
+              if (currentPref === 'Auto') {
+                const lvl = hls.levels?.[data.level]
+                const curH = lvl?.height || video.videoHeight || 720
+                const qSetting = art.setting.find?.('quality')
+                if (qSetting) {
+                  qSetting.tooltip = `Auto (${curH}p)`
+                }
+              }
+            })
+
+            video.addEventListener('loadedmetadata', () => {
+              enforceSingleAudioTrack()
+              syncQualityMenu()
             })
 
             let mediaErrorCount = 0

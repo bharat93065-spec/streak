@@ -3363,6 +3363,16 @@ body:has(:fullscreen) .HeaderNav {
     font-weight: 600 !important;
 }
 
+.art-video-player .art-settings .art-setting-item.art-current .art-setting-item-left-icon,
+.art-video-player .art-settings .art-setting-item.art-current .art-setting-item-right-icon {
+    color: #ff3b47 !important;
+    opacity: 1 !important;
+}
+
+.art-video-player .art-settings .art-setting-item.art-current svg path {
+    fill: #ff3b47 !important;
+}
+
 .art-video-player .art-settings .art-setting-item-left {
     display: flex !important;
     align-items: center !important;
