@@ -209,6 +209,12 @@ function formatSecs(secs) {
 export default function StreamPlayer({
   url,
   title,
+  mainTitle,
+  year,
+  vote,
+  runtime,
+  episodeLabel,
+  onPauseChange,
   subtitles = [],
   tracks = [],
   currentTrack,
@@ -244,6 +250,11 @@ export default function StreamPlayer({
   useEffect(() => {
     currentTrackRef.current = currentTrack
   }, [currentTrack])
+
+  // Paused Screen Overlay State
+  const [isPaused, setIsPaused] = useState(false)
+  const [videoTime, setVideoTime] = useState(initialTime || 0)
+  const [videoDuration, setVideoDuration] = useState(0)
 
   // Mobile Brightness State & Persistence (range: 0.1 to 1.5, default: 1.0)
   const initialBrightness = (() => {
@@ -1036,11 +1047,45 @@ export default function StreamPlayer({
         lastReportedSec = sec
         onTime?.({ current: cur, duration: dur })
       }
+      if (dur > 0) {
+        setVideoDuration(dur)
+      }
       if (dur > 10 && cur >= dur - 0.4) {
+        setIsPaused(false)
+        onPauseChange?.(false)
         onEnded?.()
       }
     })
-    art.on('video:ended', () => onEnded?.())
+    art.on('video:ended', () => {
+      setIsPaused(false)
+      onPauseChange?.(false)
+      onEnded?.()
+    })
+
+    art.on('play', () => {
+      if (dead) return
+      setIsPaused(false)
+      onPauseChange?.(false)
+      onActivity?.(false)
+    })
+
+    art.on('pause', () => {
+      if (dead) return
+      const cur = art.currentTime || 0
+      const dur = art.duration && isFinite(art.duration) ? art.duration : 0
+      if (cur > 0.4 && !art.ended) {
+        setIsPaused(true)
+        setVideoTime(cur)
+        if (dur > 0) setVideoDuration(dur)
+        onPauseChange?.(true)
+        onActivity?.(true)
+      }
+    })
+
+    art.on('seek', (time) => {
+      if (dead) return
+      setVideoTime(time)
+    })
 
     // Forward player interactions (tap, click, controls toggle) to parent
     art.on('control', (visible) => {
@@ -1404,6 +1449,36 @@ export default function StreamPlayer({
     }
   }, [applyBrightness, applyVolume, triggerHud, hideHudAfterDelay, triggerSeekRipple])
 
+  // Paused Screen Metadata & Time Left calculation
+  const metaParts = []
+  if (episodeLabel) {
+    metaParts.push(episodeLabel)
+  } else if (year) {
+    metaParts.push(year)
+  }
+  const durMins = runtime || (videoDuration > 0 ? Math.round(videoDuration / 60) : 0)
+  if (durMins > 0) {
+    const h = Math.floor(durMins / 60)
+    const m = durMins % 60
+    metaParts.push(h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`)
+  }
+  const metaText = metaParts.join(' · ')
+
+  const timeLeftSecs = Math.max((videoDuration || 0) - (videoTime || 0), 0)
+  const formatTimeLeft = (secs) => {
+    if (!secs || secs <= 0) return ''
+    const h = Math.floor(secs / 3600)
+    const m = Math.floor((secs % 3600) / 60)
+    if (h > 0) {
+      return `${h}h ${m}m left`
+    }
+    if (m > 0) {
+      return `${m}m left`
+    }
+    return `${Math.floor(secs)}s left`
+  }
+  const timeLeftText = formatTimeLeft(timeLeftSecs)
+
   return (
     <div
       ref={containerRef}
@@ -1416,6 +1491,79 @@ export default function StreamPlayer({
       }}
     >
       <div ref={el} className="streamPlayer" />
+
+      {/* Netflix / ThugTV Style Paused Screen Overlay */}
+      {isPaused && (
+        <div
+          className="playerPausedOverlay"
+          onClick={() => {
+            artRef.current?.play?.()
+            setIsPaused(false)
+            onPauseChange?.(false)
+          }}
+        >
+          <div
+            className="playerPausedContent"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="playerPausedBadge">Paused</span>
+            <h2 className="playerPausedTitle">{mainTitle || title}</h2>
+            {metaText ? <p className="playerPausedMeta">{metaText}</p> : null}
+            <div className="playerPausedActions">
+              <button
+                type="button"
+                className="playerPausedResumeBtn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  artRef.current?.play?.()
+                  setIsPaused(false)
+                  onPauseChange?.(false)
+                }}
+                title="Resume Playback (Space)"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6 3 20 12 6 21 6 3" />
+                </svg>
+                <span>Resume</span>
+              </button>
+
+              <button
+                type="button"
+                className="playerPausedRestartBtn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (artRef.current) {
+                    artRef.current.currentTime = 0
+                    artRef.current.play?.()
+                  }
+                  setIsPaused(false)
+                  onPauseChange?.(false)
+                }}
+                title="Start over from beginning"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="1 4 1 10 7 10" />
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                </svg>
+                <span>Start over</span>
+              </button>
+
+              {timeLeftText ? (
+                <span className="playerPausedTimeLeft">{timeLeftText}</span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Brightness Dimmer Overlay */}
       <div

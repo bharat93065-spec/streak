@@ -480,6 +480,7 @@ export default function Title({ kind, id: propId }) {
             episode={isTv ? player.e : null}
             title={title}
             year={year}
+            vote={vote}
             backdrop={backdrop}
             next={isTv ? nextEpisode(player.s, player.e) : null}
             runtime={

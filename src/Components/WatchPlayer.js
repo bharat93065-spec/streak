@@ -88,6 +88,13 @@ function readServer() {
   return 'castle'
 }
 
+function formatDuration(mins) {
+  if (!mins || isNaN(mins) || mins <= 0) return ''
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`
+}
+
 export default function WatchPlayer({
   kind,
   id,
@@ -95,6 +102,7 @@ export default function WatchPlayer({
   episode,
   title,
   year,
+  vote,
   backdrop,
   next,
   runtime,
@@ -109,6 +117,7 @@ export default function WatchPlayer({
   const [source, setSource] = useState(null)
   const [error, setError] = useState('')
   const [chrome, setChrome] = useState(true)
+  const [isPlayerPaused, setIsPlayerPaused] = useState(false)
   const [server, setServer] = useState(() => readServer())
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
@@ -1091,17 +1100,17 @@ export default function WatchPlayer({
       clearTimeout(chromeTimerRef.current)
       chromeTimerRef.current = null
     }
-    // Only auto-hide if no dropdown/drawer is currently open
-    if (!forceStay && !drawerOpen && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen) {
+    // Only auto-hide if no dropdown/drawer is currently open AND not paused!
+    if (!forceStay && !drawerOpen && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen && !isPlayerPaused) {
       chromeTimerRef.current = setTimeout(() => {
         setChrome(false)
       }, 4000)
     }
-  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen])
+  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, isPlayerPaused])
 
-  // Synchronize chrome visibility when menus open or close
+  // Synchronize chrome visibility when menus open or close, or playback pauses
   useEffect(() => {
-    if (drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen) {
+    if (drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen || isPlayerPaused) {
       setChrome(true)
       if (chromeTimerRef.current) {
         clearTimeout(chromeTimerRef.current)
@@ -1116,7 +1125,7 @@ export default function WatchPlayer({
     return () => {
       if (chromeTimerRef.current) clearTimeout(chromeTimerRef.current)
     }
-  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, chrome])
+  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, isPlayerPaused, chrome])
 
   // Capture-phase touch, pointer, and click listeners
   // Wakes up player controls and shows server dropdown whenever user taps anywhere on screen
@@ -1361,10 +1370,22 @@ export default function WatchPlayer({
                 ) : null}
               </div>
               {hasEpisodes ? (
-                <span>{label}</span>
-              ) : year ? (
-                <span>{year}</span>
-              ) : null}
+                <span>
+                  {[
+                    label,
+                    runtime ? formatDuration(runtime) : '',
+                    vote ? `★ ${Number(vote).toFixed(1)}` : '',
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              ) : (
+                <span>
+                  {[
+                    year,
+                    runtime ? formatDuration(runtime) : '',
+                    vote ? `★ ${Number(vote).toFixed(1)}` : '',
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              )}
             </div>
           </div>
 
@@ -1781,6 +1802,12 @@ export default function WatchPlayer({
             key={`${kind}-${id}-${curSeason}-${curEpisode}-${server}-${source.url}`}
             url={source.url}
             title={label}
+            mainTitle={title}
+            year={year}
+            vote={vote}
+            runtime={runtime}
+            episodeLabel={hasEpisodes ? label : ''}
+            onPauseChange={setIsPlayerPaused}
             subtitles={source.subtitles}
             tracks={availableTracks}
             currentTrack={selectedTrack}
@@ -1791,7 +1818,10 @@ export default function WatchPlayer({
             initialTime={initialTime}
             next={resolvedNext}
             onNext={() => onNext?.(resolvedNext)}
-            onEnded={() => setIsEnded(true)}
+            onEnded={() => {
+              setIsEnded(true)
+              setIsPlayerPaused(false)
+            }}
             onTime={onTime}
             onError={handleStreamError}
             onActivity={showChrome}

@@ -10686,3 +10686,207 @@ body:has(:fullscreen) .HeaderNav {
     transform: translateY(-1px);
 }
 
+/* ==========================================================================
+   NETFLIX / THUGTV STYLE PAUSED SCREEN OVERLAY
+   ========================================================================== */
+.playerPausedOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.15) 75%, transparent 100%),
+                linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 40%, rgba(0, 0, 0, 0.75) 100%);
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    animation: pauseOverlayFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@keyframes pauseOverlayFadeIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+.playerPausedContent {
+    position: relative;
+    margin-left: 56px;
+    max-width: 580px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    cursor: default;
+    animation: pauseCardSlideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pauseCardSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.playerPausedBadge {
+    display: inline-block;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 0.02em;
+    margin-bottom: 8px;
+    text-transform: capitalize;
+}
+
+.playerPausedTitle {
+    font-size: 2.75rem;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 10px 0;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+}
+
+.playerPausedMeta {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0 0 22px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+.playerPausedActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.playerPausedResumeBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #ffffff;
+    color: #111111;
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 700;
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.playerPausedResumeBtn:hover {
+    background: #f0f0f0;
+    transform: scale(1.03);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+}
+.playerPausedResumeBtn:active {
+    transform: scale(0.96);
+}
+.playerPausedResumeBtn svg {
+    color: #111111;
+    fill: #111111;
+}
+
+.playerPausedRestartBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.playerPausedRestartBtn:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.38);
+    transform: scale(1.03);
+}
+.playerPausedRestartBtn:active {
+    transform: scale(0.96);
+}
+.playerPausedRestartBtn svg {
+    color: #ffffff;
+}
+
+.playerPausedTimeLeft {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.52);
+    margin-left: 4px;
+    letter-spacing: 0.01em;
+}
+
+/* Hide ArtPlayer default center circle play icon */
+.streamPlayer .art-state,
+.streamPlayer .art-state-play {
+    display: none !important;
+}
+
+/* Responsive adjustments for mobile and tablet */
+@media (max-width: 768px) {
+    .playerPausedContent {
+        margin-left: 20px;
+        margin-right: 20px;
+        max-width: calc(100% - 40px);
+    }
+    .playerPausedBadge {
+        font-size: 0.85rem;
+        margin-bottom: 6px;
+    }
+    .playerPausedTitle {
+        font-size: 1.85rem;
+        margin-bottom: 6px;
+    }
+    .playerPausedMeta {
+        font-size: 0.85rem;
+        margin-bottom: 16px;
+    }
+    .playerPausedActions {
+        gap: 10px;
+    }
+    .playerPausedResumeBtn {
+        padding: 8px 16px;
+        font-size: 0.88rem;
+    }
+    .playerPausedRestartBtn {
+        padding: 8px 14px;
+        font-size: 0.88rem;
+    }
+    .playerPausedTimeLeft {
+        font-size: 0.82rem;
+        width: 100%;
+        margin-top: 4px;
+        margin-left: 0;
+    }
+}
+
