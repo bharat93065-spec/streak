@@ -140,6 +140,7 @@ export default function WatchPlayer({
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
   const [curEpisode, setCurEpisode] = useState(episode || 1)
+  const [drawerSeason, setDrawerSeason] = useState(season || 1)
   const [seasonsList, setSeasonsList] = useState(
     initialSeasons?.filter((s) => s.season_number > 0) || []
   )
@@ -562,7 +563,10 @@ export default function WatchPlayer({
   }, [id, kind])
 
   useEffect(() => {
-    if (season != null) setCurSeason(season)
+    if (season != null) {
+      setCurSeason(season)
+      setDrawerSeason(season)
+    }
   }, [season])
 
   useEffect(() => {
@@ -577,9 +581,9 @@ export default function WatchPlayer({
 
   useEffect(() => {
     if (initialEpisodes?.length) {
-      setEpisodesMap((prev) => ({ ...prev, [curSeason]: initialEpisodes }))
+      setEpisodesMap((prev) => ({ ...prev, [season || curSeason || 1]: initialEpisodes }))
     }
-  }, [initialEpisodes, curSeason])
+  }, [initialEpisodes, season, curSeason])
 
   // Fetch show details if seasonsList is empty and kind is tv
   useEffect(() => {
@@ -598,31 +602,34 @@ export default function WatchPlayer({
     }
   }, [kind, id, seasonsList.length])
 
-  // Fetch episodes for current season if not cached
+  // Fetch episodes for curSeason and drawerSeason if not cached
   useEffect(() => {
-    if (kind !== 'tv' || !id || !curSeason) return
-    if (episodesMap[curSeason]?.length) return
+    if (kind !== 'tv' || !id) return
     let cancelled = false
-    fetch(`/api/tmdb/tv/${id}/season/${curSeason}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled && data.episodes) {
-          const list = data.episodes.map((ep) => ({
-            n: ep.episode_number,
-            title: ep.name,
-            runtime: ep.runtime,
-            vote: ep.vote_average,
-            still: ep.still_path,
-            overview: ep.overview,
-          }))
-          setEpisodesMap((prev) => ({ ...prev, [curSeason]: list }))
-        }
-      })
-      .catch(() => {})
+    const needed = Array.from(new Set([curSeason, drawerSeason].filter(Boolean)))
+    needed.forEach((sNum) => {
+      if (episodesMap[sNum]?.length) return
+      fetch(`/api/tmdb/tv/${id}/season/${sNum}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!cancelled && data.episodes) {
+            const list = data.episodes.map((ep) => ({
+              n: ep.episode_number,
+              title: ep.name,
+              runtime: ep.runtime,
+              vote: ep.vote_average,
+              still: ep.still_path,
+              overview: ep.overview,
+            }))
+            setEpisodesMap((prev) => ({ ...prev, [sNum]: list }))
+          }
+        })
+        .catch(() => {})
+    })
     return () => {
       cancelled = true
     }
-  }, [kind, id, curSeason, episodesMap])
+  }, [kind, id, curSeason, drawerSeason, episodesMap])
 
   function pickServer(v) {
     failedServersRef.current.clear()
@@ -724,6 +731,7 @@ export default function WatchPlayer({
 
   function handleEpisodeClick(s, e) {
     setCurSeason(s)
+    setDrawerSeason(s)
     setCurEpisode(e)
     onSelectEpisode?.(s, e)
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -1184,7 +1192,10 @@ export default function WatchPlayer({
       } else if (e.key === 'e' || e.key === 'E') {
         if (hasEpisodes) {
           e.preventDefault()
-          setDrawerOpen((v) => !v)
+          setDrawerOpen((v) => {
+            if (!v) setDrawerSeason(curSeason)
+            return !v
+          })
         }
       } else if (showSkipIntro && (e.key === 'i' || e.key === 'I' || e.key === 's' || e.key === 'S')) {
         e.preventDefault()
@@ -1265,6 +1276,7 @@ export default function WatchPlayer({
   )
 
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
+  const drawerEpisodes = episodesMap[drawerSeason] || (drawerSeason === curSeason ? initialEpisodes : null) || []
   const currentEpInfo = activeEpisodes.find((ep) => ep.n === curEpisode)
   const currentEpTitle = currentEpInfo?.title || ''
 
@@ -1561,6 +1573,7 @@ export default function WatchPlayer({
           className="unified-watch-episodes-toggle"
           onClick={(e) => {
             e.stopPropagation()
+            setDrawerSeason(curSeason)
             setDrawerOpen(true)
           }}
           title="Browse Episodes (E)"
@@ -1579,7 +1592,7 @@ export default function WatchPlayer({
           <div className="unified-episodes-head">
             <div className="unified-episodes-head-copy">
               <div className="unified-episodes-eyebrow">
-                SEASON {curSeason} · {activeEpisodes.length} EPISODES
+                SEASON {drawerSeason} · {drawerEpisodes.length} EPISODES
               </div>
               <h2 className="unified-episodes-title">{title}</h2>
             </div>
@@ -1596,10 +1609,10 @@ export default function WatchPlayer({
           {seasonsList.length > 1 && (
             <div className="unified-episodes-toolbar">
               <select
-                value={curSeason}
+                value={drawerSeason}
                 onChange={(e) => {
                   const s = Number(e.target.value)
-                  setCurSeason(s)
+                  setDrawerSeason(s)
                   onSelectSeason?.(s)
                 }}
                 aria-label="Select Season"
@@ -1615,8 +1628,8 @@ export default function WatchPlayer({
           )}
 
           <div className="unified-episodes-list">
-            {activeEpisodes.map((ep) => {
-              const isSelected = curEpisode === ep.n
+            {drawerEpisodes.map((ep) => {
+              const isSelected = curSeason === drawerSeason && curEpisode === ep.n
               const stillUrl = ep.still
                 ? `https://image.tmdb.org/t/p/w300${ep.still}`
                 : backdrop || ''
@@ -1624,7 +1637,7 @@ export default function WatchPlayer({
                 <div
                   key={ep.n}
                   className={`unified-episode-card ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => handleEpisodeClick(curSeason, ep.n)}
+                  onClick={() => handleEpisodeClick(drawerSeason, ep.n)}
                 >
                   <div className="unified-episode-thumb">
                     {stillUrl ? (
