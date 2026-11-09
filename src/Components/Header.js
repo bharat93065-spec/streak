@@ -41,7 +41,7 @@ function HeaderNavLinks({ onSearchClick }) {
                     aria-current={isActive('/movie') ? 'page' : undefined}
                     aria-label="Movies"
                 >
-                    <Icon name="film" className="tab-icon" />
+                    <Icon name="clapperboard" className="tab-icon" />
                     <span className="navLabel tab-label">Movies</span>
                 </Link>
                 <Link
@@ -59,7 +59,7 @@ function HeaderNavLinks({ onSearchClick }) {
                     aria-current={isActive('/discover') ? 'page' : undefined}
                     aria-label="Discover"
                 >
-                    <Icon name="globe" className="tab-icon" />
+                    <Icon name="compass" className="tab-icon" />
                     <span className="navLabel tab-label">Discover</span>
                 </Link>
                 <Link
@@ -123,7 +123,7 @@ function HeaderNavFallback({ onSearchClick }) {
                     aria-current={pathname === '/movie' || pathname === '/movies' ? 'page' : undefined}
                     aria-label="Movies"
                 >
-                    <Icon name="film" className="tab-icon" />
+                    <Icon name="clapperboard" className="tab-icon" />
                     <span className="navLabel tab-label">Movies</span>
                 </Link>
                 <Link
@@ -141,7 +141,7 @@ function HeaderNavFallback({ onSearchClick }) {
                     aria-current={pathname === '/discover' || pathname === '/browse' ? 'page' : undefined}
                     aria-label="Discover"
                 >
-                    <Icon name="globe" className="tab-icon" />
+                    <Icon name="compass" className="tab-icon" />
                     <span className="navLabel tab-label">Discover</span>
                 </Link>
                 <Link

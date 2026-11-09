@@ -536,6 +536,8 @@ a {
         background-color: transparent;
         border-bottom: none;
         box-shadow: none;
+        transform: none !important;
+        filter: none !important;
     }
     .Header.is-scrolled {
         background-color: transparent;
@@ -543,6 +545,8 @@ a {
         box-shadow: none;
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
+        transform: none !important;
+        filter: none !important;
     }
     .HeaderInner {
         padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 8px;
@@ -551,6 +555,8 @@ a {
         justify-content: space-between;
         align-items: center;
         pointer-events: none;
+        transform: none !important;
+        filter: none !important;
     }
     .HeaderBrand,
     .HeaderRight {
@@ -616,53 +622,56 @@ a {
         top: auto !important;
         bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
         left: 50% !important;
-        transform: translate3d(-50%, 0, 0) !important;
-        -webkit-transform: translate3d(-50%, 0, 0) !important;
+        transform: translateX(-50%) !important;
+        -webkit-transform: translateX(-50%) !important;
         width: auto !important;
         max-width: calc(100vw - 20px) !important;
-        height: 56px !important;
+        height: 54px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        gap: 4px !important;
+        gap: 3px !important;
         padding: 4px 6px !important;
-        background: rgba(8, 17, 24, 0.95) !important;
-        backdrop-filter: blur(14px) !important;
-        -webkit-backdrop-filter: blur(14px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        background: rgba(8, 17, 24, 0.94) !important;
+        backdrop-filter: blur(16px) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
         border-radius: 999px !important;
-        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65),
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6),
                     inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
         z-index: 1000 !important;
     }
     .HeaderNav .tab-links {
         display: flex !important;
         align-items: center !important;
-        gap: 3px !important;
+        gap: 2px !important;
     }
     .HeaderNav a,
     .HeaderNav .nav-tab,
     .HeaderNav button {
         display: flex !important;
-        flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 44px !important;
-        height: 46px !important;
+        width: 42px !important;
+        height: 42px !important;
+        min-width: 42px !important;
+        max-width: 42px !important;
         padding: 0 !important;
-        border-radius: 999px !important;
+        border-radius: 50% !important;
         border: none !important;
         background: transparent !important;
         color: rgb(167, 164, 170) !important;
         cursor: pointer !important;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease !important;
         text-decoration: none !important;
         -webkit-tap-highlight-color: transparent !important;
+        flex-shrink: 0 !important;
     }
     .HeaderNav a:active,
     .HeaderNav .nav-tab:active,
-    .HeaderNav button:active {
-        transform: scale(0.92);
+    .HeaderNav button:active,
+    .HeaderNav .navIcon:active {
+        transform: scale(0.92) !important;
     }
     .HeaderNav a svg,
     .HeaderNav .nav-tab svg,
@@ -671,7 +680,9 @@ a {
         display: block !important;
         width: 20px !important;
         height: 20px !important;
-        font-size: 1.2rem !important;
+        min-width: 20px !important;
+        max-width: 20px !important;
+        font-size: 1.15rem !important;
         color: inherit !important;
         transition: color 0.2s ease, transform 0.2s ease;
     }
@@ -684,9 +695,10 @@ a {
     .HeaderNav .nav-divider {
         display: block !important;
         width: 1px !important;
-        height: 22px !important;
+        height: 20px !important;
         background: rgba(255, 255, 255, 0.18) !important;
         margin: 0 3px !important;
+        flex-shrink: 0 !important;
     }
     .HeaderNav .nav-actions {
         display: flex !important;
@@ -695,15 +707,18 @@ a {
     }
     .HeaderNav .navIcon,
     .HeaderNav .nav-action {
-        width: 40px !important;
-        height: 46px !important;
+        width: 38px !important;
+        height: 42px !important;
+        min-width: 38px !important;
+        max-width: 42px !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        border-radius: 999px !important;
+        border-radius: 50% !important;
         color: rgb(167, 164, 170) !important;
+        flex-shrink: 0 !important;
     }
-    /* 7movies mobile active item: crisp white rounded pill */
+    /* 7movies mobile active item: crisp solid-white circle */
     .HeaderNav a.is-active,
     .HeaderNav a.active,
     .HeaderNav .nav-tab.is-active,
@@ -712,10 +727,26 @@ a {
     .HeaderNav .navIcon.active {
         color: #111111 !important;
         background: #ffffff !important;
-        border-radius: 999px !important;
-        width: 44px !important;
-        height: 46px !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+        border-radius: 50% !important;
+        width: 42px !important;
+        height: 42px !important;
+        min-width: 42px !important;
+        max-width: 42px !important;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        animation: tabCirclePop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+    }
+    @keyframes tabCirclePop {
+        0% {
+            transform: scale(0.88);
+            opacity: 0.85;
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
     }
     .HeaderNav a.is-active svg,
     .HeaderNav a.active svg,
@@ -723,7 +754,14 @@ a {
     .HeaderNav .nav-tab.active svg,
     .HeaderNav .navIcon.is-active svg,
     .HeaderNav .navIcon.active svg {
+        display: block !important;
+        width: 20px !important;
+        height: 20px !important;
+        min-width: 20px !important;
+        max-width: 20px !important;
         color: #111111 !important;
+        stroke: #111111 !important;
+        fill: none !important;
         filter: none !important;
         transform: scale(1.05) !important;
     }
@@ -739,9 +777,54 @@ a {
     .tvPage,
     .listPage,
     .settingsPage,
+    .settingsWrap,
     .modulesGuide,
-    .guidePage {
+    .guidePage,
+    .explorePage,
+    .titlePage,
+    .homeWrap {
         padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+@media (max-width: 350px) {
+    .HeaderNav,
+    .nav-pill {
+        gap: 1px !important;
+        padding: 3px 4px !important;
+        height: 48px !important;
+    }
+    .HeaderNav a,
+    .HeaderNav .nav-tab,
+    .HeaderNav button {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+    }
+    .HeaderNav .navIcon,
+    .HeaderNav .nav-action {
+        width: 34px !important;
+        height: 36px !important;
+        min-width: 34px !important;
+        max-width: 34px !important;
+    }
+    .HeaderNav a.is-active,
+    .HeaderNav a.active,
+    .HeaderNav .nav-tab.is-active,
+    .HeaderNav .nav-tab.active,
+    .HeaderNav .navIcon.is-active,
+    .HeaderNav .navIcon.active {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+    }
+    .HeaderNav a svg,
+    .HeaderNav .nav-tab svg,
+    .HeaderNav .navIcon svg,
+    .HeaderNav button svg {
+        width: 17px !important;
+        height: 17px !important;
     }
 }
 .homePage {
@@ -3957,22 +4040,19 @@ body:has(:fullscreen) .HeaderNav {
 @keyframes pageSmoothFadeIn {
     0% {
         opacity: 0;
-        transform: translateY(6px);
     }
     100% {
         opacity: 1;
-        transform: translateY(0);
     }
 }
 
-main,
 .listPage,
 .settingsPage,
 .searchPage,
 .moviesPage,
 .homeWrap,
 .titlePage {
-    animation: pageSmoothFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: pageSmoothFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hidden {
     opacity: 0;

@@ -26,7 +26,7 @@ const SEO_STYLE = {
 
 export default function Page() {
   return (
-    <main>
+    <>
       {/* Kick off critical API calls during HTML parse so
           data is in flight before the client bundle executes */}
       <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/movie/now_playing" />
@@ -68,6 +68,6 @@ export default function Page() {
         }}
       />
       <HomeClient />
-    </main>
+    </>
   )
 }
