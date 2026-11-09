@@ -40,7 +40,7 @@ export async function GET(request) {
 
     const imdbId = await resolveImdbId({ tmdbId, type, title, year });
     if (!imdbId) {
-      return Response.json({ ok: false, error: "IMDB ID could not be resolved" }, { status: 404 });
+      return Response.json({ ok: false, error: "IMDB ID could not be resolved", streams: [] }, { status: 200 });
     }
 
     // Try fetching from INSERTUNIT_BASE
@@ -62,7 +62,7 @@ export async function GET(request) {
     } catch {}
 
     if (!streams.length) {
-      return Response.json({ ok: false, error: "No direct streams resolved from MARS" }, { status: 404 });
+      return Response.json({ ok: false, error: "No direct streams resolved from MARS", streams: [] }, { status: 200 });
     }
 
     streamCache.set(cacheKey, { at: Date.now(), streams });

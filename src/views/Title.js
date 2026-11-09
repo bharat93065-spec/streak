@@ -47,6 +47,13 @@ export default function Title({ kind, id: propId }) {
 
   const path = `/${kind}/${id}`
 
+  const handlePlayDirect = (s = 1, e = 1) => {
+    try {
+      localStorage.setItem('streak.server', 'castle')
+    } catch {}
+    setPlayer({ s: s || 1, e: e || 1, t: Date.now() })
+  }
+
   const nudge = (dir) => (e) => {
     const sec = e.currentTarget.closest('section')
     const row = sec?.querySelector('.trendingScroll')
@@ -63,7 +70,7 @@ export default function Title({ kind, id: propId }) {
   useEffect(() => {
     try {
       if (new URLSearchParams(window.location.search).get('play') === '1') {
-        setPlayer({ s: 1, e: 1 })
+        handlePlayDirect(1, 1)
         const url = new URL(window.location.href)
         url.searchParams.delete('play')
         window.history.replaceState(null, '', url.pathname + url.search + url.hash)
@@ -290,11 +297,29 @@ export default function Title({ kind, id: propId }) {
 
               <div className="titleActs">
                 {isTv ? (
-                  <button type="button" className="titlePlay" onClick={() => setPlayer({ s: season || 1, e: 1 })}>
+                  <button
+                    type="button"
+                    className="titlePlay"
+                    onClick={() => handlePlayDirect(season || 1, 1)}
+                    onPointerDown={(e) => {
+                      if (e.button === 0 || e.pointerType === 'touch') {
+                        handlePlayDirect(season || 1, 1)
+                      }
+                    }}
+                  >
                     <Icon name="play" /> Play S{season || 1} E1
                   </button>
                 ) : (
-                  <button type="button" className="titlePlay" onClick={() => setPlayer({ s: 1, e: 1 })}>
+                  <button
+                    type="button"
+                    className="titlePlay"
+                    onClick={() => handlePlayDirect(1, 1)}
+                    onPointerDown={(e) => {
+                      if (e.button === 0 || e.pointerType === 'touch') {
+                        handlePlayDirect(1, 1)
+                      }
+                    }}
+                  >
                     <Icon name="play" /> Play
                   </button>
                 )}
@@ -340,7 +365,12 @@ export default function Title({ kind, id: propId }) {
                   type="button"
                   key={ep.n}
                   className="titleEp"
-                  onClick={() => setPlayer({ s: season, e: ep.n })}
+                  onClick={() => handlePlayDirect(season, ep.n)}
+                  onPointerDown={(e) => {
+                    if (e.button === 0 || e.pointerType === 'touch') {
+                      handlePlayDirect(season, ep.n)
+                    }
+                  }}
                 >
                   {ep.still ? (
                     <img src={`${STILL}${ep.still}`} alt="" loading="lazy" decoding="async" />
@@ -493,15 +523,15 @@ export default function Title({ kind, id: propId }) {
             onSelectSeason={(s) => setSeason(s)}
             onSelectEpisode={(s, e) => {
               setSeason(s)
-              setPlayer({ s, e })
+              handlePlayDirect(s, e)
             }}
             onClose={() => setPlayer(null)}
-            key={`${player.s}-${player.e}`}
+            key={`${player.s}-${player.e}-${player.t || 0}`}
             onNext={(target) => {
               const n = target || nextEpisode(player.s, player.e)
               if (n) {
                 setSeason(n.s)
-                setPlayer(n)
+                handlePlayDirect(n.s, n.e)
               }
             }}
           />

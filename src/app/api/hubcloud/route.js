@@ -336,7 +336,7 @@ export async function GET(request) {
     }
 
     if (!title) {
-      return Response.json({ ok: false, error: "Media title could not be resolved" }, { status: 404 });
+      return Response.json({ ok: false, error: "Media title could not be resolved", streams: [] }, { status: 200 });
     }
 
     const streams = [];
@@ -598,7 +598,7 @@ export async function GET(request) {
     }
 
     if (!streams.length) {
-      return Response.json({ ok: false, error: "No direct streams resolved" }, { status: 404 });
+      return Response.json({ ok: false, error: "No direct streams resolved", streams: [] }, { status: 200 });
     }
 
     streamCache.set(cacheKey, { at: Date.now(), postTitle, streams });

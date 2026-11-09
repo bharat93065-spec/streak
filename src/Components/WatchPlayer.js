@@ -832,13 +832,12 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
         const healthyWorkers = [
-          'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
+          'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
         ].sort(() => Math.random() - 0.5)
-        const endpoints = [...healthyWorkers, 'https://streak-stream-proxy.bharat93065.workers.dev/castle', '/api/castle']
-        for (const ep of endpoints) {
+        for (const ep of healthyWorkers) {
           try {
-            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
+            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3000) })
             if (res.ok) {
               const data = await res.json()
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
@@ -873,7 +872,7 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
         try {
-          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
           if (res.ok) {
             const data = await res.json()
             if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
@@ -886,39 +885,35 @@ export default function WatchPlayer({
 
       const tryMars = async () => {
         report({ message: 'Resolving MARS (Direct)…', pct: 65 })
-        try {
-          const q = new URLSearchParams({
-            id: String(id),
-            type: kind,
-            season: String(curSeason),
-            episode: String(curEpisode),
-          })
-          if (title) q.set('title', title)
-          if (year) q.set('year', String(year))
-          const res = await fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              return data.streams
-            }
-          }
-        } catch {}
+        const q = new URLSearchParams({
+          id: String(id),
+          type: kind,
+          season: String(curSeason),
+          episode: String(curEpisode),
+        })
+        if (title) q.set('title', title)
+        if (year) q.set('year', String(year))
 
-        // Client-side direct fallback: fetchMarsDirect (bypasses Cloudflare datacenter IP limits)
-        try {
-          const clientStreams = await fetchMarsDirect({
-            tmdbId: id,
-            type: kind,
-            season: curSeason,
-            episode: curEpisode,
-            title,
-            year,
-          })
-          if (clientStreams && clientStreams.length > 0) {
-            return clientStreams
-          }
-        } catch {}
+        const apiPromise = fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => (data?.ok && Array.isArray(data.streams) && data.streams.length > 0 ? data.streams : null))
+          .catch(() => null)
 
+        const clientPromise = fetchMarsDirect({
+          tmdbId: id,
+          type: kind,
+          season: curSeason,
+          episode: curEpisode,
+          title,
+          year,
+        }).catch(() => null)
+
+        const results = await Promise.allSettled([apiPromise, clientPromise])
+        for (const r of results) {
+          if (r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length > 0) {
+            return r.value
+          }
+        }
         return []
       }
 

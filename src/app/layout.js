@@ -170,6 +170,38 @@ export default function RootLayout({ children }) {
     }
   }, true);
 
+  // Direct Play Action Protection & Ad Overlay Bypass
+  function handleDirectActionBypass(e) {
+    try {
+      var target = e.target;
+      var btn = target && target.closest ? target.closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay') : null;
+      if (!btn && document.elementsFromPoint && typeof e.clientX === 'number') {
+        var under = document.elementsFromPoint(e.clientX, e.clientY);
+        for (var i = 0; i < under.length; i++) {
+          if (under[i] && under[i].closest && (btn = under[i].closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay'))) {
+            break;
+          }
+        }
+      }
+      if (btn) {
+        if (target && target !== btn && !btn.contains(target)) {
+          var s = window.getComputedStyle ? window.getComputedStyle(target) : null;
+          if (s && s.position === 'fixed' && (parseInt(s.zIndex, 10) >= 9999 || s.zIndex === '2147483647')) {
+            try { target.remove(); } catch(err){}
+          }
+        }
+        try {
+          if (typeof btn.click === 'function') {
+            btn.click();
+          }
+        } catch(err){}
+      }
+    } catch(err){}
+  }
+
+  window.addEventListener('pointerdown', handleDirectActionBypass, true);
+  window.addEventListener('touchstart', handleDirectActionBypass, { capture: true, passive: true });
+
   window.addEventListener('pointerdown', function(e){
     if(!isOff()) return;
     if (neutralizeAdElement(e.target)) {

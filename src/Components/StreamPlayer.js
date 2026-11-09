@@ -940,6 +940,14 @@ export default function StreamPlayer({
     art.on('ready', () => {
       applyBrightness(brightnessRef.current)
       handleResize()
+      if (art.video && art.video.paused) {
+        art.play().catch(() => {
+          if (art.video) {
+            art.video.muted = true
+            art.play().catch(() => {})
+          }
+        })
+      }
     })
     art.on('video:loadedmetadata', () => {
       applyBrightness(brightnessRef.current)

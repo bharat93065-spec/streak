@@ -2309,6 +2309,8 @@ a {
     flex-wrap: wrap;
     gap: 1.2vh;
     margin-top: 2vh;
+    position: relative;
+    z-index: 50;
 }
 .titlePlay,
 .titleList {
@@ -2321,6 +2323,11 @@ a {
     font-weight: 800;
     font-size: 0.95rem;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    position: relative;
+    z-index: 60;
 }
 .titlePlay {
     background: #fff;
