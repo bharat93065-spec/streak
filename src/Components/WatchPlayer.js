@@ -1821,6 +1821,17 @@ export default function WatchPlayer({
             id={id}
             season={curSeason}
             episode={curEpisode}
+            onFallback={(name, nextUrl, serverId) => {
+              if (serverId) {
+                setServer(serverId)
+                setLastEmbedServer(serverId)
+                setSource((prev) => ({
+                  ...prev,
+                  url: nextUrl,
+                  module: { name },
+                }))
+              }
+            }}
             onLoad={() => {}}
           />
         ))}
