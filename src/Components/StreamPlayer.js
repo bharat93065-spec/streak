@@ -391,13 +391,20 @@ export default function StreamPlayer({
     const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
     const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
 
+    if (typeof Artplayer !== 'undefined') {
+      Artplayer.SETTING_WIDTH = 280
+      Artplayer.SETTING_ITEM_WIDTH = 280
+      Artplayer.SETTING_ITEM_HEIGHT = 40
+    }
+
     const settingsList = []
 
     // In-Player Server Selector
     if (servers.length > 1) {
       const curServerObj = servers.find((s) => s.id === currentServer) || servers[0]
       settingsList.push({
-        width: 260,
+        name: 'server',
+        width: 280,
         html: 'Server',
         tooltip: curServerObj?.name || 'Server',
         selector: servers.map((s) => ({
@@ -415,8 +422,9 @@ export default function StreamPlayer({
     // In-Player Audio Language Selector
     if (tracks.length > 1) {
       settingsList.push({
-        width: 250,
-        html: 'Audio Language',
+        name: 'audio',
+        width: 280,
+        html: 'Audio',
         tooltip: currentTrack?.languageName || currentTrack?.name || 'Original',
         selector: tracks.map((t, idx) => ({
           html: t.languageName || t.name,
@@ -438,6 +446,7 @@ export default function StreamPlayer({
     // In-Player Subtitles Selector
     if (rawSubs.length) {
       settingsList.push({
+        name: 'subtitles',
         width: 280,
         html: 'Subtitles',
         tooltip: englishSub ? (englishSub.label || 'English') : 'Off',
@@ -469,7 +478,7 @@ export default function StreamPlayer({
       })
     }
 
-    // In-Player TheIntroDB Auto-Skip Options
+    // In-Player Auto-Skip Options (Organized in Clean Submenu for Minimal Symmetry)
     const autoSkipIntro = (() => {
       try { return localStorage.getItem('4movie.auto_skip_intro') === 'true' } catch { return false }
     })()
@@ -487,56 +496,69 @@ export default function StreamPlayer({
       return true
     })()
 
+    const isSeries = Boolean(episodeLabel || next)
+    const autoSkipItems = [
+      {
+        name: 'skip-intro',
+        html: 'Skip Intro',
+        tooltip: autoSkipIntro ? 'ON' : 'OFF',
+        switch: autoSkipIntro,
+        onSwitch(item) {
+          const nextVal = !item.switch
+          item.tooltip = nextVal ? 'ON' : 'OFF'
+          try { localStorage.setItem('4movie.auto_skip_intro', String(nextVal)) } catch {}
+          return nextVal
+        },
+      },
+    ]
+
+    if (isSeries) {
+      autoSkipItems.push(
+        {
+          name: 'skip-recap',
+          html: 'Skip Recap',
+          tooltip: autoSkipRecap ? 'ON' : 'OFF',
+          switch: autoSkipRecap,
+          onSwitch(item) {
+            const nextVal = !item.switch
+            item.tooltip = nextVal ? 'ON' : 'OFF'
+            try { localStorage.setItem('4movie.auto_skip_recap', String(nextVal)) } catch {}
+            return nextVal
+          },
+        },
+        {
+          name: 'skip-preview',
+          html: 'Skip Preview',
+          tooltip: autoSkipPreview ? 'ON' : 'OFF',
+          switch: autoSkipPreview,
+          onSwitch(item) {
+            const nextVal = !item.switch
+            item.tooltip = nextVal ? 'ON' : 'OFF'
+            try { localStorage.setItem('4movie.auto_skip_preview', String(nextVal)) } catch {}
+            return nextVal
+          },
+        },
+        {
+          name: 'autoplay-next',
+          html: 'Auto-Play Next',
+          tooltip: autoPlayNext ? 'ON' : 'OFF',
+          switch: autoPlayNext,
+          onSwitch(item) {
+            const nextVal = !item.switch
+            item.tooltip = nextVal ? 'ON' : 'OFF'
+            try { localStorage.setItem('4movie.autoplay', String(nextVal)) } catch {}
+            return nextVal
+          },
+        }
+      )
+    }
+
     settingsList.push({
-      width: 260,
-      html: 'Auto-Skip Intro (TheIntroDB)',
+      name: 'auto-skip-group',
+      width: 280,
+      html: 'Auto-Skip',
       tooltip: autoSkipIntro ? 'ON' : 'OFF',
-      switch: autoSkipIntro,
-      onSwitch(item) {
-        const nextVal = !item.switch
-        item.tooltip = nextVal ? 'ON' : 'OFF'
-        try { localStorage.setItem('4movie.auto_skip_intro', String(nextVal)) } catch {}
-        return nextVal
-      },
-    })
-
-    settingsList.push({
-      width: 260,
-      html: 'Auto-Skip Recap (TheIntroDB)',
-      tooltip: autoSkipRecap ? 'ON' : 'OFF',
-      switch: autoSkipRecap,
-      onSwitch(item) {
-        const nextVal = !item.switch
-        item.tooltip = nextVal ? 'ON' : 'OFF'
-        try { localStorage.setItem('4movie.auto_skip_recap', String(nextVal)) } catch {}
-        return nextVal
-      },
-    })
-
-    settingsList.push({
-      width: 260,
-      html: 'Auto-Skip Preview (TheIntroDB)',
-      tooltip: autoSkipPreview ? 'ON' : 'OFF',
-      switch: autoSkipPreview,
-      onSwitch(item) {
-        const nextVal = !item.switch
-        item.tooltip = nextVal ? 'ON' : 'OFF'
-        try { localStorage.setItem('4movie.auto_skip_preview', String(nextVal)) } catch {}
-        return nextVal
-      },
-    })
-
-    settingsList.push({
-      width: 260,
-      html: 'Auto-Play Next Episode',
-      tooltip: autoPlayNext ? 'ON' : 'OFF',
-      switch: autoPlayNext,
-      onSwitch(item) {
-        const nextVal = !item.switch
-        item.tooltip = nextVal ? 'ON' : 'OFF'
-        try { localStorage.setItem('4movie.autoplay', String(nextVal)) } catch {}
-        return nextVal
-      },
+      selector: autoSkipItems,
     })
 
     // TheIntroDB Chapter & Segment Timeline Markers
@@ -613,7 +635,7 @@ export default function StreamPlayer({
       volume: initialVolume,
       hotkey: true,
       moreVideoAttr: { playsInline: true },
-      subtitleOffset: true,
+      subtitleOffset: false,
       settings: settingsList,
       controls: controlsList,
       highlight: highlightList,
@@ -714,9 +736,9 @@ export default function StreamPlayer({
                 const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
                 const audioObj = {
                   name: 'audio_lang',
-                  html: 'Audio Language',
+                  html: 'Audio',
                   tooltip: aTracks[curTrackIdx]?.name || aTracks[curTrackIdx]?.lang || 'Original',
-                  width: 240,
+                  width: 280,
                   selector: aTracks.map((t, idx) => ({
                     html: t.name || t.lang || `Track ${idx + 1}`,
                     trackId: idx,
@@ -793,7 +815,7 @@ export default function StreamPlayer({
                   name: 'quality',
                   html: 'Quality',
                   tooltip: 'Auto',
-                  width: 200,
+                  width: 280,
                   selector: [{ html: 'Auto', level: -1, default: true }, ...levels],
                   onSelect(item) {
                     hls.currentLevel = item.level

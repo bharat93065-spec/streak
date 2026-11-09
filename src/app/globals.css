@@ -3298,6 +3298,178 @@ body:has(:fullscreen) .HeaderNav {
     padding: 20px;
     animation: fadeIn 0.18s ease;
 }
+
+/* ==========================================================================
+   ArtPlayer Settings Menu - Minimal, Organized & Symmetrical
+   ========================================================================== */
+.art-video-player .art-settings {
+    position: absolute !important;
+    bottom: 74px !important;
+    right: 18px !important;
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: calc(100vw - 32px) !important;
+    max-height: calc(100vh - 120px) !important;
+    height: auto !important;
+    background: rgba(14, 16, 23, 0.94) !important;
+    backdrop-filter: blur(28px) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.13) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 1px rgba(255, 255, 255, 0.15) !important;
+    padding: 6px 4px !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    z-index: 100 !important;
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.art-video-player .art-settings::-webkit-scrollbar {
+    display: none !important;
+}
+
+.art-video-player .art-settings .art-setting-panel {
+    padding: 0 !important;
+    gap: 2px !important;
+}
+
+.art-video-player .art-settings .art-setting-item {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    margin: 1px 0 !important;
+    border-radius: 9px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.01em !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+
+.art-video-player .art-settings .art-setting-item:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    color: #fff !important;
+}
+
+.art-video-player .art-settings .art-setting-item.art-current {
+    color: #ff3b47 !important;
+    font-weight: 600 !important;
+}
+
+.art-video-player .art-settings .art-setting-item-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+}
+
+.art-video-player .art-settings .art-setting-item-left-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 18px !important;
+    height: 18px !important;
+    opacity: 0.7 !important;
+    color: inherit !important;
+    flex-shrink: 0 !important;
+}
+
+.art-video-player .art-settings .art-setting-item-left-icon svg {
+    width: 16px !important;
+    height: 16px !important;
+}
+
+.art-video-player .art-settings .art-setting-item:hover .art-setting-item-left-icon {
+    opacity: 1 !important;
+}
+
+.art-video-player .art-settings .art-setting-item-left-text {
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.art-video-player .art-settings .art-setting-item-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    margin-left: 10px !important;
+}
+
+.art-video-player .art-settings .art-setting-item-right-tooltip {
+    font-size: 12.5px !important;
+    color: rgba(255, 255, 255, 0.45) !important;
+    font-weight: 500 !important;
+    max-width: 120px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    text-align: right !important;
+}
+
+.art-video-player .art-settings .art-setting-item:hover .art-setting-item-right-tooltip {
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.art-video-player .art-settings .art-setting-item-right-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: rgba(255, 255, 255, 0.4) !important;
+    flex-shrink: 0 !important;
+}
+
+.art-video-player .art-settings .art-setting-item:hover .art-setting-item-right-icon {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Submenu Header Back Button */
+.art-video-player .art-settings .art-setting-item-back {
+    height: 40px !important;
+    min-height: 40px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+    margin-bottom: 4px !important;
+    border-radius: 10px 10px 0 0 !important;
+    font-weight: 600 !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    padding-left: 10px !important;
+}
+
+.art-video-player .art-settings .art-setting-item-back:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Switches in Artplayer */
+.art-video-player .art-settings .art-setting-item-right-icon svg {
+    width: 30px !important;
+    height: 20px !important;
+    transition: transform 0.15s ease !important;
+}
+
+.art-video-player .art-settings .art-setting-item-right-icon svg path[fill="#648FFC"],
+.art-video-player .art-settings .art-setting-item-right-icon svg path[fill*="648"] {
+    fill: #e50914 !important;
+}
+
+/* Hide conflicting floating cards/buttons when Artplayer Settings is open */
+.watchPlayer:has(.art-setting-show) .netflixSkipBtn,
+.watchPlayer:has(.art-setting-show) .unified-watch-episodes-toggle {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+}
 .shortcutsHudModal {
     width: 100%;
     max-width: 480px;
