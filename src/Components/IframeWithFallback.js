@@ -8,22 +8,6 @@ import {
 
 const FALLBACK_SERVERS = [
   {
-    id: 'vidsrc_bypass',
-    name: 'JUPITER (VidLink Bypass)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=ffffff`
-        : `https://vidlink.pro/movie/${id}?primaryColor=ffffff`,
-  },
-  {
-    id: 'vidsrc_me',
-    name: 'JUPITER (VidSrc Bypass)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidsrc.me/embed/tv?tmdb=${id}&sea=${s}&epi=${e}`
-        : `https://vidsrc.me/embed/movie?tmdb=${id}`,
-  },
-  {
     id: 'vidspark',
     name: 'Avalon (Bollywood)',
     url: (kind, id, s, e) =>
