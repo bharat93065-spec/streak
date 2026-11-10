@@ -30,6 +30,13 @@ const SERVERS = [
     desc: 'High-speed direct HLS engine with multi-language audio tracks and zero ads.',
   },
   {
+    id: 'vidsrc_bypass',
+    name: 'JUPITER (NO ADS)',
+    speed: 'Ultra Fast',
+    badge: 'Quaternary Direct',
+    desc: 'High-speed direct bypass engine powered by vidsrc-bypass (Embed.su, VidLink, VidSrc) with zero ads.',
+  },
+  {
     id: 'vidspark',
     name: 'Avalon (Bollywood)',
     speed: 'Ultra Fast',
