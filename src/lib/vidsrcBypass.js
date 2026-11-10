@@ -70,7 +70,7 @@ export async function getEmbedSuVideo(tmdbId, season, episode) {
         "Referer": "https://embed.su/",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(2000),
     });
 
     if (!res.ok) return null;
@@ -108,7 +108,7 @@ export async function getEmbedSuStreamUrl(hash) {
         "Referer": "https://embed.su/",
         "Accept": "application/json, text/plain, */*",
       },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(2000),
     });
 
     if (!res.ok) return null;
@@ -178,7 +178,7 @@ export async function getVidLinkVideo({ id, type, season, episode }) {
         "User-Agent": UA,
         "Referer": `https://vidlink.pro/${type === "tv" ? "tv" : "movie"}/${id}`,
       },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(2000),
     });
 
     if (!res.ok) return null;
@@ -220,7 +220,7 @@ export async function getVidSrcRipStream(id, season, episode) {
         "User-Agent": UA,
         "Referer": "https://vidsrc.rip/",
       },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(2000),
     });
 
     if (!res.ok) return null;
@@ -237,7 +237,7 @@ export async function getVidSrcRipStream(id, season, episode) {
 
     const keyRes = await fetch(`${VIDSRC_RIP_BASE}/images/skip-button.png`, {
       headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(2000),
     });
     if (!keyRes.ok) return null;
     const key = await keyRes.text();
@@ -252,7 +252,7 @@ export async function getVidSrcRipStream(id, season, episode) {
         }
         const sRes = await fetch(sUrl, {
           headers: { "User-Agent": UA, "Referer": "https://vidsrc.rip/" },
-          signal: AbortSignal.timeout(5000),
+          signal: AbortSignal.timeout(2000),
         });
         if (sRes.ok) {
           const data = await sRes.json();

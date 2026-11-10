@@ -941,19 +941,22 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
 
-        const apiPromise = fetch(`/api/vidsrc-bypass?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
+        const apiPromise = fetch(`/api/vidsrc-bypass?${q.toString()}`, { signal: AbortSignal.timeout(2000) })
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => (data?.ok && Array.isArray(data.streams) && data.streams.length > 0 ? data.streams : null))
           .catch(() => null)
 
-        const clientPromise = fetchVidsrcBypassStreams({
-          tmdbId: id,
-          type: kind,
-          season: curSeason,
-          episode: curEpisode,
-          title,
-          year,
-        }).catch(() => null)
+        const clientPromise = Promise.race([
+          fetchVidsrcBypassStreams({
+            tmdbId: id,
+            type: kind,
+            season: curSeason,
+            episode: curEpisode,
+            title,
+            year,
+          }),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2000)),
+        ]).catch(() => null)
 
         const results = await Promise.allSettled([apiPromise, clientPromise])
         for (const r of results) {
@@ -1031,9 +1034,31 @@ export default function WatchPlayer({
               resolvedDirectServer = 'vidsrc_bypass'
               break
             } else {
-              recordSourceFailure('vidsrc_bypass', 'Empty streams / unavailable')
-              failedServersRef.current.add('vidsrc_bypass')
-              report({ message: 'Direct servers unavailable — auto shifting to mirror…', pct: 85 })
+              // Direct HLS extraction returned no streams -> launch Jupiter's high-speed VidLink / VidSrc bypass player
+              report({ message: 'Starting JUPITER (vidsrc-bypass)…', pct: 90 })
+              recordSourceSuccess('vidsrc_bypass', Math.round(performance.now() - startT))
+              resolvedDirectServer = 'vidsrc_bypass'
+              if (server !== 'vidsrc_bypass' && server !== 'auto') {
+                const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct'
+                triggerAutoShiftNotice(`${fromName} unavailable — shifted to JUPITER`)
+              }
+              if (server !== 'vidsrc_bypass') {
+                autoShiftTargetRef.current = 'vidsrc_bypass'
+                setServer('vidsrc_bypass')
+              }
+              setAvailableTracks([])
+              setSelectedTrack(null)
+              const jupiterUrl = kind === 'tv'
+                ? `https://vidlink.pro/tv/${id}/${curSeason}/${curEpisode}?primaryColor=ffffff`
+                : `https://vidlink.pro/movie/${id}?primaryColor=ffffff`
+              setSource({
+                type: 'iframe',
+                url: jupiterUrl,
+                subtitles: [],
+                module: { name: 'JUPITER (NO ADS)' },
+              })
+              setProgress({ message: 'Stream ready!', pct: 100 })
+              return
             }
           }
         }
@@ -1886,8 +1911,10 @@ export default function WatchPlayer({
             episode={curEpisode}
             onFallback={(name, nextUrl, serverId) => {
               if (serverId) {
-                setServer(serverId)
-                setLastEmbedServer(serverId)
+                if (serverId !== 'vidsrc_bypass' && serverId !== 'vidsrc_me') {
+                  setServer(serverId)
+                  setLastEmbedServer(serverId)
+                }
                 setSource((prev) => ({
                   ...prev,
                   url: nextUrl,
