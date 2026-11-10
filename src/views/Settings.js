@@ -324,10 +324,10 @@ export default function Settings() {
         position="bottom-center"
         toastOptions={{
           style: {
-            background: '#16161c',
-            color: '#fff',
-            border: '1px solid rgba(255,255,255,0.15)',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+            background: '#000000',
+            color: '#ffffff',
+            border: '1px solid rgba(255,255,255,0.3)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
             borderRadius: '12px',
             fontSize: '0.85rem',
             fontWeight: '600',
@@ -550,16 +550,16 @@ export default function Settings() {
               </div>
 
               {syncCode && (
-                <div style={{ background: 'rgba(255,255,255,0.04)', padding: '12px', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ background: '#000000', border: '1px solid #333333', padding: '12px', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.78rem', color: '#9ca3af', fontWeight: 600 }}>Your Sync Code (Copied)</span>
+                    <span style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: 600 }}>Your Sync Code (Copied)</span>
                     <button
                       type="button"
                       onClick={() => {
                         navigator.clipboard?.writeText(syncCode)
                         toast.success('Sync Code copied again!')
                       }}
-                      style={{ background: 'none', border: 'none', color: '#e50914', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: '#ffffff', textDecoration: 'underline', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
                     >
                       Copy Again
                     </button>
@@ -567,7 +567,7 @@ export default function Settings() {
                   <input
                     readOnly
                     value={syncCode}
-                    style={{ background: '#101016', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.74rem', width: '100%', fontFamily: 'monospace' }}
+                    style={{ background: '#000000', border: '1px solid #333333', color: '#ffffff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.74rem', width: '100%', fontFamily: 'monospace' }}
                   />
                 </div>
               )}
@@ -582,13 +582,13 @@ export default function Settings() {
                       placeholder="Paste Sync Code here…"
                       value={importInput}
                       onChange={(e) => setImportInput(e.target.value)}
-                      style={{ flex: 1, background: '#14141c', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '7px 12px', borderRadius: '8px', fontSize: '0.8rem' }}
+                      style={{ flex: 1, background: '#000000', border: '1px solid #333333', color: '#ffffff', padding: '7px 12px', borderRadius: '8px', fontSize: '0.8rem' }}
                     />
                     <button
                       type="button"
                       className="settingsActionBtn"
                       onClick={handleImportSync}
-                      style={{ background: '#e50914', color: '#fff', borderColor: '#ff3b47' }}
+                      style={{ background: '#ffffff', color: '#000000', borderColor: '#ffffff', fontWeight: '700' }}
                     >
                       Import
                     </button>
