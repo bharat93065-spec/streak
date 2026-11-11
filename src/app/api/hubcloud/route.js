@@ -198,9 +198,14 @@ function resolveRedirectUrl(html) {
   return null;
 }
 
-async function resolveNetMirror({ title, type, season = 1, episode = 1 }) {
+const NET_STOP_WORDS = new Set(["the", "a", "an", "and", "of", "in", "to", "for", "on", "with", "at", "by", "from", "is", "it", "as"]);
+
+async function resolveNetMirror({ title, year, type, season = 1, episode = 1 }) {
   const cleanTitle = title.replace(/[:!?\-]/g, " ").replace(/\s+/g, " ").trim();
   const searchQueries = [title, cleanTitle].filter(Boolean);
+
+  const normQ = (title || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+  const qTokens = cleanTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((t) => !NET_STOP_WORDS.has(t));
 
   for (const { ott, label } of OTTS) {
     for (const q of searchQueries) {
@@ -214,10 +219,23 @@ async function resolveNetMirror({ title, type, season = 1, episode = 1 }) {
         const results = searchData.searchResult || [];
         if (!results.length) continue;
 
-        const match =
-          results.find((r) => r.t.toLowerCase() === title.toLowerCase()) ||
-          results.find((r) => r.t.toLowerCase().includes(cleanTitle.toLowerCase())) ||
-          results[0];
+        const match = results.find((r) => {
+          const rTitle = (r.t || "").trim();
+          const normR = rTitle.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+          if (normR === normQ) return true;
+          const rTokens = new Set(rTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean));
+          if (qTokens.length > 0 && qTokens.every((t) => rTokens.has(t))) {
+            const ym = rTitle.match(/\b(19\d\d|20\d\d)\b/);
+            if (ym && year) {
+              const yDiff = Math.abs(Number(ym[1]) - Number(year));
+              if (yDiff >= 3) return false;
+            }
+            return true;
+          }
+          return false;
+        });
+
+        if (!match) continue;
 
         if (type === "tv") {
           const postRes = await fetch(`https://tv.imgcdn.kim/newtv/post.php?id=${match.id}`, {
@@ -344,7 +362,7 @@ export async function GET(request) {
 
     // 1. Primary Provider: NetMirror (Multi-Audio HLS - Netflix, Prime, Hotstar)
     try {
-      const nm = await resolveNetMirror({ title, type, season, episode });
+      const nm = await resolveNetMirror({ title, year, type, season, episode });
       if (nm && nm.video_link) {
         postTitle = nm.title || title;
         const proxyMasterUrl = `/api/hls-proxy?url=${encodeURIComponent(nm.video_link)}&referer=https%3A%2F%2Fnet52.cc`;

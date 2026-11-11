@@ -16,61 +16,109 @@ const CACHE_TTL_MISS = 30 * 1000; // 30 seconds
 
 const STOP_WORDS = new Set(["the", "a", "an", "and", "of", "in", "to", "for", "on", "with", "at", "by", "from", "is", "it", "as"]);
 
+function extractYear(candidate) {
+  if (candidate.publishTime) {
+    const d = new Date(Number(candidate.publishTime));
+    const y = d.getFullYear();
+    if (!isNaN(y) && y > 1900 && y < 2100) return y;
+  }
+  const raw = String(candidate.releaseDate || candidate.year || candidate.firstAirDate || candidate.release_date || "");
+  const m = raw.match(/\b(19\d\d|20\d\d)\b/);
+  return m ? Number(m[1]) : null;
+}
+
 function scoreCandidate(candidate, title, year, type) {
   const cTitle = (candidate.title || candidate.name || candidate.enTitle || "").trim();
-  const normC = cTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const normQ = title.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normC = cTitle.toLowerCase().replace(/&/g, "and").replace(/['’]/g, "").replace(/[^a-z0-9]/g, "");
+  const normQ = (title || "").toLowerCase().replace(/&/g, "and").replace(/['’]/g, "").replace(/[^a-z0-9]/g, "");
 
   if (!normC || !normQ) return -999;
-  if (normC === normQ) return 1000;
 
-  // Number / sequel consistency check
-  const qNums = (title.match(/\b\d+\b/g) || []).join("");
-  const cNums = (cTitle.match(/\b\d+\b/g) || []).join("");
-  if (qNums && cNums && qNums !== cNums) {
-    return -999;
-  }
-  if ((qNums && !cNums) || (!qNums && cNums)) {
-    return -999;
-  }
-
-  // Token overlap check
-  const qTokens = title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
-  const cTokens = cTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
-  const cSet = new Set(cTokens);
-
-  const sigQTokens = qTokens.filter((t) => !STOP_WORDS.has(t));
-  const tokensToCheck = sigQTokens.length > 0 ? sigQTokens : qTokens;
-
-  let matchedTokens = 0;
-  for (const t of tokensToCheck) {
-    if (cSet.has(t)) matchedTokens++;
-  }
-  const tokenRecall = tokensToCheck.length ? matchedTokens / tokensToCheck.length : 0;
-
-  if (tokenRecall < 0.6 && !normC.includes(normQ) && !normQ.includes(normC)) {
-    return -999;
-  }
-
-  let score = 0;
+  // 1. Media Type Check: Movie (2) vs TV Series (1)
   const expectedType = type === "tv" ? 1 : 2;
-  if (candidate.movieType === expectedType) score += 60;
-  else if (candidate.movieType) score -= 60;
+  if (candidate.movieType && candidate.movieType !== expectedType) {
+    return -999;
+  }
 
-  const cYearStr = String(candidate.releaseDate || candidate.year || candidate.firstAirDate || "").slice(0, 4);
-  const cYear = Number(cYearStr);
+  // 2. Year Check
+  const cYear = extractYear(candidate);
   const qYear = Number(year);
   if (qYear && cYear) {
     const diff = Math.abs(cYear - qYear);
-    if (diff === 0) score += 50;
-    else if (diff === 1) score += 30;
-    else score -= 80;
+    if (type === "tv") {
+      // For TV series, seasons can air across multiple years
+      if (cYear < qYear - 1) return -999;
+    } else {
+      // For movies, release year is fixed
+      if (diff >= 3) return -999;
+      if (diff === 2 && normC !== normQ) return -999;
+    }
   }
 
-  score += Math.round(tokenRecall * 100);
+  // 3. Number / Sequel / Part consistency check
+  const romanMap = { "part i": "part 1", "part ii": "part 2", "part iii": "part 3", "part iv": "part 4", "part v": "part 5" };
+  let cleanQ = (title || "").toLowerCase().replace(/&/g, "and").replace(/['’]/g, "");
+  let cleanC = cTitle.toLowerCase().replace(/&/g, "and").replace(/['’]/g, "");
+  for (const [r, a] of Object.entries(romanMap)) {
+    cleanQ = cleanQ.replace(new RegExp(r, "g"), a);
+    cleanC = cleanC.replace(new RegExp(r, "g"), a);
+  }
+  const qNums = (cleanQ.match(/\b\d+\b/g) || []).join("");
+  const cNums = (cleanC.match(/\b\d+\b/g) || []).join("");
+  if (qNums !== cNums) {
+    return -999;
+  }
 
-  if (normC.startsWith(normQ) || normQ.startsWith(normC)) score += 30;
+  // 4. Token Overlap & Recall
+  const qTokens = cleanQ.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const cTokens = cleanC.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const cSet = new Set(cTokens);
+  const qSet = new Set(qTokens);
 
+  const sigQ = qTokens.filter((t) => !STOP_WORDS.has(t));
+  const sigC = cTokens.filter((t) => !STOP_WORDS.has(t));
+  const qToCheck = sigQ.length > 0 ? sigQ : qTokens;
+  const cToCheck = sigC.length > 0 ? sigC : cTokens;
+
+  // Check recall of query tokens in candidate
+  let matchedQ = 0;
+  for (const t of qToCheck) {
+    if (cSet.has(t)) matchedQ++;
+  }
+  const recallQ = matchedQ / qToCheck.length;
+
+  // For short titles (1-2 sig words), ALL significant words must match
+  if (qToCheck.length <= 2 && recallQ < 1.0) {
+    return -999;
+  }
+  // For longer titles, at least 75% of words must match
+  if (recallQ < 0.75) {
+    return -999;
+  }
+
+  // Check candidate precision (candidate should not contain extra extraneous words)
+  let matchedC = 0;
+  for (const t of cToCheck) {
+    if (qSet.has(t)) matchedC++;
+  }
+  const precisionC = matchedC / cToCheck.length;
+  if (cToCheck.length > qToCheck.length && precisionC < 0.6) {
+    return -999;
+  }
+
+  // Calculate final score
+  let score = 100;
+  if (normC === normQ) score += 400;
+  else if (cleanC === cleanQ) score += 300;
+
+  if (qYear && cYear) {
+    const diff = Math.abs(cYear - qYear);
+    if (diff === 0) score += 100;
+    else if (diff === 1) score += 50;
+    else if (diff === 2) score -= 30;
+  }
+
+  score += Math.round(recallQ * 100) + Math.round(precisionC * 50);
   return score;
 }
 
@@ -247,9 +295,9 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
 
     rows.sort((a, b) => scoreCandidate(b, resolvedTitle, resolvedYear, type) - scoreCandidate(a, resolvedTitle, resolvedYear, type));
     const matched = rows[0];
-    const bestScore = scoreCandidate(matched, resolvedTitle, resolvedYear, type);
+    const bestScore = matched ? scoreCandidate(matched, resolvedTitle, resolvedYear, type) : -999;
 
-    if (bestScore < 75) {
+    if (!matched || bestScore < 150) {
       streamCache.set(cacheKey, { at: Date.now(), streams: [] });
       return [];
     }
@@ -397,6 +445,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
         return {
           id: `${targetMovieId}_${langCode}_${audioIdx}`,
           name: `Castle [${displayLangName}] · ${quality}`,
+          matchedTitle: matched?.title,
           language: langCode,
           languageName: displayLangName,
           audioIndex: audioIdx,
@@ -456,6 +505,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
             streams.push({
               id: `${targetMovieId}_shared`,
               name: `Castle [Shared] · ${quality}`,
+              matchedTitle: matched?.title,
               language: "und",
               languageName: "Shared",
               quality,

@@ -841,16 +841,25 @@ export default function WatchPlayer({
         q.set('key', 'streak_stream_secret_2026')
         const healthyWorkers = [
           'https://stream-proxy-4.4movie567890.workers.dev/castle',
+          'https://streak-stream-proxy.bharat93065.workers.dev/castle',
           'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
-          'https://streak-stream-proxy.bharat93065.workers.dev/castle',
-        ].sort(() => Math.random() - 0.5)
+        ]
         for (const ep of healthyWorkers) {
           try {
             const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3000) })
             if (res.ok) {
               const data = await res.json()
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                // Client-side title sanity check: reject if worker returned an unrelated film
+                if (data.matchedTitle && title) {
+                  const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
+                  const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+                  if (normReq !== normMatched && !normMatched.includes(normReq)) {
+                    console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+                    return []
+                  }
+                }
                 const validStreams = data.streams.filter((s) => {
                   const u = (s.rawUrl || s.url || '').toLowerCase()
                   return !u.includes('preview') && !u.includes('_preview_')
@@ -859,7 +868,7 @@ export default function WatchPlayer({
                   return validStreams
                 }
               }
-              // If Castle responded cleanly that it has no streams, don't waste time on redundant mirrors
+              // If primary worker cleanly determined no match, stop trying older mirrors that might guess wrong
               if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
                 return []
               }
@@ -885,10 +894,10 @@ export default function WatchPlayer({
 
         const healthyWorkers = [
           'https://stream-proxy-4.4movie567890.workers.dev/hubcloud',
+          'https://streak-stream-proxy.bharat93065.workers.dev/hubcloud',
           'https://stream-proxy-2.bharatbansal583.workers.dev/hubcloud',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/hubcloud',
-          'https://streak-stream-proxy.bharat93065.workers.dev/hubcloud',
-        ].sort(() => Math.random() - 0.5)
+        ]
 
         for (const ep of healthyWorkers) {
           try {
@@ -896,7 +905,19 @@ export default function WatchPlayer({
             if (res.ok) {
               const data = await res.json()
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                // Client-side title sanity check: reject if worker returned an unrelated film
+                if (data.matchedTitle && title) {
+                  const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
+                  const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+                  if (normReq !== normMatched && !normMatched.includes(normReq)) {
+                    console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+                    return []
+                  }
+                }
                 return data.streams
+              }
+              if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
+                return []
               }
             }
           } catch {
