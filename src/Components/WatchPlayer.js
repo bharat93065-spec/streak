@@ -840,10 +840,10 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
         const healthyWorkers = [
-          'https://stream-proxy-4.4movie567890.workers.dev/castle',
           'https://streak-stream-proxy.bharat93065.workers.dev/castle',
           'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
+          'https://stream-proxy-4.4movie567890.workers.dev/castle',
         ]
         for (const ep of healthyWorkers) {
           try {
@@ -893,10 +893,10 @@ export default function WatchPlayer({
         q.set('key', 'streak_stream_secret_2026')
 
         const healthyWorkers = [
-          'https://stream-proxy-4.4movie567890.workers.dev/hubcloud',
           'https://streak-stream-proxy.bharat93065.workers.dev/hubcloud',
           'https://stream-proxy-2.bharatbansal583.workers.dev/hubcloud',
           'https://steep-hill-8c96.bharatbansal584.workers.dev/hubcloud',
+          'https://stream-proxy-4.4movie567890.workers.dev/hubcloud',
         ]
 
         for (const ep of healthyWorkers) {
