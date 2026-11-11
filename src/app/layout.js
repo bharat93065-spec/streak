@@ -257,13 +257,14 @@ export default function RootLayout({ children }) {
       'https://streak-stream-proxy.bharat93065.workers.dev'
     ];
 
-    function fetchWithFailover(subpath, isHls, init) {
+    function fetchWithFailover(subpath, isHls, init, routeOverride) {
       var shuffled = PROXIES.slice();
       function tryIdx(idx) {
         if (idx >= shuffled.length) {
           return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'All proxies exhausted' }), { status: 503 }));
         }
-        var pUrl = shuffled[idx] + (isHls ? '/hls-proxy' : '/castle') + subpath;
+        var route = routeOverride || (isHls ? '/hls-proxy' : '/castle');
+        var pUrl = shuffled[idx] + route + subpath;
         if (pUrl.indexOf('key=') === -1) {
           pUrl += (pUrl.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
         }
@@ -337,6 +338,21 @@ export default function RootLayout({ children }) {
             return res;
           }).catch(function(){
             return fetchWithFailover(restCastle, false, init);
+          });
+        }
+        var hubcloudIdx = url.indexOf('/api/hubcloud');
+        if(hubcloudIdx !== -1){
+          var restHub = url.slice(hubcloudIdx + 13);
+          return origFetch.call(this, input, init).then(function(res){
+            if(res && res.ok){
+              return res;
+            }
+            if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
+              return fetchWithFailover(restHub, false, init, '/hubcloud');
+            }
+            return res;
+          }).catch(function(){
+            return fetchWithFailover(restHub, false, init, '/hubcloud');
           });
         }
         // Intercept any worker proxy URL that returns 429 or 5xx and automatically failover

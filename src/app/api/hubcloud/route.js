@@ -342,35 +342,61 @@ export async function GET(request) {
     const streams = [];
     let postTitle = title;
 
-    // 2. Primary Provider: OneTouchTV (Fast 1080p HLS + 37 Subtitle Languages including Hindi)
+    // 1. Primary Provider: NetMirror (Multi-Audio HLS - Netflix, Prime, Hotstar)
     try {
-      const ot = await resolveOneTouch({ title, type, season, episode, year });
-      if (ot && ot.sources && ot.sources.length > 0) {
-        postTitle = ot.title || title;
-        const mainSource = ot.sources.find((s) => s.url) || ot.sources[0];
-        if (mainSource?.url) {
-          const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(mainSource.url)}`;
+      const nm = await resolveNetMirror({ title, type, season, episode });
+      if (nm && nm.video_link) {
+        postTitle = nm.title || title;
+        const proxyMasterUrl = `/api/hls-proxy?url=${encodeURIComponent(nm.video_link)}&referer=https%3A%2F%2Fnet52.cc`;
 
-          const subTracks = (ot.track || [])
-            .filter((t) => t.file)
-            .map((t) => ({
-              label: t.name || t.code || "Subtitle",
-              lang: (t.code || "en").toLowerCase(),
-              url: `/api/hls-proxy?url=${encodeURIComponent(t.file)}`,
-            }));
+        let audioTracks = [];
+        let subTracks = [];
+        try {
+          const mRes = await fetch(nm.video_link, {
+            headers: { Referer: "https://net52.cc", "User-Agent": UA },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (mRes.ok) {
+            const mText = await mRes.text();
+            audioTracks = [...mText.matchAll(/#EXT-X-MEDIA:TYPE=AUDIO.*?LANGUAGE="([^"]+)".*?NAME="([^"]+)".*?URI="([^"]+)"/g)]
+              .map((m) => ({ lang: m[1].toLowerCase(), name: m[2], uri: m[3] }));
+            subTracks = [...mText.matchAll(/#EXT-X-MEDIA:TYPE=SUBTITLES.*?NAME="([^"]+)".*?LANGUAGE="([^"]+)".*?URI="([^"]+)"/g)]
+              .map((m) => ({ label: m[1], lang: m[2].toLowerCase(), url: `/api/hls-proxy?url=${encodeURIComponent(m[3])}&referer=https%3A%2F%2Fnet52.cc` }));
+          }
+        } catch {
+          /* proceed */
+        }
 
-          const hasHindi = subTracks.some((s) => s.lang === "hi");
-          const hasEng = subTracks.some((s) => s.lang === "en");
-          const langBadge = hasHindi && hasEng ? "Hindi Subs + Multi-Lang" : (hasHindi ? "Hindi Subs" : "Multi-Subtitles");
+        const primaryLangDesc = audioTracks.length
+          ? audioTracks.map((a) => a.name.replace(/^\d+\.\s*/, "").replace(/^\[\d+\]\s*/, "")).slice(0, 3).join(", ")
+          : "Multi-Audio";
 
+        streams.push({
+          id: "netmirror-auto",
+          name: `MOON [${nm.label}] · 1080p`,
+          server: "MOON",
+          language: "hi",
+          languageName: `Multi-Audio (${primaryLangDesc})`,
+          quality: "1080p",
+          url: proxyMasterUrl,
+          rawUrl: nm.video_link,
+          type: "hls",
+          format: "hls",
+          subtitles: subTracks,
+        });
+
+        for (const a of audioTracks) {
+          const cleanName = a.name.replace(/^\d+\.\s*/, "").replace(/^\[\d+\]\s*/, "");
+          const langCode = a.lang.slice(0, 2);
           streams.push({
-            id: "onetouch-hls",
-            name: `Direct Stream · 1080p [No Ads]`,
-            language: hasHindi ? "hi" : "en",
-            languageName: langBadge,
+            id: `netmirror-${a.lang}`,
+            name: `MOON [${cleanName}] · 1080p`,
+            server: "MOON",
+            language: langCode,
+            languageName: cleanName,
             quality: "1080p",
-            url: proxyUrl,
-            rawUrl: mainSource.url,
+            url: `${proxyMasterUrl}&audio=${encodeURIComponent(a.lang)}`,
+            rawUrl: a.uri,
             type: "hls",
             format: "hls",
             subtitles: subTracks,
@@ -378,63 +404,40 @@ export async function GET(request) {
         }
       }
     } catch {
-      /* proceed to fallbacks */
+      /* proceed to OneTouch / HubCloud */
     }
 
-    // 3. Secondary Provider: NetMirror (Multi-Audio HLS)
+    // 2. Secondary Provider: OneTouchTV
     if (!streams.length) {
       try {
-        const nm = await resolveNetMirror({ title, type, season, episode });
-        if (nm && nm.video_link) {
-          postTitle = nm.title || title;
-          const proxyMasterUrl = `/api/hls-proxy?url=${encodeURIComponent(nm.video_link)}&referer=https%3A%2F%2Fnet52.cc`;
+        const ot = await resolveOneTouch({ title, type, season, episode, year });
+        if (ot && ot.sources && ot.sources.length > 0) {
+          const mainSource = ot.sources.find((s) => s.url) || ot.sources[0];
+          if (mainSource?.url && !mainSource.url.includes("hitv.ltd")) {
+            postTitle = ot.title || title;
+            const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(mainSource.url)}`;
 
-          let audioTracks = [];
-          let subTracks = [];
-          try {
-            const mRes = await fetch(nm.video_link, {
-              headers: { Referer: "https://net52.cc", "User-Agent": UA },
-              signal: AbortSignal.timeout(4000),
-            });
-            if (mRes.ok) {
-              const mText = await mRes.text();
-              audioTracks = [...mText.matchAll(/#EXT-X-MEDIA:TYPE=AUDIO.*?LANGUAGE="([^"]+)".*?NAME="([^"]+)".*?URI="([^"]+)"/g)]
-                .map((m) => ({ lang: m[1].toLowerCase(), name: m[2], uri: m[3] }));
-              subTracks = [...mText.matchAll(/#EXT-X-MEDIA:TYPE=SUBTITLES.*?NAME="([^"]+)".*?LANGUAGE="([^"]+)".*?URI="([^"]+)"/g)]
-                .map((m) => ({ label: m[1], lang: m[2].toLowerCase(), url: `/api/hls-proxy?url=${encodeURIComponent(m[3])}&referer=https%3A%2F%2Fnet52.cc` }));
-            }
-          } catch {
-            /* proceed */
-          }
+            const subTracks = (ot.track || [])
+              .filter((t) => t.file)
+              .map((t) => ({
+                label: t.name || t.code || "Subtitle",
+                lang: (t.code || "en").toLowerCase(),
+                url: `/api/hls-proxy?url=${encodeURIComponent(t.file)}`,
+              }));
 
-          const primaryLangDesc = audioTracks.length
-            ? audioTracks.map((a) => a.name.replace(/^\d+\.\s*/, "").replace(/^\[\d+\]\s*/, "")).slice(0, 3).join(", ")
-            : "Multi-Audio";
+            const hasHindi = subTracks.some((s) => s.lang === "hi");
+            const hasEng = subTracks.some((s) => s.lang === "en");
+            const langBadge = hasHindi && hasEng ? "Hindi Subs + Multi-Lang" : (hasHindi ? "Hindi Subs" : "Multi-Subtitles");
 
-          streams.push({
-            id: "netmirror-auto",
-            name: `Multi-Audio · 1080p [${nm.label}]`,
-            language: "hi",
-            languageName: `Multi-Audio (${primaryLangDesc})`,
-            quality: "1080p",
-            url: proxyMasterUrl,
-            rawUrl: nm.video_link,
-            type: "hls",
-            format: "hls",
-            subtitles: subTracks,
-          });
-
-          for (const a of audioTracks) {
-            const cleanName = a.name.replace(/^\d+\.\s*/, "").replace(/^\[\d+\]\s*/, "");
-            const langCode = a.lang.slice(0, 2);
             streams.push({
-              id: `netmirror-${a.lang}`,
-              name: `${cleanName} Audio · 1080p [${nm.label}]`,
-              language: langCode,
-              languageName: cleanName,
+              id: "onetouch-hls",
+              name: `MOON Direct Stream · 1080p`,
+              server: "MOON",
+              language: hasHindi ? "hi" : "en",
+              languageName: langBadge,
               quality: "1080p",
-              url: `${proxyMasterUrl}&audio=${encodeURIComponent(a.lang)}`,
-              rawUrl: a.uri,
+              url: proxyUrl,
+              rawUrl: mainSource.url,
               type: "hls",
               format: "hls",
               subtitles: subTracks,
@@ -442,7 +445,7 @@ export async function GET(request) {
           }
         }
       } catch {
-        /* proceed to HubCloud */
+        /* proceed to fallbacks */
       }
     }
 

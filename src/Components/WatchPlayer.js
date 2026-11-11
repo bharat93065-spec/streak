@@ -881,6 +881,29 @@ export default function WatchPlayer({
         })
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
+        q.set('key', 'streak_stream_secret_2026')
+
+        const healthyWorkers = [
+          'https://stream-proxy-4.4movie567890.workers.dev/hubcloud',
+          'https://stream-proxy-2.bharatbansal583.workers.dev/hubcloud',
+          'https://steep-hill-8c96.bharatbansal584.workers.dev/hubcloud',
+          'https://streak-stream-proxy.bharat93065.workers.dev/hubcloud',
+        ].sort(() => Math.random() - 0.5)
+
+        for (const ep of healthyWorkers) {
+          try {
+            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
+            if (res.ok) {
+              const data = await res.json()
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
+            }
+          } catch {
+            /* try next endpoint on timeout or error */
+          }
+        }
+
         try {
           const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
           if (res.ok) {
