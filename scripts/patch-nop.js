@@ -47,3 +47,28 @@ if (fs.existsSync(workerIndexPath)) {
     console.log('[patch-nop] Successfully patched .vercel/output/static/_worker.js/index.js');
   }
 }
+
+// 3. Patch functions/**/*.func.js so that Next.js App Router recognizes API routes and doesn't return 404
+const functionsDir = path.join(__dirname, '../.vercel/output/static/_worker.js/__next-on-pages-dist__/functions');
+function patchFuncFiles(dir) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      patchFuncFiles(fullPath);
+    } else if (entry.name.endsWith('.func.js')) {
+      let code = fs.readFileSync(fullPath, 'utf8');
+      const pageMatch = code.match(/page:([\w$]+),body:/);
+      const reg = /(let\s+[\w$]+=await\s+[\w$]+\(\{waitUntil:[\w$]+\.waitUntil\},\(\)=>[\w$]+\._ENTRIES\[`middleware_\$\{([\w$]+)\.name\}`\])/;
+      if (pageMatch && reg.test(code) && !code.includes(".replace(/^app\\//")) {
+        const pageVar = pageMatch[1];
+        code = code.replace(reg, (_, m1, m2) => `if(!${pageVar}.name)${pageVar}.name="/" + ${m2}.name.replace(/^app\\//,"");${m1}`);
+        fs.writeFileSync(fullPath, code, 'utf8');
+        console.log(`[patch-nop] Successfully patched ${entry.name} (pageVar: ${pageVar})`);
+      }
+    }
+  }
+}
+patchFuncFiles(functionsDir);
+

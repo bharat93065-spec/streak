@@ -1,38 +1,105 @@
 'use client'
 import React, { useState } from 'react'
 import Link from 'next/link'
+import BrandLogo from './BrandLogo'
 
 export default function Footer({ style, showCaughtUp = true }) {
   const [modal, setModal] = useState(null)
+
+  const scrollToTop = () => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
 
   return (
     <footer className="SiteFooter" style={style}>
       {showCaughtUp && (
         <div className="footerCaughtUp">
-          <span>YOU&apos;RE ALL CAUGHT UP</span>
+          <div className="footerCaughtUpTrack">
+            <span className="footerCaughtUpLine" />
+            <div className="footerCaughtUpBadge">
+              <svg
+                className="footerCaughtUpCheck"
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>YOU&apos;RE ALL CAUGHT UP</span>
+            </div>
+            <span className="footerCaughtUpLine" />
+          </div>
         </div>
       )}
 
-      <div className="footerDivider" />
-
-      <div className="footerContent">
-        <div className="footerBrand">
-          <span className="footerBrandNum">4</span>
-          <span className="footerBrandWord">MOVIE</span>
+      <div className="footerInner">
+        <div className="footerBrandSection">
+          <Link href="/" className="footerBrandLink" aria-label="4Movie Home">
+            <BrandLogo className="footerBrandLogo" />
+          </Link>
+          <p className="footerTagline">Stream unlimited movies &amp; TV series free in HD</p>
         </div>
 
-        <p className="footerDisclaimer">
-          4Movie does not host, store, or distribute any media files. All content is sourced from third-party providers.
-        </p>
+        <nav className="footerNav" aria-label="Footer Navigation">
+          <div className="footerNavRow">
+            <Link href="/" className="footerNavLink">Home</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/movie" className="footerNavLink">Movies</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/tv" className="footerNavLink">TV Shows</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/discover" className="footerNavLink">Discover</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/list" className="footerNavLink">My List</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/search" className="footerNavLink">Search</Link>
+          </div>
+          <div className="footerLegalRow">
+            <Link href="/terms" className="footerLegalLink">Terms of Service</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/privacy" className="footerLegalLink">Privacy Policy</Link>
+            <span className="footerNavDot" aria-hidden="true">•</span>
+            <Link href="/dmca" className="footerLegalLink">DMCA Notice</Link>
+          </div>
+        </nav>
 
-        <div className="footerLinks">
-          <Link href="/terms">TERMS</Link>
-          <Link href="/privacy">PRIVACY</Link>
-          <Link href="/dmca">DMCA</Link>
+        <div className="footerDisclaimerBox">
+          <p className="footerDisclaimer">
+            4Movie does not host, store, or distribute any media files. All streams are aggregated from independent third-party sources.
+          </p>
         </div>
 
-        <div className="footerBadge">
-          <span className="footerPill">Freeform</span>
+        <div className="footerBottom">
+          <span className="footerCopyright">© {new Date().getFullYear()} 4Movie. All rights reserved.</span>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="footerBackToTop"
+            aria-label="Scroll back to top"
+          >
+            <span>Back to top</span>
+            <svg
+              viewBox="0 0 24 24"
+              width="13"
+              height="13"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="18 15 12 9 6 15" />
+            </svg>
+          </button>
         </div>
       </div>
 
