@@ -53,9 +53,6 @@ export default function Footer({ style }) {
               >
                 Official domains
               </button>
-              <Link href="/modules" className="footerLink">
-                API
-              </Link>
             </div>
           </div>
 
