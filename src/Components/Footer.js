@@ -1,9 +1,8 @@
 'use client'
 import React, { useState } from 'react'
 import Link from 'next/link'
-import BrandLogo from './BrandLogo'
 
-export default function Footer({ style, showCaughtUp = true }) {
+export default function Footer({ style }) {
   const [modal, setModal] = useState(null)
 
   const scrollToTop = () => {
@@ -14,90 +13,73 @@ export default function Footer({ style, showCaughtUp = true }) {
 
   return (
     <footer className="SiteFooter" style={style}>
-      {showCaughtUp && (
-        <div className="footerCaughtUp">
-          <div className="footerCaughtUpTrack">
-            <span className="footerCaughtUpLine" />
-            <div className="footerCaughtUpBadge">
-              <svg
-                className="footerCaughtUpCheck"
-                viewBox="0 0 24 24"
-                width="13"
-                height="13"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>YOU&apos;RE ALL CAUGHT UP</span>
-            </div>
-            <span className="footerCaughtUpLine" />
-          </div>
-        </div>
-      )}
+      <div className="footerDivider" />
 
-      <div className="footerInner">
-        <div className="footerBrandSection">
-          <Link href="/" className="footerBrandLink" aria-label="4Movie Home">
-            <BrandLogo className="footerBrandLogo" />
-          </Link>
-          <p className="footerTagline">Stream unlimited movies &amp; TV series free in HD</p>
-        </div>
-
-        <nav className="footerNav" aria-label="Footer Navigation">
-          <div className="footerNavRow">
-            <Link href="/" className="footerNavLink">Home</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/movie" className="footerNavLink">Movies</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/tv" className="footerNavLink">TV Shows</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/discover" className="footerNavLink">Discover</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/list" className="footerNavLink">My List</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/search" className="footerNavLink">Search</Link>
-          </div>
-          <div className="footerLegalRow">
-            <Link href="/terms" className="footerLegalLink">Terms of Service</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/privacy" className="footerLegalLink">Privacy Policy</Link>
-            <span className="footerNavDot" aria-hidden="true">•</span>
-            <Link href="/dmca" className="footerLegalLink">DMCA Notice</Link>
-          </div>
-        </nav>
-
-        <div className="footerDisclaimerBox">
+      <div className="footerContainer">
+        {/* Left Side: Legal disclaimer */}
+        <div className="footerLeft">
           <p className="footerDisclaimer">
-            4Movie does not host, store, or distribute any media files. All streams are aggregated from independent third-party sources.
+            4Movie does not host, upload, or store any files. Titles shown here are indexed automatically from public sources and third-party services. The media stays on those platforms — we only provide links.
           </p>
         </div>
 
-        <div className="footerBottom">
-          <span className="footerCopyright">© {new Date().getFullYear()} 4Movie. All rights reserved.</span>
+        {/* Right Side: Version/Copyright + Links + Back to top button */}
+        <div className="footerRight">
+          <div className="footerRightContent">
+            <div className="footerCopyright">
+              © {new Date().getFullYear()} 4Movie · v2.0.0
+            </div>
+            <div className="footerLinksRow">
+              <button
+                type="button"
+                className="footerLinkBtn"
+                onClick={() => setModal('help')}
+              >
+                Get help
+              </button>
+              <Link href="/terms" className="footerLink" onClick={(e) => { e.preventDefault(); setModal('terms') }}>
+                Terms
+              </Link>
+              <Link href="/privacy" className="footerLink" onClick={(e) => { e.preventDefault(); setModal('privacy') }}>
+                Privacy
+              </Link>
+              <Link href="/dmca" className="footerLink" onClick={(e) => { e.preventDefault(); setModal('dmca') }}>
+                DMCA
+              </Link>
+              <button
+                type="button"
+                className="footerLinkBtn"
+                onClick={() => setModal('domains')}
+              >
+                Official domains
+              </button>
+              <Link href="/modules" className="footerLink">
+                API
+              </Link>
+            </div>
+          </div>
+
+          {/* Circular Back to top button */}
           <button
             type="button"
             onClick={scrollToTop}
-            className="footerBackToTop"
-            aria-label="Scroll back to top"
+            className="footerScrollTopBtn"
+            aria-label="Back to top"
+            title="Back to top"
           >
-            <span>Back to top</span>
             <svg
               viewBox="0 0 24 24"
-              width="13"
-              height="13"
+              width="16"
+              height="16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="2.4"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <polyline points="18 15 12 9 6 15" />
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
             </svg>
           </button>
         </div>
@@ -108,15 +90,32 @@ export default function Footer({ style, showCaughtUp = true }) {
           <div className="footerModal" onClick={(e) => e.stopPropagation()}>
             <div className="footerModalHead">
               <h3>
+                {modal === 'help' && 'Need Help?'}
                 {modal === 'terms' && 'Terms of Service'}
                 {modal === 'privacy' && 'Privacy Policy'}
                 {modal === 'dmca' && 'DMCA & Copyright Notice'}
+                {modal === 'domains' && 'Official Domains'}
               </h3>
               <button type="button" className="footerModalClose" onClick={() => setModal(null)} aria-label="Close">
                 ✕
               </button>
             </div>
             <div className="footerModalBody">
+              {modal === 'help' && (
+                <div>
+                  <p>
+                    Having trouble with streaming or playback? Try switching between servers (EARTH, MOON, MARS) using the server selector in the player.
+                  </p>
+                  <p style={{ marginTop: '12px' }}>
+                    For inquiries, reporting broken streams, or technical support, reach out to us at:
+                  </p>
+                  <p style={{ marginTop: '8px' }}>
+                    <a href="mailto:contact@4movie.in" style={{ color: '#ff4d5a', fontWeight: '600', textDecoration: 'underline' }}>
+                      contact@4movie.in
+                    </a>
+                  </p>
+                </div>
+              )}
               {modal === 'terms' && (
                 <p>
                   4movie.in is a non-commercial web directory and search indexing platform. By using this service, you acknowledge that 4movie does not host, upload, or encode any video media files on its servers. All streams are embedded from publicly accessible third-party providers.
@@ -134,6 +133,19 @@ export default function Footer({ style, showCaughtUp = true }) {
                   </p>
                   <p style={{ marginTop: '10px' }}>
                     If you are a copyright owner and wish to request the removal of indexed links, please email <strong>contact@4movie.in</strong> with the relevant title information.
+                  </p>
+                </div>
+              )}
+              {modal === 'domains' && (
+                <div>
+                  <p>Always make sure you are accessing the verified, official mirrors of 4Movie:</p>
+                  <ul style={{ marginTop: '10px', paddingLeft: '20px', lineHeight: '1.8' }}>
+                    <li><strong>https://4movie.in</strong> (Primary Domain)</li>
+                    <li><strong>https://www.4movie.in</strong> (Main Mirror)</li>
+                    <li><strong>https://streak-app.pages.dev</strong> (Cloudflare Direct Mirror)</li>
+                  </ul>
+                  <p style={{ marginTop: '10px', color: '#9ca3af', fontSize: '0.85rem' }}>
+                    Beware of unofficial clones or phishing mirrors asking for credentials or payments.
                   </p>
                 </div>
               )}
