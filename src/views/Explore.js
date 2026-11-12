@@ -94,7 +94,7 @@ const LENGTHS = [
 ]
 
 const SERVICES = [
-  { value: '', label: 'All Services' },
+  { value: '', label: 'All Platforms' },
   { value: '8', label: 'Netflix' },
   { value: '337', label: 'Disney+' },
   { value: '350', label: 'Apple TV+' },
@@ -109,20 +109,6 @@ const SORTS = [
   { value: 'vote_average.desc', label: 'Highest rated' },
   { value: 'release_date.desc', label: 'Newest release' },
   { value: 'release_date.asc', label: 'Oldest' },
-]
-
-const QUICK_TAGS = [
-  { id: 'trending', label: 'Trending', emoji: '🔥', type: 'preset' },
-  { id: 'top-rated', label: 'Top Rated', emoji: '⭐', type: 'preset' },
-  { id: 'action', label: 'Action', emoji: '🍿', type: 'genre', movieGenre: '28', tvGenre: '10759' },
-  { id: 'scifi', label: 'Sci-Fi', emoji: '🚀', type: 'genre', movieGenre: '878', tvGenre: '10765' },
-  { id: 'comedy', label: 'Comedy', emoji: '😂', type: 'genre', movieGenre: '35', tvGenre: '35' },
-  { id: 'horror', label: 'Horror', emoji: '😱', type: 'genre', movieGenre: '27', tvGenre: '9648' },
-  { id: 'animation', label: 'Animation', emoji: '🎨', type: 'genre', movieGenre: '16', tvGenre: '16' },
-  { id: 'netflix', label: 'Netflix', emoji: '🔴', type: 'service', serviceId: '8' },
-  { id: 'disney', label: 'Disney+', emoji: '🏰', type: 'service', serviceId: '337' },
-  { id: 'max', label: 'Max', emoji: '🟣', type: 'service', serviceId: '1899' },
-  { id: 'prime', label: 'Prime Video', emoji: '📦', type: 'service', serviceId: '9' },
 ]
 
 function toCards(results) {
@@ -541,48 +527,6 @@ export default function Explore() {
 
   const hasActiveFilters = Boolean(genre || year || rating || language || length || service)
 
-  function isTagActive(tag) {
-    if (tag.id === 'trending') {
-      return sort === 'popularity.desc' && !genre && !rating && !service
-    }
-    if (tag.id === 'top-rated') {
-      return sort === 'vote_average.desc' || rating === '8' || rating === '7'
-    }
-    if (tag.type === 'genre') {
-      const targetGenre = type === 'tv' ? tag.tvGenre : tag.movieGenre
-      return String(genre) === String(targetGenre)
-    }
-    if (tag.type === 'service') {
-      return String(service) === String(tag.serviceId)
-    }
-    return false
-  }
-
-  function handleQuickTagClick(tag) {
-    const active = isTagActive(tag)
-    if (active) {
-      if (tag.id === 'trending' || tag.id === 'top-rated') {
-        setFilters({ sort: 'popularity.desc', rating: '' })
-      } else if (tag.type === 'genre') {
-        setFilters({ genre: '' })
-      } else if (tag.type === 'service') {
-        setFilters({ service: '' })
-      }
-      return
-    }
-
-    if (tag.id === 'trending') {
-      setFilters({ sort: 'popularity.desc', genre: '', rating: '', service: '' })
-    } else if (tag.id === 'top-rated') {
-      setFilters({ sort: 'vote_average.desc', rating: '7' })
-    } else if (tag.type === 'genre') {
-      const targetGenre = type === 'tv' ? tag.tvGenre : tag.movieGenre
-      setFilters({ genre: targetGenre })
-    } else if (tag.type === 'service') {
-      setFilters({ service: tag.serviceId })
-    }
-  }
-
   const toggleDropdown = (name) => {
     setActiveDropdown((prev) => (prev === name ? null : name))
   }
@@ -591,23 +535,18 @@ export default function Explore() {
     <>
       <Header />
       <main className="discoverPage">
-        {/* Modern Cinema Hub Hero Header */}
+        {/* Modern Clean Cinema Hero */}
         <header className="discoverHero">
           <div className="discoverHeroGlow" aria-hidden="true" />
           <div className="discoverHeroContent">
-            <div className="discoverBadge">
-              <span className="discoverBadgeDot" />
-              <Icon name="sparkles" />
-              <span>EXPLORE CINEMA</span>
-            </div>
             <h1 className="discoverHeroTitle">Explore &amp; Discover</h1>
             <p className="discoverHeroSubtitle">
-              Browse top trending movies and series, filter by streaming platform, release year, or rating.
+              Browse movies and TV series across genres, release years, ratings, and streaming platforms.
             </p>
           </div>
         </header>
 
-        {/* Control Toolbar: Media Segment + Sort */}
+        {/* Control Toolbar: Media Segment + Actions (Pick One + Sort) */}
         <div className="discoverToolbar">
           {/* Media Segment: [ 🎬 Movies | 📺 TV Series ] */}
           <div className="discoverMediaSegment" role="tablist" aria-label="Media type">
@@ -633,44 +572,41 @@ export default function Explore() {
             </button>
           </div>
 
-          {/* Sort Dropdown */}
-          <div className="discoverSortWrapper">
-            <span className="discoverSortLabel">Sort by:</span>
-            <DropdownPill
-              label="Sort"
-              icon="sliders"
-              activeLabel={activeSortLabel}
-              options={SORTS}
-              value={sort}
-              onChange={(val) => setFilters({ sort: val })}
-              isOpen={activeDropdown === 'sort'}
-              onToggle={() => toggleDropdown('sort')}
-              align="right"
-              allowClear={false}
-            />
+          <div className="discoverToolbarRight">
+            <button
+              type="button"
+              className="discoverPickBtn"
+              onClick={() => setSurpriseOpen(true)}
+              aria-label="Pick one for me"
+              title="Surprise me with a random title"
+            >
+              <span className="diceIconWrap">
+                <Icon name="dice" />
+              </span>
+              <span>Pick One For Me</span>
+            </button>
+
+            {/* Sort Dropdown */}
+            <div className="discoverSortWrapper">
+              <span className="discoverSortLabel">Sort by:</span>
+              <DropdownPill
+                label="Sort"
+                icon="sliders"
+                activeLabel={activeSortLabel}
+                options={SORTS}
+                value={sort}
+                onChange={(val) => setFilters({ sort: val })}
+                isOpen={activeDropdown === 'sort'}
+                onToggle={() => toggleDropdown('sort')}
+                align="right"
+                allowClear={false}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Quick Discovery Tags Rail */}
-        <div className="discoverQuickRail" role="region" aria-label="Quick filters">
-          {QUICK_TAGS.map((tag) => {
-            const isActive = isTagActive(tag)
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                className={`discoverQuickTag ${isActive ? 'is-active' : ''}`}
-                onClick={() => handleQuickTagClick(tag)}
-              >
-                {tag.emoji && <span className="tagEmoji">{tag.emoji}</span>}
-                <span>{tag.label}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Detailed Filter Pills Bar */}
-        <div className="discoverFilterBar">
+        {/* Filter Pills Bar + Live Count Row */}
+        <div className="discoverFilterRow">
           <div className="discoverFilterScroll">
             <DropdownPill
               label="Genre"
@@ -728,7 +664,7 @@ export default function Explore() {
             />
 
             <DropdownPill
-              label="Service"
+              label="Platform"
               icon="tv"
               activeLabel={activeServiceLabel}
               options={SERVICES}
@@ -750,28 +686,13 @@ export default function Explore() {
               </button>
             )}
           </div>
-        </div>
 
-        {/* Sub-header row: Live Count & [ Pick One For Me ] */}
-        <div className="discoverSubhead">
           <div className="discoverTitleCount">
             <span className="countPulseDot" aria-hidden="true" />
             <span className="countNumber">
               {total >= 10000 ? '10,000+ titles available' : `${total.toLocaleString()} titles available`}
             </span>
           </div>
-
-          <button
-            type="button"
-            className="discoverPickBtn"
-            onClick={() => setSurpriseOpen(true)}
-            aria-label="Pick one for me"
-          >
-            <span className="diceIconWrap">
-              <Icon name="dice" />
-            </span>
-            <span>Pick One For Me</span>
-          </button>
         </div>
 
         {/* Search query banner if active search */}
