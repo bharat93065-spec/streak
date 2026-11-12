@@ -10002,91 +10002,132 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 /* =====================================================================
-   SEARCH PAGE (7movies style)
+   SEARCH PAGE (4Movie Universal Search)
    ===================================================================== */
 .searchPage {
     min-height: 100vh;
-    padding-top: calc(var(--header-h, 72px) + 36px);
-    padding-left: clamp(20px, 5vw, 64px);
-    padding-right: clamp(20px, 5vw, 64px);
+    padding-top: calc(var(--header-h, 72px) + 24px);
+    padding-left: clamp(16px, 3.5vw, 48px);
+    padding-right: clamp(16px, 3.5vw, 48px);
     padding-bottom: 90px;
-    max-width: 1440px;
+    max-width: 1720px;
     margin: 0 auto;
-    background-color: #0d0a0b;
+    position: relative;
 }
 
 /* Hero Section */
 .searchHero {
+    position: relative;
     text-align: center;
-    margin-bottom: 44px;
+    margin-bottom: 38px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    padding: 16px 0 10px 0;
 }
 
-.searchTag {
+.searchHeroGlow {
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 480px;
+    height: 240px;
+    background: radial-gradient(circle, rgba(229, 9, 20, 0.16) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(50px);
+}
+
+.searchBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 14px;
+    border-radius: 9999px;
+    background: rgba(229, 9, 20, 0.10);
+    border: 1px solid rgba(229, 9, 20, 0.28);
+    color: #ff6b6b;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.2em;
-    color: rgba(255, 255, 255, 0.42);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
+}
+
+.searchBadgeDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e50914;
+    box-shadow: 0 0 8px #e50914;
+    animation: discoverPulse 2s infinite ease-in-out;
 }
 
 .searchHeroTitle {
-    font-size: clamp(2.6rem, 5.2vw, 4.1rem);
+    font-size: clamp(28px, 3.8vw, 44px);
     font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
-    color: #ffffff;
-    margin-bottom: 12px;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin: 0 0 8px 0;
+    background: linear-gradient(180deg, #ffffff 40%, #cbd5e1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+    z-index: 1;
 }
 
 .searchHeroSubtitle {
-    font-size: 15px;
-    color: #8e8e93;
-    font-weight: 400;
+    font-size: clamp(13px, 1.3vw, 14.5px);
+    color: #94a3b8;
     line-height: 1.5;
     max-width: 620px;
-    margin: 0 auto 34px auto;
+    margin: 0 auto 26px auto;
+    position: relative;
+    z-index: 1;
 }
 
 /* Search Bar Input Container */
 .searchBarContainer {
     position: relative;
     width: 100%;
-    max-width: 640px;
+    max-width: 660px;
     margin: 0 auto;
+    z-index: 2;
 }
 
 .searchBarInput {
     width: 100%;
-    height: 52px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 9999px;
-    padding: 0 48px 0 50px;
+    height: 54px;
+    background: rgba(18, 19, 26, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 0 80px 0 52px;
     font-size: 15.5px;
     color: #ffffff;
     outline: none;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .searchBarInput::placeholder {
-    color: #55555c;
-    font-size: 15px;
+    color: #64748b;
+    font-size: 14.5px;
 }
 
 .searchBarInput:hover {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(22, 23, 32, 0.9);
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
 .searchBarInput:focus {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.28);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    background: rgba(24, 25, 36, 0.98);
+    border-color: rgba(229, 9, 20, 0.55);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(229, 9, 20, 0.25);
 }
 
 .searchBarIcon,
@@ -10095,7 +10136,7 @@ body:has(:fullscreen) .HeaderNav {
     left: 18px;
     top: 50%;
     transform: translateY(-50%);
-    color: #71717a;
+    color: #e50914;
     width: 24px;
     height: 24px;
     display: flex;
@@ -10106,18 +10147,13 @@ body:has(:fullscreen) .HeaderNav {
     padding: 0;
     cursor: pointer;
     border-radius: 50%;
-    transition: all 0.2s ease;
-    z-index: 2;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    z-index: 3;
     pointer-events: auto;
 }
 
 .searchBarIconBtn:hover {
-    color: #ffffff;
-    transform: translateY(-50%) scale(1.1);
-}
-
-.searchBarIconBtn:active {
-    transform: translateY(-50%) scale(0.95);
+    transform: translateY(-50%) scale(1.15);
 }
 
 .searchBarIcon svg,
@@ -10126,18 +10162,43 @@ body:has(:fullscreen) .HeaderNav {
     height: 18px;
 }
 
+.searchKeyHint {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.searchKeyHint kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 2px 7px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
 .searchBarSpinner {
     position: absolute;
-    right: 20px;
+    right: 18px;
     top: 50%;
     transform: translateY(-50%);
     width: 18px;
     height: 18px;
     border: 2px solid rgba(255, 255, 255, 0.2);
-    border-top-color: #ffffff;
+    border-top-color: #e50914;
     border-radius: 50%;
     animation: searchSpin 0.7s linear infinite;
     pointer-events: none;
+    z-index: 3;
 }
 
 @keyframes searchSpin {
@@ -10146,68 +10207,143 @@ body:has(:fullscreen) .HeaderNav {
 
 .searchBarClearBtn {
     position: absolute;
-    right: 16px;
+    right: 14px;
     top: 50%;
     transform: translateY(-50%);
-    background: transparent;
+    background: rgba(255, 255, 255, 0.1);
     border: none;
-    color: #94a3b8;
-    width: 28px;
-    height: 28px;
+    color: #cbd5e1;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-    z-index: 2;
+    transition: background 0.15s, color 0.15s, transform 0.15s;
+    z-index: 3;
     pointer-events: auto;
 }
 
 .searchBarClearBtn:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(229, 9, 20, 0.6);
     color: #ffffff;
+    transform: translateY(-50%) scale(1.1);
 }
 
 .searchBarClearBtn svg {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
 }
 
-/* Filter pills when searching */
+/* Quick Trending Suggestions */
+.searchQuickSuggestions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    z-index: 1;
+}
+
+.searchSuggestionsLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.searchSuggestionsList {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.searchSuggestionChip {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.searchSuggestionChip:hover {
+    background: rgba(229, 9, 20, 0.14);
+    border-color: rgba(229, 9, 20, 0.45);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Filter tabs when searching */
 .searchFilterPills {
     display: inline-flex;
     align-items: center;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(18, 19, 26, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 9999px;
-    padding: 3px;
-    gap: 3px;
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
     margin-top: 22px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    z-index: 1;
 }
 
 .searchFilterPill {
-    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid transparent;
     background: transparent;
     color: #94a3b8;
     font-size: 13px;
-    font-weight: 500;
-    padding: 6px 16px;
-    border-radius: 9999px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 9px;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     white-space: nowrap;
 }
 
+.searchFilterPill .ic {
+    width: 14px;
+    height: 14px;
+    opacity: 0.8;
+}
+
 .searchFilterPill:hover {
     color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .searchFilterPill.is-active {
-    background: #ffffff;
-    color: #000000;
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.95), rgba(185, 8, 17, 0.95));
+    color: #ffffff;
+    border-color: rgba(255, 120, 120, 0.25);
+    box-shadow: 0 3px 14px rgba(229, 9, 20, 0.4);
+}
+
+.searchFilterPill.is-active .ic {
+    opacity: 1;
+}
+
+.searchFilterPill .pillBadge {
+    font-size: 11px;
     font-weight: 700;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    padding: 1px 6px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: inherit;
 }
 
 /* Results & Trending Sections */
@@ -10220,13 +10356,16 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center;
     justify-content: space-between;
     margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .searchSectionTitle {
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.01em;
+    margin: 0;
 }
 
 .searchSectionCount {
@@ -10235,18 +10374,31 @@ body:has(:fullscreen) .HeaderNav {
     font-weight: 500;
 }
 
-/* Media Grid: 5 columns default matching 7movies screenshot */
+.searchTrendingTitleGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.searchTrendingSubtitle {
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+/* 6-Column Grid */
 .searchGrid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 16px;
+    margin-bottom: 30px;
 }
 
 .searchGrid .movieCard {
     margin: 0;
     width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
     background: #14141c;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -10257,7 +10409,7 @@ body:has(:fullscreen) .HeaderNav {
 .searchGrid .movieCard:hover,
 .searchGrid .movieCard:focus-visible {
     transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7), 0 0 16px rgba(229, 9, 20, 0.22);
 }
 
 .searchGrid .movieCard img {
@@ -10265,7 +10417,7 @@ body:has(:fullscreen) .HeaderNav {
     height: 100%;
     aspect-ratio: 2 / 3;
     object-fit: cover;
-    border-radius: 14px;
+    border-radius: 12px;
     display: block;
 }
 
@@ -10287,7 +10439,7 @@ body:has(:fullscreen) .HeaderNav {
 .searchSkel {
     width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: 14px;
+    border-radius: 12px;
     background: linear-gradient(90deg, #181922 25%, #242533 50%, #181922 75%);
     background-size: 200% 100%;
     animation: searchSkelShimmer 1.4s infinite;
@@ -10344,49 +10496,114 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 /* Responsive Grid Breakpoints */
-@media (max-width: 1200px) {
+@media (max-width: 1440px) {
     .searchGrid {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(6, 1fr);
         gap: 14px;
     }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
     .searchGrid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+    }
+}
+
+@media (max-width: 960px) {
+    .searchGrid {
+        grid-template-columns: repeat(4, 1fr);
         gap: 12px;
     }
 }
 
 @media (max-width: 768px) {
     .searchPage {
-        padding-top: calc(var(--header-h, 72px) + 20px);
+        padding-top: calc(var(--header-h, 72px) + 10px) !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
         padding-bottom: 60px;
     }
 
     .searchHero {
-        margin-bottom: 32px;
-    }
-
-    .searchHeroSubtitle {
-        font-size: 14px;
-        margin-bottom: 24px;
-    }
-
-    .searchBarInput {
-        height: 50px;
-        font-size: 15px;
-    }
-}
-
-@media (max-width: 600px) {
-    .searchGrid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
+        margin-bottom: 22px;
+        padding: 8px 0;
     }
 
     .searchHeroTitle {
-        font-size: 2rem;
+        font-size: 24px;
+    }
+
+    .searchHeroSubtitle {
+        font-size: 12.5px;
+        margin-bottom: 18px;
+    }
+
+    .searchBarInput {
+        height: 48px;
+        font-size: 14px;
+        border-radius: 12px;
+        padding: 0 46px 0 46px;
+    }
+
+    .searchKeyHint {
+        display: none !important;
+    }
+
+    .searchQuickSuggestions {
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+        margin-top: 12px;
+        width: 100%;
+    }
+
+    .searchQuickSuggestions::-webkit-scrollbar {
+        display: none;
+    }
+
+    .searchFilterPills {
+        max-width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        margin-top: 14px;
+        padding: 3px;
+    }
+
+    .searchFilterPills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .searchFilterPill {
+        padding: 5px 12px;
+        font-size: 12px;
+        flex-shrink: 0;
+    }
+
+    .searchGrid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 9px !important;
+    }
+
+    .searchGrid .movieCard {
+        border-radius: 9px !important;
+    }
+
+    .searchGrid .movieCard img {
+        border-radius: 9px !important;
+    }
+
+    .searchSectionTitle {
+        font-size: 18px;
+    }
+
+    .searchTrendingSubtitle {
+        display: none;
     }
 }
 
@@ -10435,11 +10652,11 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchPeopleTitle {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
     color: #94a3b8;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     margin-bottom: 14px;
 }
 
@@ -10456,10 +10673,10 @@ body:has(:fullscreen) .HeaderNav {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 9999px;
-    padding: 6px 18px 6px 6px;
+    padding: 5px 16px 5px 5px;
     cursor: pointer;
     white-space: nowrap;
     flex-shrink: 0;
@@ -10469,15 +10686,15 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchPersonCard:hover {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(229, 9, 20, 0.14);
+    border-color: rgba(229, 9, 20, 0.45);
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .searchPersonImg {
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
@@ -10504,7 +10721,7 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchPersonName {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     color: #ffffff;
     line-height: 1.25;

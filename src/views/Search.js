@@ -10,6 +10,17 @@ import { smartSearch, normalizeCard } from '../lib/searchUtils'
 
 const API = '/api/tmdb'
 
+const POPULAR_SEARCHES = [
+  'Stranger Things',
+  'The Batman',
+  'Rings of Power',
+  'Godzilla',
+  'Spider-Man',
+  'Demon Slayer',
+  'Oppenheimer',
+  'Interstellar',
+]
+
 function toCards(results) {
   return (results || [])
     .map(normalizeCard)
@@ -93,11 +104,28 @@ export default function Search() {
     }
   }, [])
 
-  // Focus input on desktop
+  // Focus input on desktop & keyboard shortcuts (Cmd+K, Ctrl+K, or /)
   useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth > 768) {
       inputRef.current?.focus()
     }
+
+    function handleKeyDown(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        inputRef.current?.focus()
+        inputRef.current?.select()
+      } else if (
+        e.key === '/' &&
+        document.activeElement !== inputRef.current &&
+        !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)
+      ) {
+        e.preventDefault()
+        inputRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
   // Track initial mount to prevent race conditions with URL state
@@ -244,12 +272,17 @@ export default function Search() {
     <>
       <Header />
       <main className="searchPage">
-        {/* Hero Search Section */}
+        {/* Cinema Universal Search Hero */}
         <div className="searchHero">
-          <span className="searchTag">4MOVIE SEARCH</span>
-          <h1 className="searchHeroTitle">What are you watching?</h1>
+          <div className="searchHeroGlow" aria-hidden="true" />
+          <div className="searchBadge">
+            <span className="searchBadgeDot" />
+            <Icon name="search" />
+            <span>UNIVERSAL SEARCH</span>
+          </div>
+          <h1 className="searchHeroTitle">Find Any Movie or Series</h1>
           <p className="searchHeroSubtitle">
-            Search movies and TV shows, then pick up exactly where you left off.
+            Search across thousands of movies, TV series, anime, actors, and directors.
           </p>
 
           <form
@@ -272,7 +305,7 @@ export default function Search() {
               type="text"
               name="q"
               className="searchBarInput"
-              placeholder="Search movies, shows, people..."
+              placeholder="Search movies, TV shows, anime, people..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -283,7 +316,7 @@ export default function Search() {
               }}
               autoComplete="off"
               spellCheck="false"
-              aria-label="Search movies, shows, people"
+              aria-label="Search movies, TV shows, anime, people"
             />
             {isSearching && <span className="searchBarSpinner" aria-hidden="true" />}
             {query && !isSearching && (
@@ -296,7 +329,34 @@ export default function Search() {
                 <Icon name="x" />
               </button>
             )}
+            {!query && (
+              <div className="searchKeyHint" aria-hidden="true">
+                <kbd>⌘K</kbd>
+              </div>
+            )}
           </form>
+
+          {/* Quick Trending Suggestions when query is empty */}
+          {!query && (
+            <div className="searchQuickSuggestions">
+              <span className="searchSuggestionsLabel">Trending searches:</span>
+              <div className="searchSuggestionsList">
+                {POPULAR_SEARCHES.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    className="searchSuggestionChip"
+                    onClick={() => {
+                      setQuery(term)
+                      performSearch(term)
+                    }}
+                  >
+                    <span>{term}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Filter Pills when query is active */}
           {query.trim().length > 0 && (results.length > 0 || people.length > 0) && (
@@ -306,7 +366,8 @@ export default function Search() {
                 className={`searchFilterPill ${filterType === 'all' ? 'is-active' : ''}`}
                 onClick={() => setFilterType('all')}
               >
-                All ({totalCount})
+                <span>All</span>
+                <span className="pillBadge">{totalCount}</span>
               </button>
               {movieCount > 0 && (
                 <button
@@ -314,7 +375,9 @@ export default function Search() {
                   className={`searchFilterPill ${filterType === 'movie' ? 'is-active' : ''}`}
                   onClick={() => setFilterType('movie')}
                 >
-                  Movies ({movieCount})
+                  <Icon name="film" />
+                  <span>Movies</span>
+                  <span className="pillBadge">{movieCount}</span>
                 </button>
               )}
               {tvCount > 0 && (
@@ -323,7 +386,9 @@ export default function Search() {
                   className={`searchFilterPill ${filterType === 'tv' ? 'is-active' : ''}`}
                   onClick={() => setFilterType('tv')}
                 >
-                  TV Shows ({tvCount})
+                  <Icon name="tv" />
+                  <span>TV Series</span>
+                  <span className="pillBadge">{tvCount}</span>
                 </button>
               )}
               {peopleCount > 0 && (
@@ -332,7 +397,9 @@ export default function Search() {
                   className={`searchFilterPill ${filterType === 'people' ? 'is-active' : ''}`}
                   onClick={() => setFilterType('people')}
                 >
-                  People ({peopleCount})
+                  <Icon name="user" />
+                  <span>People</span>
+                  <span className="pillBadge">{peopleCount}</span>
                 </button>
               )}
             </div>
@@ -362,7 +429,7 @@ export default function Search() {
             {/* People & Cast Row if found */}
             {people.length > 0 && (filterType === 'all' || filterType === 'people') && (
               <div className="searchPeopleSection">
-                <h3 className="searchPeopleTitle">People & Cast</h3>
+                <h3 className="searchPeopleTitle">People &amp; Cast</h3>
                 <div className="searchPeopleRow">
                   {people.map((p) => (
                     <button
@@ -429,7 +496,11 @@ export default function Search() {
         {!query.trim() && (
           <div className="searchSection">
             <div className="searchSectionHeader">
-              <h2 className="searchSectionTitle">Trending now</h2>
+              <div className="searchTrendingTitleGroup">
+                <span className="countPulseDot" aria-hidden="true" />
+                <h2 className="searchSectionTitle">Trending Right Now</h2>
+              </div>
+              <span className="searchTrendingSubtitle">Most watched today on 4Movie</span>
             </div>
 
             {loadingTrending && trending.length === 0 ? (
