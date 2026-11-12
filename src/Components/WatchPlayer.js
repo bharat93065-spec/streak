@@ -839,44 +839,48 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
-        const healthyWorkers = [
-          'https://streak-stream-proxy.bharat93065.workers.dev/castle',
-          'https://stream-proxy-2.bharatbansal583.workers.dev/castle',
-          'https://steep-hill-8c96.bharatbansal584.workers.dev/castle',
-          'https://stream-proxy-4.4movie567890.workers.dev/castle',
-        ]
-        for (const ep of healthyWorkers) {
-          try {
-            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3000) })
-            if (res.ok) {
-              const data = await res.json()
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                // Client-side title sanity check: reject if worker returned an unrelated film
-                if (data.matchedTitle && title) {
-                  const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
-                  const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
-                  if (normReq !== normMatched && !normMatched.includes(normReq)) {
-                    console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-                    return []
-                  }
-                }
-                const validStreams = data.streams.filter((s) => {
-                  const u = (s.rawUrl || s.url || '').toLowerCase()
-                  return !u.includes('preview') && !u.includes('_preview_')
-                })
-                if (validStreams.length > 0) {
-                  return validStreams
-                }
-              }
-              // If primary worker cleanly determined no match, stop trying older mirrors that might guess wrong
-              if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
-                return []
-              }
+        // 1. First try local Edge API route (/api/castle) which runs strict candidate scoring
+        try {
+          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              const validStreams = data.streams.filter((s) => {
+                const u = (s.rawUrl || s.url || '').toLowerCase()
+                return !u.includes('preview') && !u.includes('_preview_')
+              })
+              if (validStreams.length > 0) return validStreams
             }
-          } catch {
-            /* try next endpoint only on network timeout or fetch error */
+            // If local edge cleanly determined no match, stop immediately so we don't guess wrong on older mirrors
+            if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
+              return []
+            }
           }
-        }
+        } catch {}
+
+        // 2. Fallback to Main Account 1 worker (streak-stream-proxy) with strict title validation
+        try {
+          const res = await fetch(`https://streak-stream-proxy.bharat93065.workers.dev/castle?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              if (title) {
+                if (!data.matchedTitle) return []
+                const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
+                const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+                if (normReq !== normMatched && !normMatched.includes(normReq)) {
+                  console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+                  return []
+                }
+              }
+              const validStreams = data.streams.filter((s) => {
+                const u = (s.rawUrl || s.url || '').toLowerCase()
+                return !u.includes('preview') && !u.includes('_preview_')
+              })
+              if (validStreams.length > 0) return validStreams
+            }
+          }
+        } catch {}
         return []
       }
 
@@ -892,48 +896,40 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
 
-        const healthyWorkers = [
-          'https://streak-stream-proxy.bharat93065.workers.dev/hubcloud',
-          'https://stream-proxy-2.bharatbansal583.workers.dev/hubcloud',
-          'https://steep-hill-8c96.bharatbansal584.workers.dev/hubcloud',
-          'https://stream-proxy-4.4movie567890.workers.dev/hubcloud',
-        ]
-
-        for (const ep of healthyWorkers) {
-          try {
-            const res = await fetch(`${ep}?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
-            if (res.ok) {
-              const data = await res.json()
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                // Client-side title sanity check: reject if worker returned an unrelated film
-                if (data.matchedTitle && title) {
-                  const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
-                  const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
-                  if (normReq !== normMatched && !normMatched.includes(normReq)) {
-                    console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-                    return []
-                  }
-                }
-                return data.streams
-              }
-              if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
-                return []
-              }
-            }
-          } catch {
-            /* try next endpoint on timeout or error */
-          }
-        }
-
+        // 1. First try local Edge API route (/api/hubcloud) which runs strict NetMirror and Castle matching
         try {
-          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
+          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
           if (res.ok) {
             const data = await res.json()
             if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
               return data.streams
             }
+            if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
+              return []
+            }
           }
         } catch {}
+
+        // 2. Fallback to Main Account 1 worker (streak-stream-proxy) with strict title validation
+        try {
+          const res = await fetch(`https://streak-stream-proxy.bharat93065.workers.dev/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              if (title) {
+                if (!data.matchedTitle) return []
+                const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
+                const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+                if (normReq !== normMatched && !normMatched.includes(normReq)) {
+                  console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+                  return []
+                }
+              }
+              return data.streams
+            }
+          }
+        } catch {}
+
         return []
       }
 

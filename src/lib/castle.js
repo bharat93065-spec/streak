@@ -187,58 +187,9 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
     return cached.streams;
   }
 
-  // 1. External Worker stream proxy (supports multiple worker accounts for load balancing and failover)
   const workerUrls = getWorkerUrls();
-  const workerKey = process.env.WORKER_API_KEY || "streak_stream_secret_2026";
-  if (workerUrls.length > 0) {
-    const p = new URLSearchParams({
-      tmdb: String(tmdbId || ""),
-      type,
-      season: String(season),
-      episode: String(episode),
-    });
-    if (title) p.set("title", title);
-    if (year) p.set("year", String(year));
-    if (workerKey) p.set("key", workerKey);
 
-    // Try workers in randomized order for 50/50 load balancing, with automatic failover
-    const shuffled = [...workerUrls].sort(() => Math.random() - 0.5);
-    for (const wUrl of shuffled) {
-      try {
-        const wRes = await fetch(`${wUrl}/castle?${p.toString()}`, {
-          headers: workerKey ? { "X-API-Key": workerKey } : {},
-          signal: AbortSignal.timeout(6000),
-        });
-        if (wRes.ok) {
-          const wJson = await wRes.json();
-          if (wJson?.ok && Array.isArray(wJson.streams) && wJson.streams.length > 0) {
-            const normalizedStreams = wJson.streams.map((s, idx) => {
-              const lang = s.language || "und";
-              const audioIdx = typeof s.audioIndex === "number" ? s.audioIndex : idx;
-              let u = s.url || "";
-              if (u && !u.includes("audio=")) {
-                u += (u.includes("?") ? "&" : "?") + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`;
-              }
-              return {
-                ...s,
-                id: s.id || `${tmdbId || title}_${lang}_${audioIdx}`,
-                audioIndex: audioIdx,
-                url: u,
-              };
-            });
-            streamCache.set(cacheKey, { at: Date.now(), streams: normalizedStreams });
-            return normalizedStreams;
-          }
-          if (wJson && (wJson.ok === false || (Array.isArray(wJson.streams) && wJson.streams.length === 0))) {
-            streamCache.set(cacheKey, { at: Date.now(), streams: [] });
-            return [];
-          }
-        }
-      } catch {}
-    }
-  }
-
-  // 2. Fetch TMDB details if title or year are missing
+  // 1. Fetch TMDB details if title or year are missing
   let resolvedTitle = title;
   let resolvedYear = year;
   if ((!resolvedTitle || !resolvedYear) && tmdbId) {
