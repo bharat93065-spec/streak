@@ -81,7 +81,7 @@ export default function DMCA() {
               Email notifications to our designated compliance address for prompt resolution:
             </p>
             <p style={{ color: '#ffffff', fontSize: '1rem', fontWeight: 700, margin: '8px 0 16px' }}>
-              dmca@4movie.in <span style={{ color: '#94a3b8', fontWeight: 400 }}>(secondary: contact@4movie.in)</span>
+              dmca@4movie.in <span style={{ color: '#94a3b8', fontWeight: 400 }}>(secondary: 4movie567890@gmail.com)</span>
             </p>
             <a href="mailto:dmca@4movie.in?subject=DMCA%20Takedown%20Notice" className="legalContactBtn">
               Submit DMCA Notice (dmca@4movie.in)

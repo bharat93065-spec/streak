@@ -114,8 +114,8 @@ export default function Terms() {
           <p>
             If you have questions, inquiries, or legal communications regarding these Terms of Service, please reach out directly:
           </p>
-          <a href="mailto:contact@4movie.in" className="legalContactBtn">
-            Contact Support & Legal (contact@4movie.in)
+          <a href="mailto:4movie567890@gmail.com" className="legalContactBtn">
+            Contact Support & Legal (4movie567890@gmail.com)
           </a>
         </div>
       </main>

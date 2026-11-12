@@ -107,8 +107,8 @@ export default function Footer({ style }) {
                     For inquiries, reporting broken streams, or technical support, reach out to us at:
                   </p>
                   <p style={{ marginTop: '8px' }}>
-                    <a href="mailto:contact@4movie.in" style={{ color: '#ff4d5a', fontWeight: '600', textDecoration: 'underline' }}>
-                      contact@4movie.in
+                    <a href="mailto:4movie567890@gmail.com" style={{ color: '#ff4d5a', fontWeight: '600', textDecoration: 'underline' }}>
+                      4movie567890@gmail.com
                     </a>
                   </p>
                 </div>
@@ -129,7 +129,7 @@ export default function Footer({ style }) {
                     4movie.in operates in compliance with standard digital copyright guidelines. We act as an index of content hosted on third-party video sharing servers.
                   </p>
                   <p style={{ marginTop: '10px' }}>
-                    If you are a copyright owner and wish to request the removal of indexed links, please email <strong>contact@4movie.in</strong> with the relevant title information.
+                    If you are a copyright owner and wish to request the removal of indexed links, please email <strong>4movie567890@gmail.com</strong> with the relevant title information.
                   </p>
                 </div>
               )}
