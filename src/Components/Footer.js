@@ -37,6 +37,14 @@ export default function Footer({ style }) {
               >
                 Get help
               </button>
+              <a
+                href="https://discord.gg/Q8VuMF5xKk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footerLink"
+              >
+                Discord
+              </a>
               <Link href="/terms" className="footerLink" onClick={(e) => { e.preventDefault(); setModal('terms') }}>
                 Terms
               </Link>
@@ -104,7 +112,15 @@ export default function Footer({ style }) {
                     Having trouble with streaming or playback? Try switching between servers (EARTH, MOON, MARS) using the server selector in the player.
                   </p>
                   <p style={{ marginTop: '12px' }}>
-                    For inquiries, reporting broken streams, or technical support, reach out to us at:
+                    Join our Discord community for instant updates, movie requests, and broken link reports:
+                  </p>
+                  <p style={{ marginTop: '8px' }}>
+                    <a href="https://discord.gg/Q8VuMF5xKk" target="_blank" rel="noopener noreferrer" style={{ color: '#5865F2', fontWeight: '600', textDecoration: 'underline' }}>
+                      discord.gg/Q8VuMF5xKk
+                    </a>
+                  </p>
+                  <p style={{ marginTop: '12px' }}>
+                    For email inquiries:
                   </p>
                   <p style={{ marginTop: '8px' }}>
                     <a href="mailto:4movie567890@gmail.com" style={{ color: '#ff4d5a', fontWeight: '600', textDecoration: 'underline' }}>

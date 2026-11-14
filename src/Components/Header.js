@@ -76,6 +76,18 @@ function HeaderNavLinks({ onSearchClick }) {
             <span className="navDiv nav-divider" aria-hidden="true" />
 
             <div className="nav-actions">
+                <a
+                    href="https://discord.gg/Q8VuMF5xKk"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Discord Community"
+                    title="Join our Discord"
+                    className="navIcon nav-action navDiscordIconBtn"
+                >
+                    <Icon name="discord" />
+                    <span className="navLabel tab-label">Discord</span>
+                </a>
+
                 <Link
                     href="/search"
                     aria-label="Search"
@@ -158,6 +170,18 @@ function HeaderNavFallback({ onSearchClick }) {
             <span className="navDiv nav-divider" aria-hidden="true" />
 
             <div className="nav-actions">
+                <a
+                    href="https://discord.gg/Q8VuMF5xKk"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Discord Community"
+                    title="Join our Discord"
+                    className="navIcon nav-action navDiscordIconBtn"
+                >
+                    <Icon name="discord" />
+                    <span className="navLabel tab-label">Discord</span>
+                </a>
+
                 <Link
                     href="/search"
                     aria-label="Search"
