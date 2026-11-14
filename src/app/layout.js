@@ -354,18 +354,12 @@ export default function RootLayout({ children }) {
         <link rel="manifest" href="/manifest.json" />
         <link rel="preconnect" href="https://www.vidy.st" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.vidy.st" />
+        <link rel="preconnect" href="https://embed.vidrift.net" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://embed.vidrift.net" />
         <link rel="preconnect" href="https://embed.vidrift.in" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://embed.vidrift.in" />
         <link rel="preconnect" href="https://relay.vidrift.net" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://relay.vidrift.net" />
-        <link rel="preconnect" href="https://vidsrc.pm" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidsrc.pm" />
-        <link rel="preconnect" href="https://cinesrc.st" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://cinesrc.st" />
-        <link rel="preconnect" href="https://vidspark.to" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidspark.to" />
-        <link rel="preconnect" href="https://vidsrc.to" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidsrc.to" />
         <link rel="preconnect" href="https://yapgrid.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://yapgrid.com" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
@@ -382,7 +376,7 @@ export default function RootLayout({ children }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}var valid=['castle','hubcloud','mars','auto','vidspark','vidlink','cinesrc','vidsrc_pm','vidsrc_to','vidsrc_su'];var s=localStorage.getItem('streak.server');if(!s||!valid.includes(s))localStorage.setItem('streak.server','castle');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');}catch(e){}`,
+            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}var valid=['castle','hubcloud','mars','auto','vidrift','vidrift_in','vidy'];var s=localStorage.getItem('streak.server');if(!s||!valid.includes(s))localStorage.setItem('streak.server','castle');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');}catch(e){}`,
           }}
         />
       </body>

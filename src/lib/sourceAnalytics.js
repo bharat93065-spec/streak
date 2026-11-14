@@ -7,12 +7,9 @@ export const MONITORED_SOURCES = [
   { id: 'castle', name: 'EARTH', label: 'EARTH (Primary Direct)', type: 'direct', badge: 'Primary Direct', speed: 'Ultra Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON (Secondary Direct)', type: 'direct', badge: 'Secondary Direct', speed: 'Ultra Fast' },
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
-  { id: 'vidspark', name: 'Avalon', label: 'Avalon (Bollywood)', type: 'mirror', badge: 'Bollywood', speed: 'Ultra Fast' },
-  { id: 'vidlink', name: 'Excalibur', label: 'Excalibur (Bollywood & Global)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
-  { id: 'cinesrc', name: 'Apollo', label: 'Apollo (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
-  { id: 'vidsrc_pm', name: 'Olympius', label: 'Olympius (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
-  { id: 'vidsrc_to', name: 'Valhalla', label: 'Valhalla (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
-  { id: 'vidsrc_su', name: 'Titan', label: 'Titan (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
+  { id: 'vidrift', name: 'VidRift', label: 'VidRift (7Movies Main)', type: 'mirror', badge: '7Movies', speed: 'Ultra Fast' },
+  { id: 'vidrift_in', name: 'VidRift Mirror', label: 'VidRift (Cloudflare Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
+  { id: 'vidy', name: 'Vidy', label: 'Vidy Stream (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
 ]
 
 /**

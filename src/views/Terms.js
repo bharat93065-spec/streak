@@ -81,7 +81,7 @@ export default function Terms() {
         <section className="legalSection">
           <h2>6. Third-Party Embeds and External Ads</h2>
           <p>
-            Certain third-party embed mirrors (e.g. Avalon, Excalibur, Apollo, Olympius, Valhalla, Titan) may independently serve external advertisements, popups, or cookies. 4Movie provides built-in ad suppression toggles, but does not endorse, control, or accept liability for any content, products, or services promoted by external third-party advertisers.
+            Certain third-party embed mirrors (e.g. VidRift, Vidy) may independently serve external advertisements, popups, or cookies. 4Movie provides built-in ad suppression toggles, but does not endorse, control, or accept liability for any content, products, or services promoted by external third-party advertisers.
           </p>
         </section>
 

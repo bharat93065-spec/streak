@@ -18,52 +18,28 @@ const SERVER_KEY = 'streak.server'
 
 const EMBED_SERVERS = [
   {
-    id: 'vidspark',
-    name: 'Avalon (Bollywood)',
+    id: 'vidrift',
+    name: 'VidRift (7Movies Main)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidspark.to/tv/${id}/${s}/${e}`
-        : `https://vidspark.to/movie/${id}`,
+        ? `https://embed.vidrift.net/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
+        : `https://embed.vidrift.net/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
   },
   {
-    id: 'vidlink',
-    name: 'Excalibur (Bollywood & Global)',
+    id: 'vidrift_in',
+    name: 'VidRift (Cloudflare Mirror)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidlink.pro/tv/${id}/${s}/${e}`
-        : `https://vidlink.pro/movie/${id}`,
+        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
+        : `https://embed.vidrift.in/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
   },
   {
-    id: 'cinesrc',
-    name: 'Apollo (ads)',
+    id: 'vidy',
+    name: 'Vidy Stream',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
-        : `https://cinesrc.st/embed/movie/${id}`,
-  },
-  {
-    id: 'vidsrc_pm',
-    name: 'Olympius (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidsrc.pm/embed/tv/${id}/${s}/${e}`
-        : `https://vidsrc.pm/embed/movie/${id}`,
-  },
-  {
-    id: 'vidsrc_to',
-    name: 'Valhalla (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
-        : `https://vidsrc.to/embed/movie/${id}`,
-  },
-  {
-    id: 'vidsrc_su',
-    name: 'Titan (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`
-        : `https://vidsrc.su/embed/movie/${id}`,
+        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
+        : `https://www.vidy.st/movie/${id}`,
   },
 ]
 
@@ -127,7 +103,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidspark'
+    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidrift'
   })
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
   const autoShiftNoticeTimerRef = useRef(null)
@@ -206,7 +182,7 @@ export default function WatchPlayer({
       pickServer('castle')
     } else {
       manualEmbedSelectedRef.current = true
-      pickServer(lastEmbedServer || 'vidspark')
+      pickServer(lastEmbedServer || 'vidrift')
     }
   }
 

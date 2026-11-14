@@ -50,7 +50,7 @@ export default function Title({ kind, id: propId }) {
   const handlePlayDirect = (s = 1, e = 1) => {
     try {
       const cur = localStorage.getItem('streak.server')
-      const valid = ['castle', 'hubcloud', 'mars', 'auto', 'vidspark', 'vidlink', 'cinesrc', 'vidsrc_pm', 'vidsrc_to', 'vidsrc_su']
+      const valid = ['castle', 'hubcloud', 'mars', 'auto', 'vidrift', 'vidrift_in', 'vidy']
       if (!cur || !valid.includes(cur)) {
         localStorage.setItem('streak.server', 'castle')
       }
