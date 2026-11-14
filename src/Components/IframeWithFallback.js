@@ -9,7 +9,7 @@ import {
 const FALLBACK_SERVERS = [
   {
     id: 'vidqueen',
-    name: 'VidQueen (ads)',
+    name: 'Avalon (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.vidqueen.st/embed/tv/${id}/${s}/${e}?primarycolor=e50914&autoplay=true`
@@ -17,7 +17,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'cinezo',
-    name: 'Cinezo (ads)',
+    name: 'Apollo (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
@@ -25,7 +25,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidy',
-    name: 'Vidy (ads)',
+    name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}?color=e50914&autoplay=true`
@@ -33,7 +33,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'atlantic',
-    name: 'Atlantic (ads)',
+    name: 'Atlantis (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://atlantic.st/embed/tv/${id}/${s}/${e}`
@@ -41,7 +41,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidbolt',
-    name: 'VidBolt (ads)',
+    name: 'Excalibur (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidbolt.xyz/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
@@ -49,7 +49,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidly',
-    name: 'Vidly (ads)',
+    name: 'Valhalla (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidly.pro/tv/${id}/${s}/${e}`
@@ -57,7 +57,7 @@ const FALLBACK_SERVERS = [
   },
   {
     id: 'vidrift',
-    name: 'VidRift (ads)',
+    name: 'Titan (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
