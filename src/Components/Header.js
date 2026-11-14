@@ -80,9 +80,13 @@ function HeaderNavLinks({ onSearchClick }) {
                     href="https://discord.gg/Q8VuMF5xKk"
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-allow-external="true"
                     aria-label="Discord Community"
                     title="Join our Discord"
                     className="navIcon nav-action navDiscordIconBtn"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                    }}
                 >
                     <Icon name="discord" />
                     <span className="navLabel tab-label">Discord</span>
@@ -174,9 +178,13 @@ function HeaderNavFallback({ onSearchClick }) {
                     href="https://discord.gg/Q8VuMF5xKk"
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-allow-external="true"
                     aria-label="Discord Community"
                     title="Join our Discord"
                     className="navIcon nav-action navDiscordIconBtn"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                    }}
                 >
                     <Icon name="discord" />
                     <span className="navLabel tab-label">Discord</span>

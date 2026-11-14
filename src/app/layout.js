@@ -86,6 +86,30 @@ export default function RootLayout({ children }) {
     }).catch(function(){});
   }
 
+  // Helper to identify allowed / legitimate navigation destinations
+  function isAllowedUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    if (url.startsWith('/') || url.startsWith('#') || url.startsWith('mailto:') || url.startsWith('tel:')) return true;
+    try {
+      if (url.startsWith(window.location.origin)) return true;
+    } catch(e) {}
+    var lower = url.toLowerCase();
+    if (
+      lower.includes('discord.gg') ||
+      lower.includes('discord.com') ||
+      lower.includes('youtube.com') ||
+      lower.includes('youtu.be') ||
+      lower.includes('google.com') ||
+      lower.includes('t.me') ||
+      lower.includes('telegram.org') ||
+      lower.includes('4movie.in') ||
+      lower.includes('streak-app.pages.dev')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   // 2. Intercept window.open so ad popunders and blank traps are blocked whenever ads are off
   var origOpen = window.open;
   try {
@@ -94,7 +118,7 @@ export default function RootLayout({ children }) {
       get: function() {
         return function(url, target, features){
           if(isOff()){
-            if(!url || (typeof url==='string' && (url.includes('about:blank') || (!url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))))){
+            if(!url || (typeof url==='string' && (url.includes('about:blank') || !isAllowedUrl(url)))){
               console.warn('[AdBlock] Blocked window.open popunder:', url);
               return null;
             }
@@ -109,7 +133,7 @@ export default function RootLayout({ children }) {
   } catch(e) {
     window.open = function(url, target, features){
       if(isOff()){
-        if(!url || (typeof url==='string' && (url.includes('about:blank') || (!url.startsWith('/') && !url.startsWith(window.location.origin) && !url.includes('google.com') && !url.includes('youtube.com'))))){
+        if(!url || (typeof url==='string' && (url.includes('about:blank') || !isAllowedUrl(url)))){
           console.warn('[AdBlock] Blocked window.open popunder:', url);
           return null;
         }
@@ -123,7 +147,7 @@ export default function RootLayout({ children }) {
   HTMLAnchorElement.prototype.click = function(){
     if(isOff()){
       var href = this.getAttribute('href') || this.href || '';
-      if(href && !href.startsWith('/') && !href.startsWith('#') && !href.startsWith(window.location.origin) && !href.includes('google.com') && !href.includes('youtube.com')){
+      if(href && !isAllowedUrl(href)){
         console.warn('[AdBlock] Blocked synthetic link click:', href);
         return;
       }
@@ -157,8 +181,16 @@ export default function RootLayout({ children }) {
     var el = e.target;
     while(el && el !== document.body && el !== document.documentElement){
       if(el.tagName === 'A'){
+        // Whitelist genuine UI links (Header, Footer, modals, or explicitly tagged)
+        if (
+          (el.closest && (el.closest('.Header') || el.closest('.HeaderNav') || el.closest('.SiteFooter') || el.closest('.footerModalOverlay') || el.closest('.footerModal'))) ||
+          el.hasAttribute('data-allow-external') ||
+          (el.className && typeof el.className === 'string' && el.className.indexOf('navDiscordIconBtn') !== -1)
+        ) {
+          return;
+        }
         var h = el.getAttribute('href') || el.href || '';
-        if(h && !h.startsWith('/') && !h.startsWith('#') && !h.startsWith(window.location.origin) && !h.startsWith('mailto:') && !h.includes('youtube.com') && !h.includes('google.com')){
+        if(h && !isAllowedUrl(h)){
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();

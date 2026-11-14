@@ -365,6 +365,14 @@ a {
     color: #ffffff;
     background: rgba(255, 255, 255, 0.1);
 }
+.HeaderNav .navDiscordIconBtn {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+}
+.HeaderNav .navDiscordIconBtn:hover {
+    color: #5865F2 !important;
+    background: rgba(88, 101, 242, 0.18) !important;
+}
 .HeaderNav .navIcon.is-active,
 .HeaderNav .navIcon.active,
 .HeaderNav .nav-action.is-active,

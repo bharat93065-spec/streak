@@ -41,6 +41,7 @@ export default function Footer({ style }) {
                 href="https://discord.gg/Q8VuMF5xKk"
                 target="_blank"
                 rel="noopener noreferrer"
+                data-allow-external="true"
                 className="footerLink"
               >
                 Discord
