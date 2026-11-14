@@ -7,9 +7,7 @@ export const MONITORED_SOURCES = [
   { id: 'castle', name: 'EARTH', label: 'EARTH (Primary Direct)', type: 'direct', badge: 'Primary Direct', speed: 'Ultra Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON (Secondary Direct)', type: 'direct', badge: 'Secondary Direct', speed: 'Ultra Fast' },
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
-  { id: 'vidrift', name: 'VidRift', label: 'VidRift (7Movies Main)', type: 'mirror', badge: '7Movies', speed: 'Ultra Fast' },
-  { id: 'vidrift_in', name: 'VidRift Mirror', label: 'VidRift (Cloudflare Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
-  { id: 'vidy', name: 'Vidy', label: 'Vidy Stream (Mirror)', type: 'mirror', badge: 'Mirror', speed: 'Fast' },
+  { id: 'vidrift', name: 'VidRift', label: 'VidRift', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
 ]
 
 /**

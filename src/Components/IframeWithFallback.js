@@ -9,27 +9,11 @@ import {
 const FALLBACK_SERVERS = [
   {
     id: 'vidrift',
-    name: 'VidRift (7Movies Main)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.vidrift.net/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
-        : `https://embed.vidrift.net/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
-  },
-  {
-    id: 'vidrift_in',
-    name: 'VidRift (Cloudflare Mirror)',
+    name: 'VidRift',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
         : `https://embed.vidrift.in/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
-  },
-  {
-    id: 'vidy',
-    name: 'Vidy Stream',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.vidy.st/tv/${id}/${s}/${e}`
-        : `https://www.vidy.st/movie/${id}`,
   },
 ]
 

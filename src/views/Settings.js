@@ -31,24 +31,10 @@ const SERVERS = [
   },
   {
     id: 'vidrift',
-    name: 'VidRift (7Movies Main)',
-    speed: 'Ultra Fast',
-    badge: '7Movies',
-    desc: 'Official 7Movies high-definition multi-server player with adaptive HLS, built-in subtitles, and intro skip.',
-  },
-  {
-    id: 'vidrift_in',
-    name: 'VidRift (Cloudflare Mirror)',
+    name: 'VidRift',
     speed: 'Ultra Fast',
     badge: 'Mirror',
-    desc: 'Fast Cloudflare edge mirror of the 7Movies embed player for instant start and high availability.',
-  },
-  {
-    id: 'vidy',
-    name: 'Vidy Stream',
-    speed: 'Fast',
-    badge: 'Mirror',
-    desc: 'Reliable fallback mirror engine with comprehensive movies, series, and anime coverage.',
+    desc: 'High-definition 7Movies multi-server embed player with adaptive HLS, built-in subtitles, and intro skip.',
   },
   {
     id: 'auto',
