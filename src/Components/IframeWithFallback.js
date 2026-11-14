@@ -8,8 +8,56 @@ import {
 
 const FALLBACK_SERVERS = [
   {
+    id: 'vidqueen',
+    name: 'VidQueen (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.vidqueen.st/embed/tv/${id}/${s}/${e}?primarycolor=e50914&autoplay=true`
+        : `https://player.vidqueen.st/embed/movie/${id}?primarycolor=e50914&autoplay=true`,
+  },
+  {
+    id: 'cinezo',
+    name: 'Cinezo (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
+        : `https://player.cinezo.live/embed/movie/${id}?autoplay=true`,
+  },
+  {
+    id: 'vidy',
+    name: 'Vidy (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://www.vidy.st/tv/${id}/${s}/${e}?color=e50914&autoplay=true`
+        : `https://www.vidy.st/movie/${id}?color=e50914&autoplay=true`,
+  },
+  {
+    id: 'atlantic',
+    name: 'Atlantic (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://atlantic.st/embed/tv/${id}/${s}/${e}`
+        : `https://atlantic.st/embed/movie/${id}`,
+  },
+  {
+    id: 'vidbolt',
+    name: 'VidBolt (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidbolt.xyz/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
+        : `https://vidbolt.xyz/movie/${id}?theme=e50914&autoPlay=true`,
+  },
+  {
+    id: 'vidly',
+    name: 'Vidly (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidly.pro/tv/${id}/${s}/${e}`
+        : `https://vidly.pro/movie/${id}`,
+  },
+  {
     id: 'vidrift',
-    name: 'VidRift',
+    name: 'VidRift (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`

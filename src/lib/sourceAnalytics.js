@@ -7,7 +7,13 @@ export const MONITORED_SOURCES = [
   { id: 'castle', name: 'EARTH', label: 'EARTH (Primary Direct)', type: 'direct', badge: 'Primary Direct', speed: 'Ultra Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON (Secondary Direct)', type: 'direct', badge: 'Secondary Direct', speed: 'Ultra Fast' },
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
-  { id: 'vidrift', name: 'VidRift', label: 'VidRift', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
+  { id: 'vidqueen', name: 'VidQueen', label: 'VidQueen (ads)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
+  { id: 'cinezo', name: 'Cinezo', label: 'Cinezo (ads)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidy', name: 'Vidy', label: 'Vidy (ads)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'atlantic', name: 'Atlantic', label: 'Atlantic (ads)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidbolt', name: 'VidBolt', label: 'VidBolt (ads)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidly', name: 'Vidly', label: 'Vidly (ads)', type: 'mirror', badge: 'Multi-Source', speed: 'Fast' },
+  { id: 'vidrift', name: 'VidRift', label: 'VidRift (ads)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
 ]
 
 /**
