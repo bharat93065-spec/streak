@@ -72,3 +72,33 @@ function patchFuncFiles(dir) {
 }
 patchFuncFiles(functionsDir);
 
+// 4. Exclude static assets in _routes.json so they are served from CDN without consuming Worker invocations
+const routesJsonPath = path.join(__dirname, '../.vercel/output/static/_routes.json');
+if (fs.existsSync(routesJsonPath)) {
+  try {
+    const routes = JSON.parse(fs.readFileSync(routesJsonPath, 'utf8'));
+    const staticExcludes = [
+      '/_next/static/*',
+      '/fonts/*',
+      '/modules/*',
+      '/icon.png',
+      '/icon.svg',
+      '/icon-192.png',
+      '/icon-512.png',
+      '/apple-touch-icon.png',
+      '/manifest.json',
+      '/sw.js',
+      '/robots.txt',
+      '/sitemap.xml',
+      '/pftn_8cf0cf1ffb4f6be819458d9d0b643d6c.txt',
+    ];
+    const existing = new Set(Array.isArray(routes.exclude) ? routes.exclude : []);
+    for (const p of staticExcludes) existing.add(p);
+    routes.exclude = Array.from(existing);
+    fs.writeFileSync(routesJsonPath, JSON.stringify(routes));
+    console.log('[patch-nop] Updated _routes.json static exclusions');
+  } catch (e) {
+    console.error('[patch-nop] Failed updating _routes.json:', e.message);
+  }
+}
+

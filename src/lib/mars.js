@@ -1,8 +1,9 @@
-const TMDB_API_KEY = typeof window === "undefined"
-  ? (process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b")
-  : "";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const INSERTUNIT_BASE = "https://api.insertunit.ws";
+
+function getServerTmdbKey() {
+  return typeof window === "undefined" ? (process.env.TMDB_API_KEY || "") : "";
+}
 
 function parseBalancedJson(text, startKeyword) {
   const idx = text.indexOf(startKeyword);
@@ -88,14 +89,16 @@ export async function resolveImdbId({ tmdbId, type, title, year }) {
   }
 
   const isBrowser = typeof window !== "undefined";
+  const serverKey = isBrowser ? "" : getServerTmdbKey();
   const mediaType = type === "tv" ? "tv" : "movie";
 
   // 1. Try TMDB external_ids by tmdbId
   if (tmdbId && /^\d+$/.test(String(tmdbId))) {
     try {
+      if (!isBrowser && !serverKey) return null;
       const extUrl = isBrowser
         ? `/api/tmdb/${mediaType}/${tmdbId}/external_ids`
-        : `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/external_ids?api_key=${TMDB_API_KEY}`;
+        : `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/external_ids?api_key=${encodeURIComponent(serverKey)}`;
       const headers = isBrowser ? {} : { "User-Agent": UA };
       const extRes = await fetch(extUrl, { headers, signal: AbortSignal.timeout(5000) });
       if (extRes.ok) {
@@ -108,9 +111,10 @@ export async function resolveImdbId({ tmdbId, type, title, year }) {
   // 2. Search TMDB by title and year if needed
   if (title) {
     try {
+      if (!isBrowser && !serverKey) return null;
       const q = new URLSearchParams();
       if (!isBrowser) {
-        q.set("api_key", TMDB_API_KEY);
+        q.set("api_key", serverKey);
       }
       q.set("query", title);
       if (year && type !== "tv") q.set("year", String(year));
@@ -128,7 +132,7 @@ export async function resolveImdbId({ tmdbId, type, title, year }) {
         if (first?.id) {
           const extUrl = isBrowser
             ? `/api/tmdb/${mediaType}/${first.id}/external_ids`
-            : `https://api.themoviedb.org/3/${mediaType}/${first.id}/external_ids?api_key=${TMDB_API_KEY}`;
+            : `https://api.themoviedb.org/3/${mediaType}/${first.id}/external_ids?api_key=${encodeURIComponent(serverKey)}`;
           const extRes = await fetch(extUrl, { headers, signal: AbortSignal.timeout(5000) });
           if (extRes.ok) {
             const ext = await extRes.json();

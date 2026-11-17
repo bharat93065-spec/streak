@@ -1,11 +1,12 @@
 export const revalidate = 86400;
 
 const BASE = "https://4movie.in";
-const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 
 async function ids(endpoint) {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) return [];
   try {
-    const res = await fetch(`https://api.themoviedb.org/3/${endpoint}?api_key=${TMDB_API_KEY}&include_adult=false`, {
+    const res = await fetch(`https://api.themoviedb.org/3/${endpoint}?api_key=${encodeURIComponent(apiKey)}&include_adult=false`, {
       next: { revalidate: 86400 },
     });
     if (!res.ok) return [];

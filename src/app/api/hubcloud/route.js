@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic";
 
 import { getCastleStreams } from "@/lib/castle";
 
-const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const FOURK_HOST = "https://4khdhub.one";
 
@@ -334,10 +333,11 @@ export async function GET(request) {
     }
 
     // 1. Resolve title & year from TMDB if not provided
-    if ((!title || !year) && tmdbId) {
+    const tmdbApiKey = process.env.TMDB_API_KEY;
+    if ((!title || !year) && tmdbId && tmdbApiKey) {
       try {
         const tmdbRes = await fetch(
-          `https://api.themoviedb.org/3/${type === "tv" ? "tv" : "movie"}/${tmdbId}?api_key=${TMDB_API_KEY}`,
+          `https://api.themoviedb.org/3/${type === "tv" ? "tv" : "movie"}/${tmdbId}?api_key=${encodeURIComponent(tmdbApiKey)}`,
           { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(6000) }
         );
         if (tmdbRes.ok) {

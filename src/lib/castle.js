@@ -6,7 +6,6 @@ const PACKAGE_NAME = "com.external.castle";
 const APK_SIGN_KEY = "ED0955EB04E67A1D9F3305B95454FED485261475";
 const SUFFIX = "T!BgJB";
 const LANG_PRIORITY = ["hi", "en", "ost", "ta", "te", "ml", "kn", "bn", "mr", "pa", "es", "ja", "ko"];
-const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 
 // In-memory Edge cache
 let cachedKey = null;
@@ -192,9 +191,10 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
   // 1. Fetch TMDB details if title or year are missing
   let resolvedTitle = title;
   let resolvedYear = year;
-  if ((!resolvedTitle || !resolvedYear) && tmdbId) {
+  const tmdbApiKey = process.env.TMDB_API_KEY;
+  if ((!resolvedTitle || !resolvedYear) && tmdbId && tmdbApiKey) {
     try {
-      const tmdbUrl = `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}`;
+      const tmdbUrl = `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${encodeURIComponent(tmdbApiKey)}`;
       const tmdbRes = await fetch(tmdbUrl, { signal: AbortSignal.timeout(4000) });
       if (tmdbRes.ok) {
         const data = await tmdbRes.json();

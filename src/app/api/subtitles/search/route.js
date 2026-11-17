@@ -1,7 +1,6 @@
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
-const TMDB_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
@@ -43,8 +42,10 @@ function bestByLang(tracks) {
 }
 
 async function imdbId(kind, id) {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) return null;
   const res = await fetch(
-    `https://api.themoviedb.org/3/${kind}/${id}/external_ids?api_key=${TMDB_KEY}`,
+    `https://api.themoviedb.org/3/${kind}/${id}/external_ids?api_key=${encodeURIComponent(apiKey)}`,
     { cache: "no-store" }
   );
   const data = await res.json();

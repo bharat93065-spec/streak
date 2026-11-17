@@ -386,32 +386,6 @@ export default function Home() {
         })
 
         if (!results.length && !trendingData?.results?.length) {
-          try {
-            const [fbNow, fbTrend] = await Promise.all([
-              fetch('https://api.themoviedb.org/3/movie/now_playing?api_key=84120436235fe71398e95a662f44db8b').then((r) => r.json()).catch(() => null),
-              fetch('https://api.themoviedb.org/3/trending/all/week?api_key=84120436235fe71398e95a662f44db8b').then((r) => r.json()).catch(() => null),
-            ])
-            const fbRes = (fbNow?.results || []).filter((r) => !r.adult)
-            if (fbRes.length || fbTrend?.results?.length) {
-              const fbWithArt = fbRes.filter((r) => r.backdrop_path && r.poster_path)
-              const fbPick = fbWithArt[0]
-              if (fbPick) {
-                setHero({
-                  id: fbPick.id,
-                  title: fbPick.title,
-                  overview: fbPick.overview,
-                  poster: fbPick.poster_path,
-                  backdrop: fbPick.backdrop_path || fbPick.poster_path,
-                  vote: String(fbPick.vote_average ?? '').slice(0, 3),
-                  year: String(fbPick.release_date || '').slice(0, 4),
-                  genreIds: fbPick.genre_ids || [],
-                })
-              }
-              setTrending(cards(fbRes))
-              setTop10(cards((fbTrend?.results || []).slice(0, 10)))
-              return
-            }
-          } catch {}
           throw new Error('empty')
         }
       } catch {

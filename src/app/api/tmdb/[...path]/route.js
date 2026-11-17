@@ -1,8 +1,8 @@
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
-const TMDB = "https://api.themoviedb.org/3";
-const TMDB_API_KEY = process.env.TMDB_API_KEY || "84120436235fe71398e95a662f44db8b";
+const TMDB_ORIGIN = "https://api.themoviedb.org";
+const TMDB = `${TMDB_ORIGIN}/3`;
 
 export async function OPTIONS() {
   return new Response(null, {
@@ -16,10 +16,21 @@ export async function OPTIONS() {
   });
 }
 
-// Cached TMDB backend proxy: edge securely injects API key and proxies to TMDB.
+// Cached TMDB backend proxy: edge securely injects API key from server env and proxies to TMDB.
 // The secret API key is never exposed to the client or in browser requests.
 export async function GET(request, context) {
   try {
+    const apiKey = process.env.TMDB_API_KEY;
+    if (!apiKey) {
+      return Response.json(
+        { error: "TMDB proxy is not configured" },
+        {
+          status: 500,
+          headers: { "Access-Control-Allow-Origin": "*" },
+        }
+      );
+    }
+
     const reqUrl = new URL(request.url);
     const resolved = context?.params ? await Promise.resolve(context.params) : null;
     let path = Array.isArray(resolved?.path) ? resolved.path.join("/") : resolved?.path || "";
@@ -27,9 +38,22 @@ export async function GET(request, context) {
       const match = reqUrl.pathname.match(/\/api\/tmdb\/(.+)/);
       if (match) path = match[1];
     }
-    if (!path) return Response.json({ error: "Missing path" }, { status: 400 });
+    path = path.replace(/^\/+/, "");
+    if (!path || path.includes("..") || path.includes("://")) {
+      return Response.json(
+        { error: "Invalid TMDB path" },
+        { status: 400, headers: { "Access-Control-Allow-Origin": "*" } }
+      );
+    }
 
     const url = new URL(`${TMDB}/${path}`);
+    if (url.origin !== TMDB_ORIGIN || !url.pathname.startsWith("/3/")) {
+      return Response.json(
+        { error: "Invalid TMDB path" },
+        { status: 400, headers: { "Access-Control-Allow-Origin": "*" } }
+      );
+    }
+
     // Forward client query parameters, strictly omitting any client-supplied api_key
     reqUrl.searchParams.forEach((v, k) => {
       if (k !== "api_key") {
@@ -38,17 +62,19 @@ export async function GET(request, context) {
     });
 
     // Securely inject TMDB API key on the backend
-    url.searchParams.set("api_key", TMDB_API_KEY);
+    url.searchParams.set("api_key", apiKey);
     if (!url.searchParams.has("include_adult")) {
       url.searchParams.set("include_adult", "false");
     }
 
-    // Cache key based on path + client params (without exposing the secret key in the cache key)
+    // Cache key based on zone origin + path + sorted client params (never containing api_key)
     const clientQuery = new URLSearchParams(reqUrl.searchParams);
     clientQuery.delete("api_key");
-    const cacheKeyStr = `https://tmdb-proxy.internal/${path}?${clientQuery.toString()}`;
+    clientQuery.sort();
+    const qs = clientQuery.toString();
+    const cacheKeyStr = `${reqUrl.origin}/api/tmdb/${path}${qs ? `?${qs}` : ""}`;
     const cache = typeof caches !== "undefined" ? caches.default : null;
-    const cacheKey = new Request(cacheKeyStr);
+    const cacheKey = new Request(cacheKeyStr, { method: "GET" });
 
     if (cache) {
       try {

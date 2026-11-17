@@ -7,7 +7,6 @@
  * Return: [{ label, lang, url }]  url may be https or blob:
  */
 
-const TMDB_KEY = '84120436235fe71398e95a662f44db8b'
 const TMDB = '/api/tmdb'
 
 const LANG = {
@@ -49,7 +48,7 @@ function bestByLang(tracks) {
 }
 
 async function imdbId(kind, id) {
-  const res = await fetch(`${TMDB}/${kind}/${id}/external_ids?api_key=${TMDB_KEY}`)
+  const res = await fetch(`${TMDB}/${kind}/${id}/external_ids`)
   const data = await res.json()
   return data.imdb_id || null
 }
