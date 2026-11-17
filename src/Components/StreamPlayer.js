@@ -21,7 +21,7 @@ function srtToVtt(raw) {
 async function loadSub(url) {
   if (!url || url.startsWith('blob:') || url.startsWith('data:')) return url
   try {
-    const directUrl = url.startsWith('/api/hls-proxy') || url.startsWith('http://localhost')
+    const directUrl = url.includes('/hls-proxy') || url.startsWith('http://localhost')
       ? url
       : `/api/hls-proxy?url=${encodeURIComponent(url)}`
     const r = await fetch(directUrl, { signal: AbortSignal.timeout(6000) })
@@ -387,7 +387,16 @@ export default function StreamPlayer({
     let dead = false
     const blobs = []
 
-    const isHls = /\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/api/hls-proxy')
+    const decodedTarget = (() => {
+      try {
+        const u = new URL(url, window.location.origin)
+        return (u.searchParams.get('url') || url).toLowerCase()
+      } catch {
+        return String(url).toLowerCase()
+      }
+    })()
+    const isDirectVideoFile = /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
+    const isHls = !isDirectVideoFile && (/\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/hls-proxy'))
     const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
     const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
 
@@ -775,9 +784,53 @@ export default function StreamPlayer({
           if (Ctor?.isSupported()) {
             const resumePos = lastTimeRef.current || initialTime || 0
             const BaseLoader = Ctor.DefaultConfig?.loader
-            class AudioFilterLoader extends (BaseLoader || Object) {
+            const getPool = () => (typeof window !== 'undefined' ? window.__4movieProxyPool : null)
+            const isProxyUrl = (u) => typeof u === 'string' && (u.includes('/api/hls-proxy') || u.includes('.workers.dev/hls-proxy'))
+
+            class ProxyFailoverLoader extends (BaseLoader || Object) {
               load(context, config, callbacks) {
+                const pool = getPool()
+                const triedOrigins = new Set()
+
+                if (pool && isProxyUrl(context?.url)) {
+                  try {
+                    const parsed = new URL(context.url, window.location.origin)
+                    if (parsed.pathname.startsWith('/api/hls-proxy') || pool.isDead(parsed.origin)) {
+                      const healthy = pool.getHealthy(parsed.origin)
+                      if (healthy.length > 0) {
+                        context.url = pool.rewriteUrl(context.url, healthy[0])
+                      }
+                    }
+                    const currentOrigin = new URL(context.url, window.location.origin).origin
+                    triedOrigins.add(currentOrigin)
+                  } catch {}
+                }
+
                 const origSuccess = callbacks.onSuccess
+                const origError = callbacks.onError
+                const origTimeout = callbacks.onTimeout
+
+                const attemptNextWorker = (failedCode) => {
+                  const p = getPool()
+                  if (!p || !isProxyUrl(context?.url)) return false
+                  try {
+                    const curOrigin = new URL(context.url, window.location.origin).origin
+                    triedOrigins.add(curOrigin)
+                    if (failedCode === 429 || failedCode >= 500 || failedCode === 0) {
+                      p.markDead(curOrigin)
+                    }
+                    const candidates = p.getHealthy(curOrigin).filter((o) => !triedOrigins.has(o))
+                    if (candidates.length === 0) return false
+                    const nextOrigin = candidates[0]
+                    triedOrigins.add(nextOrigin)
+                    context.url = p.rewriteUrl(context.url, nextOrigin)
+                    super.load(context, config, wrappedCallbacks)
+                    return true
+                  } catch {
+                    return false
+                  }
+                }
+
                 const wrappedCallbacks = {
                   ...callbacks,
                   onSuccess: (response, stats, ctx, xhr) => {
@@ -795,11 +848,27 @@ export default function StreamPlayer({
                             selectAudioTrackInTs(u8, curTrack.language, curTrack.audioIndex)
                           }
                         } catch (err) {
-                          console.warn('[AudioFilterLoader] PMT rewrite error:', err)
+                          console.warn('[ProxyFailoverLoader] PMT rewrite error:', err)
                         }
                       }
                     }
                     origSuccess(response, stats, ctx, xhr)
+                  },
+                  onError: (response, ctx, xhr, networkDetails) => {
+                    const code = Number(response?.code || 0)
+                    if (
+                      (code === 0 || code === 404 || code === 429 || code >= 500) &&
+                      attemptNextWorker(code)
+                    ) {
+                      return
+                    }
+                    origError?.(response, ctx, xhr, networkDetails)
+                  },
+                  onTimeout: (stats, ctx, xhr) => {
+                    if (attemptNextWorker(504)) {
+                      return
+                    }
+                    origTimeout?.(stats, ctx, xhr)
                   },
                 }
                 super.load(context, config, wrappedCallbacks)
@@ -809,17 +878,18 @@ export default function StreamPlayer({
             hls = new Ctor({
               enableWorker: true,
               lowLatencyMode: false,
-              fLoader: BaseLoader ? AudioFilterLoader : undefined,
+              pLoader: BaseLoader ? ProxyFailoverLoader : undefined,
+              fLoader: BaseLoader ? ProxyFailoverLoader : undefined,
               startPosition: resumePos > 2 ? resumePos : -1,
               backBufferLength: 30,
               maxBufferLength: 30,
               maxMaxBufferLength: 60,
               maxBufferSize: 30 * 1000 * 1000,
-              fragLoadingTimeOut: 20000,
-              manifestLoadingTimeOut: 15000,
-              fragLoadingMaxRetry: 6,
-              fragLoadingRetryDelay: 500,
-              manifestLoadingMaxRetry: 5,
+              fragLoadingTimeOut: 15000,
+              manifestLoadingTimeOut: 12000,
+              fragLoadingMaxRetry: 4,
+              fragLoadingRetryDelay: 400,
+              manifestLoadingMaxRetry: 3,
             })
             art.hls = hls
             hls.loadSource(src)
@@ -1042,9 +1112,15 @@ export default function StreamPlayer({
                   onError?.(data)
                 }
               } else if (data.type === Ctor.ErrorTypes.NETWORK_ERROR) {
-                const httpStatus = data.response?.code
-                const isFatalHttp = httpStatus === 404 || httpStatus === 403 || httpStatus === 410 || httpStatus === 500 || httpStatus === 502
-                if (isFatalHttp || data.details === 'manifestLoadError' || data.details === 'manifestParsingError') {
+                const httpStatus = Number(data.response?.code || 0)
+                const isFatalHttp =
+                  httpStatus === 0 ||
+                  httpStatus === 403 ||
+                  httpStatus === 404 ||
+                  httpStatus === 410 ||
+                  httpStatus === 429 ||
+                  httpStatus >= 500
+                if (isFatalHttp || data.details === 'manifestLoadError' || data.details === 'manifestParsingError' || data.details === 'manifestLoadTimeOut') {
                   console.warn('[StreamPlayer] Immediate fatal network/manifest error, triggering auto-shift:', data)
                   hls.destroy()
                   onError?.(data)
@@ -1063,7 +1139,18 @@ export default function StreamPlayer({
               }
             })
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = src
+            let nativeSrc = src
+            try {
+              const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+              if (pool && (src.includes('/api/hls-proxy') || src.includes('.workers.dev/hls-proxy'))) {
+                const parsed = new URL(src, window.location.origin)
+                if (parsed.pathname.startsWith('/api/hls-proxy') || pool.isDead(parsed.origin)) {
+                  const healthy = pool.getHealthy(parsed.origin)
+                  if (healthy.length > 0) nativeSrc = pool.rewriteUrl(src, healthy[0])
+                }
+              }
+            } catch {}
+            video.src = nativeSrc
             const enforceNativeAudio = () => {
               try {
                 const nativeTracks = video.audioTracks
@@ -1118,6 +1205,38 @@ export default function StreamPlayer({
     artRef.current = art
     setArtPlayerEl(art.template?.$player || art.template?.$container || el.current)
 
+    // Black-screen startup watchdog: if no video frame decodes within 14s, auto-shift to next server
+    let hasRenderedFrame = false
+    let errorReported = false
+    const reportFatalOnce = (err) => {
+      if (dead || errorReported) return
+      errorReported = true
+      if (startupWatchdog) {
+        clearTimeout(startupWatchdog)
+        startupWatchdog = null
+      }
+      onError?.(err)
+    }
+    const markFrameReady = () => {
+      hasRenderedFrame = true
+      if (startupWatchdog) {
+        clearTimeout(startupWatchdog)
+        startupWatchdog = null
+      }
+    }
+    let startupWatchdog = setTimeout(() => {
+      if (dead || hasRenderedFrame) return
+      const v = art?.video
+      if (v && (v.readyState >= 2 || v.videoWidth > 0 || v.currentTime > 0)) {
+        markFrameReady()
+        return
+      }
+      console.warn('[StreamPlayer] Startup black-screen timeout (14s), shifting to next server')
+      try { hls?.destroy() } catch {}
+      reportFatalOnce({ type: 'STARTUP_TIMEOUT', message: 'Stream timed out before video frame rendered' })
+    }, 14000)
+    art.__startupWatchdog = startupWatchdog
+
     // Keep Artplayer responsive to mobile orientation changes and window resizes
     const handleResize = () => {
       if (art && !art.isDestroy) {
@@ -1146,20 +1265,24 @@ export default function StreamPlayer({
         })
       }
     })
+    art.on('video:loadeddata', markFrameReady)
+    art.on('video:canplay', markFrameReady)
+    art.on('video:playing', markFrameReady)
     art.on('video:loadedmetadata', () => {
       applyBrightness(brightnessRef.current)
       handleResize()
+      if (art?.video?.videoWidth > 0) markFrameReady()
     })
 
     art.on('error', (err) => {
       if (dead) return
       console.warn('[StreamPlayer] Artplayer error event:', err)
-      onError?.(err)
+      reportFatalOnce(err)
     })
     art.on('video:error', (e) => {
       if (dead) return
       console.warn('[StreamPlayer] Video element error event:', e)
-      onError?.(e)
+      reportFatalOnce(e)
     })
 
     // Ensure fullscreen toggles expand the entire .watchPlayer UI so all controls, overlays, and drawer remain visible
@@ -1370,6 +1493,7 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
+      if (startupWatchdog) clearTimeout(startupWatchdog)
       if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('orientationchange', handleResize)

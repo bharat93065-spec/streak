@@ -16,14 +16,6 @@ const FALLBACK_SERVERS = [
         : `https://player.vidqueen.st/embed/movie/${id}?primarycolor=e50914&autoplay=true`,
   },
   {
-    id: 'cinezo',
-    name: 'Apollo (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
-        : `https://player.cinezo.live/embed/movie/${id}?autoplay=true`,
-  },
-  {
     id: 'vidy',
     name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
@@ -44,16 +36,16 @@ const FALLBACK_SERVERS = [
     name: 'Excalibur (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidbolt.xyz/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
-        : `https://vidbolt.xyz/movie/${id}?theme=e50914&autoPlay=true`,
+        ? `https://vidbolt.xyz/embed/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
+        : `https://vidbolt.xyz/embed/movie/${id}?theme=e50914&autoPlay=true`,
   },
   {
     id: 'vidly',
     name: 'Valhalla (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidly.pro/tv/${id}/${s}/${e}`
-        : `https://vidly.pro/movie/${id}`,
+        ? `https://vidly.pro/embed/tv/${id}/${s}/${e}`
+        : `https://vidly.pro/embed/movie/${id}`,
   },
   {
     id: 'vidrift',
@@ -62,6 +54,14 @@ const FALLBACK_SERVERS = [
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
         : `https://embed.vidrift.in/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
+  },
+  {
+    id: 'cinezo',
+    name: 'Apollo (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
+        : `https://player.cinezo.live/embed/movie/${id}?autoplay=true`,
   },
 ]
 
@@ -72,6 +72,7 @@ export default function IframeWithFallback({
   season,
   episode,
   onFallback,
+  onAllExhausted,
   onLoad,
 }) {
   const [src, setSrc] = useState(initialSrc)
@@ -106,8 +107,8 @@ export default function IframeWithFallback({
     triedRef.current.add(resolved)
   }, [initialSrc, getCurrentServerIndex])
 
-  const shiftToNextWorkingEmbed = useCallback(() => {
-    if (hasShiftedRef.current || hasLoadedRef.current) return
+  const shiftToNextWorkingEmbed = useCallback((force = false) => {
+    if (hasShiftedRef.current || (!force && hasLoadedRef.current)) return
     hasShiftedRef.current = true
 
     const current = FALLBACK_SERVERS[serverIdx] || FALLBACK_SERVERS[0]
@@ -125,6 +126,7 @@ export default function IframeWithFallback({
 
     if (nextIdx === -1) {
       console.warn('[IframeWithFallback] All embed servers exhausted for this title.')
+      onAllExhausted?.()
       return
     }
 
@@ -143,26 +145,51 @@ export default function IframeWithFallback({
     hasLoadedRef.current = false
     hasShiftedRef.current = false
     onFallback?.(nextServer.name, nextUrl, nextServer.id)
-  }, [serverIdx, kind, id, season, episode, onFallback])
+  }, [serverIdx, kind, id, season, episode, onFallback, onAllExhausted])
 
   useEffect(() => {
     const iframe = iframeRef.current
-    if (!iframe) return
+    if (!iframe || !src) return
 
+    let active = true
     const currentServer = FALLBACK_SERVERS[serverIdx] || FALLBACK_SERVERS[0]
     recordSourceAttempt(currentServer.id)
     hasLoadedRef.current = false
     hasShiftedRef.current = false
 
-    // Safety timeout: only if the iframe has NOT loaded or communicated in 13 seconds, auto shift
+    // Parallel network reachability probe: catches DNS/TLS/connection-refused hosts
+    // even when Chromium fires an iframe 'load' event on its chrome-error:// page!
+    const probeCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null
+    const probeTimer = setTimeout(() => {
+      try { probeCtrl?.abort() } catch {}
+    }, 7000)
+
+    fetch(src, {
+      mode: 'no-cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: probeCtrl?.signal,
+    })
+      .then(() => {
+        clearTimeout(probeTimer)
+      })
+      .catch(() => {
+        clearTimeout(probeTimer)
+        if (!active) return
+        console.warn(`[IframeWithFallback] ${currentServer.name} unreachable on network probe, shifting to next embed`)
+        shiftToNextWorkingEmbed(true)
+      })
+
+    // Safety timeout: if the iframe has NOT loaded or communicated within 10 seconds, auto shift
     const failTimer = setTimeout(() => {
-      if (!hasLoadedRef.current) {
-        console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 13s, shifting to next embed`)
+      if (active && !hasLoadedRef.current) {
+        console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 10s, shifting to next embed`)
         shiftToNextWorkingEmbed()
       }
-    }, 13000)
+    }, 10000)
 
     const handleLoad = () => {
+      if (!active) return
       hasLoadedRef.current = true
       clearTimeout(failTimer)
       recordSourceSuccess(currentServer.id, 1000)
@@ -170,21 +197,21 @@ export default function IframeWithFallback({
     }
 
     const handleError = () => {
+      if (!active) return
       clearTimeout(failTimer)
-      if (!hasLoadedRef.current) {
-        console.warn(`[IframeWithFallback] ${currentServer.name} error event, shifting to next embed`)
-        shiftToNextWorkingEmbed()
-      }
+      console.warn(`[IframeWithFallback] ${currentServer.name} error event, shifting to next embed`)
+      shiftToNextWorkingEmbed(true)
     }
 
     // Embed players frequently postMessage events (e.g. playback, ready, timeupdate)
     const handleMsg = (e) => {
-      if (e.source === iframe.contentWindow || e.data) {
+      if (!active) return
+      if (e.source === iframe.contentWindow) {
         try {
           const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data
           if (d?.event === 'error' || d?.type === 'error') {
             clearTimeout(failTimer)
-            shiftToNextWorkingEmbed()
+            shiftToNextWorkingEmbed(true)
             return
           }
         } catch {}
@@ -198,7 +225,10 @@ export default function IframeWithFallback({
     window.addEventListener('message', handleMsg)
 
     return () => {
+      active = false
       clearTimeout(failTimer)
+      clearTimeout(probeTimer)
+      try { probeCtrl?.abort() } catch {}
       iframe.removeEventListener('load', handleLoad)
       iframe.removeEventListener('error', handleError)
       window.removeEventListener('message', handleMsg)
@@ -213,6 +243,7 @@ export default function IframeWithFallback({
         title="stream"
         loading="eager"
         fetchPriority="high"
+        referrerPolicy="origin"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         allowFullScreen
         style={{ width: '100%', height: '100%', border: 'none' }}

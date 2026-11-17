@@ -26,14 +26,6 @@ const EMBED_SERVERS = [
         : `https://player.vidqueen.st/embed/movie/${id}?primarycolor=e50914&autoplay=true`,
   },
   {
-    id: 'cinezo',
-    name: 'Apollo (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
-        : `https://player.cinezo.live/embed/movie/${id}?autoplay=true`,
-  },
-  {
     id: 'vidy',
     name: 'Olympius (ads)',
     url: (kind, id, s, e) =>
@@ -54,16 +46,16 @@ const EMBED_SERVERS = [
     name: 'Excalibur (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidbolt.xyz/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
-        : `https://vidbolt.xyz/movie/${id}?theme=e50914&autoPlay=true`,
+        ? `https://vidbolt.xyz/embed/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
+        : `https://vidbolt.xyz/embed/movie/${id}?theme=e50914&autoPlay=true`,
   },
   {
     id: 'vidly',
     name: 'Valhalla (ads)',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidly.pro/tv/${id}/${s}/${e}`
-        : `https://vidly.pro/movie/${id}`,
+        ? `https://vidly.pro/embed/tv/${id}/${s}/${e}`
+        : `https://vidly.pro/embed/movie/${id}`,
   },
   {
     id: 'vidrift',
@@ -72,6 +64,14 @@ const EMBED_SERVERS = [
       kind === 'tv'
         ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
         : `https://embed.vidrift.in/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
+  },
+  {
+    id: 'cinezo',
+    name: 'Apollo (ads)',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
+        : `https://player.cinezo.live/embed/movie/${id}?autoplay=true`,
   },
 ]
 
@@ -138,6 +138,7 @@ export default function WatchPlayer({
     return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidqueen'
   })
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
+  const [retryNonce, setRetryNonce] = useState(0)
   const autoShiftNoticeTimerRef = useRef(null)
   const autoShiftTargetRef = useRef(null)
   const manualEmbedSelectedRef = useRef(false)
@@ -667,7 +668,7 @@ export default function WatchPlayer({
       trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
     }
     setSource((prev) => ({
-      type: trackUrl.includes('.m3u8') ? 'hls' : (track.format || 'video'),
+      type: trackUrl.includes('.m3u8') || trackUrl.includes('/hls-proxy') ? 'hls' : (track.format || 'video'),
       url: trackUrl,
       subtitles: track.subtitles || prev?.subtitles || [],
       module: { name: track.name },
@@ -836,6 +837,26 @@ export default function WatchPlayer({
       let streams = []
       let resolvedDirectServer = null
 
+      const FALLBACK_WORKERS = [
+        'https://stream-proxy-4.4movie567890.workers.dev',
+        'https://stream-proxy-2.bharatbansal583.workers.dev',
+        'https://steep-hill-8c96.bharatbansal584.workers.dev',
+        'https://streak-stream-proxy.bharat93065.workers.dev',
+      ]
+
+      const getActiveWorkers = () => {
+        const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+        return pool?.getHealthy ? pool.getHealthy() : FALLBACK_WORKERS
+      }
+
+      const isTitleCompatible = (matchedTitle) => {
+        if (!title || !matchedTitle) return true
+        const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const normMatched = matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+        if (!normReq || !normMatched) return true
+        return normReq === normMatched || normMatched.includes(normReq) || normReq.includes(normMatched)
+      }
+
       const tryCastle = async () => {
         report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
         const q = new URLSearchParams({
@@ -847,48 +868,55 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
-        // 1. First try local Edge API route (/api/castle) which runs strict candidate scoring
-        try {
-          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              const validStreams = data.streams.filter((s) => {
-                const u = (s.rawUrl || s.url || '').toLowerCase()
-                return !u.includes('preview') && !u.includes('_preview_')
-              })
-              if (validStreams.length > 0) return validStreams
+
+        const filterStreams = (arr) =>
+          (arr || []).filter((s) => {
+            const u = (s.rawUrl || s.url || '').toLowerCase()
+            return u && !u.includes('preview') && !u.includes('_preview_')
+          })
+
+        // 1. Try healthy dedicated Cloudflare Workers first (fast, avoids burning Pages quota)
+        const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+        for (const workerOrigin of getActiveWorkers()) {
+          try {
+            const res = await fetch(`${workerOrigin}/castle?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+            if (res.status === 429 || res.status >= 500) {
+              pool?.markDead?.(workerOrigin)
+              continue
             }
-            // If local edge cleanly determined no match, stop immediately so we don't guess wrong on older mirrors
-            if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
-              return []
+            if (res.ok) {
+              const ct = res.headers.get('content-type') || ''
+              if (!ct.includes('json')) continue
+              const data = await res.json().catch(() => null)
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                if (!isTitleCompatible(data.matchedTitle)) {
+                  console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+                  continue
+                }
+                const validStreams = filterStreams(data.streams)
+                if (validStreams.length > 0) return validStreams
+              }
+            }
+          } catch {
+            pool?.markDead?.(workerOrigin)
+          }
+        }
+
+        // 2. Fallback to local Edge API route (/api/castle)
+        try {
+          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+          if (res.ok) {
+            const ct = res.headers.get('content-type') || ''
+            if (ct.includes('json')) {
+              const data = await res.json().catch(() => null)
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                const validStreams = filterStreams(data.streams)
+                if (validStreams.length > 0) return validStreams
+              }
             }
           }
         } catch {}
 
-        // 2. Fallback to Main Account 1 worker (streak-stream-proxy) with strict title validation
-        try {
-          const res = await fetch(`https://streak-stream-proxy.bharat93065.workers.dev/castle?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              if (title) {
-                if (!data.matchedTitle) return []
-                const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
-                const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
-                if (normReq !== normMatched && !normMatched.includes(normReq)) {
-                  console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-                  return []
-                }
-              }
-              const validStreams = data.streams.filter((s) => {
-                const u = (s.rawUrl || s.url || '').toLowerCase()
-                return !u.includes('preview') && !u.includes('_preview_')
-              })
-              if (validStreams.length > 0) return validStreams
-            }
-          }
-        } catch {}
         return []
       }
 
@@ -904,36 +932,42 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
 
-        // 1. First try local Edge API route (/api/hubcloud) which runs strict NetMirror and Castle matching
-        try {
-          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              return data.streams
+        // 1. Try healthy dedicated Cloudflare Workers that support /hubcloud JSON
+        const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+        for (const workerOrigin of getActiveWorkers()) {
+          try {
+            const res = await fetch(`${workerOrigin}/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+            if (res.status === 429 || res.status >= 500) {
+              pool?.markDead?.(workerOrigin)
+              continue
             }
-            if (data && (data.ok === false || (Array.isArray(data.streams) && data.streams.length === 0))) {
-              return []
-            }
-          }
-        } catch {}
-
-        // 2. Fallback to Main Account 1 worker (streak-stream-proxy) with strict title validation
-        try {
-          const res = await fetch(`https://streak-stream-proxy.bharat93065.workers.dev/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
-          if (res.ok) {
-            const data = await res.json()
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              if (title) {
-                if (!data.matchedTitle) return []
-                const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
-                const normMatched = data.matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
-                if (normReq !== normMatched && !normMatched.includes(normReq)) {
+            if (res.ok) {
+              const ct = res.headers.get('content-type') || ''
+              if (!ct.includes('json')) continue
+              const data = await res.json().catch(() => null)
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                if (!isTitleCompatible(data.matchedTitle)) {
                   console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-                  return []
+                  continue
                 }
+                return data.streams
               }
-              return data.streams
+            }
+          } catch {
+            pool?.markDead?.(workerOrigin)
+          }
+        }
+
+        // 2. Fallback to local Edge API route (/api/hubcloud)
+        try {
+          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+          if (res.ok) {
+            const ct = res.headers.get('content-type') || ''
+            if (ct.includes('json')) {
+              const data = await res.json().catch(() => null)
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
             }
           }
         } catch {}
@@ -1067,7 +1101,7 @@ export default function WatchPlayer({
         setAvailableTracks(normalized)
         setSelectedTrack(primary)
         setSource({
-          type: primary.url?.includes('.m3u8') ? 'hls' : (primary.format || 'video'),
+          type: primary.url?.includes('.m3u8') || primary.url?.includes('/hls-proxy') ? 'hls' : (primary.format || 'video'),
           url: primary.url,
           subtitles: primary.subtitles || [],
           module: { name: primary.name },
@@ -1137,7 +1171,7 @@ export default function WatchPlayer({
     return () => {
       cancelled = true
     }
-  }, [kind, id, curSeason, curEpisode, server])
+  }, [kind, id, curSeason, curEpisode, server, retryNonce])
 
   const chromeTimerRef = useRef(null)
 
@@ -1757,10 +1791,12 @@ export default function WatchPlayer({
                   className="watchErrorBtn is-primary"
                   onClick={() => {
                     failedServersRef.current.clear()
+                    autoShiftTargetRef.current = null
                     setError('')
                     setSource(null)
-                    autoShiftTargetRef.current = bestMirror.id
                     setServer(bestMirror.id)
+                    setLastEmbedServer(bestMirror.id)
+                    setRetryNonce((n) => n + 1)
                   }}
                 >
                   Switch to {bestMirror.name} (Recommended Mirror)
@@ -1773,10 +1809,11 @@ export default function WatchPlayer({
               className="watchErrorBtn is-secondary"
               onClick={() => {
                 failedServersRef.current.clear()
+                autoShiftTargetRef.current = null
                 setError('')
                 setSource(null)
-                autoShiftTargetRef.current = 'castle'
                 setServer('castle')
+                setRetryNonce((n) => n + 1)
               }}
             >
               Retry EARTH (Direct HD)
@@ -1804,10 +1841,11 @@ export default function WatchPlayer({
                     className={`watchErrorServerChip ${server === s.id ? 'is-active' : ''}`}
                     onClick={() => {
                       failedServersRef.current.delete(s.id)
+                      autoShiftTargetRef.current = null
                       setError('')
                       setSource(null)
-                      autoShiftTargetRef.current = s.id
                       setServer(s.id)
+                      setRetryNonce((n) => n + 1)
                     }}
                   >
                     <span
@@ -1830,9 +1868,9 @@ export default function WatchPlayer({
       )}
 
       {source &&
-        (source.type === 'hls' ||
+        (source.type !== 'iframe' ||
         /\.m3u8(\?|$)/i.test(source.url) ||
-        source.url.includes('/api/hls-proxy') ? (
+        source.url.includes('/hls-proxy') ? (
           <StreamPlayer
             key={`${kind}-${id}-${curSeason}-${curEpisode}-${server}-${source.url}`}
             url={source.url}
@@ -1873,7 +1911,7 @@ export default function WatchPlayer({
           />
         ) : (
           <IframeWithFallback
-            key={source.url}
+            key={`${kind}-${id}-${curSeason}-${curEpisode}`}
             src={source.url}
             kind={kind}
             id={id}
@@ -1881,6 +1919,7 @@ export default function WatchPlayer({
             episode={curEpisode}
             onFallback={(name, nextUrl, serverId) => {
               if (serverId) {
+                autoShiftTargetRef.current = serverId
                 setServer(serverId)
                 setLastEmbedServer(serverId)
                 setSource((prev) => ({
@@ -1889,6 +1928,10 @@ export default function WatchPlayer({
                   module: { name },
                 }))
               }
+            }}
+            onAllExhausted={() => {
+              setSource(null)
+              setError('All streaming mirrors are currently unreachable for this title. Please choose another server or try again.')
             }}
             onLoad={() => {}}
           />

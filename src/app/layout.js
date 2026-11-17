@@ -159,6 +159,15 @@ export default function RootLayout({ children }) {
   function neutralizeAdElement(el) {
     if (!el || el === document.body || el === document.documentElement) return false;
     try {
+      // NEVER touch genuine application UI, players, or modals!
+      if (
+        el.closest &&
+        el.closest(
+          '.Player, .watchPlayer, .streamPlayerContainer, .art-video-player, .shortcutsHudOverlay, .footerModalOverlay, .footerModal, .Header, .HeaderNav, .SiteFooter, .surpriseModal, .personModal, .shareModal, .cmdOverlay, .subSettingsOverlay'
+        )
+      ) {
+        return false;
+      }
       var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
       if (style && style.position === 'fixed' && (parseInt(style.zIndex, 10) >= 9999 || style.zIndex === '2147483647')) {
         if (el.offsetWidth >= window.innerWidth * 0.7 && el.offsetHeight >= window.innerHeight * 0.7) {
@@ -279,24 +288,72 @@ export default function RootLayout({ children }) {
     }catch(err){}
   }
 
-  // 6. Zero-downtime Cloudflare Worker limit resilience for HLS stream proxies
+  // 6. Zero-downtime Cloudflare Worker limit resilience for HLS & direct stream proxies
   try {
     var origFetch = window.fetch;
+    // Dedicated stream workers first; Account 1 (shared with Pages) last to preserve Pages quota
     var PROXIES = [
-      'https://streak-stream-proxy.bharat93065.workers.dev',
+      'https://stream-proxy-4.4movie567890.workers.dev',
       'https://stream-proxy-2.bharatbansal583.workers.dev',
       'https://steep-hill-8c96.bharatbansal584.workers.dev',
-      'https://stream-proxy-4.4movie567890.workers.dev'
+      'https://streak-stream-proxy.bharat93065.workers.dev'
     ];
+    var deadProxies = {};
+    var DEAD_TTL = 5 * 60 * 1000;
 
-    function fetchWithFailover(subpath, isHls, init, routeOverride) {
-      var shuffled = PROXIES.slice();
+    function markProxyDead(origin) {
+      if (origin) deadProxies[origin] = Date.now() + DEAD_TTL;
+    }
+
+    function getHealthyProxies(excludeOrigin) {
+      var now = Date.now();
+      var alive = [];
+      var fallback = [];
+      for (var i = 0; i < PROXIES.length; i++) {
+        var p = PROXIES[i];
+        if (p === excludeOrigin) continue;
+        if (!deadProxies[p] || deadProxies[p] <= now) {
+          alive.push(p);
+        } else {
+          fallback.push(p);
+        }
+      }
+      return alive.length ? alive : fallback;
+    }
+
+    function rewriteProxyUrl(url, nextOrigin) {
+      try {
+        var parsed = new URL(url, window.location.origin);
+        var path = parsed.pathname.replace(/^\/api\/hls-proxy/, '/hls-proxy');
+        var next = new URL(path + parsed.search, nextOrigin);
+        if (!next.searchParams.has('key')) {
+          next.searchParams.set('key', 'streak_stream_secret_2026');
+        }
+        return next.toString();
+      } catch (e) {
+        return url;
+      }
+    }
+
+    window.__4movieProxyPool = {
+      proxies: PROXIES,
+      markDead: markProxyDead,
+      getHealthy: getHealthyProxies,
+      rewriteUrl: rewriteProxyUrl,
+      isDead: function(origin) {
+        return Boolean(deadProxies[origin] && deadProxies[origin] > Date.now());
+      }
+    };
+
+    function fetchWithFailover(subpath, isHls, init, routeOverride, excludeOrigin) {
+      var list = getHealthyProxies(excludeOrigin);
       function tryIdx(idx) {
-        if (idx >= shuffled.length) {
+        if (idx >= list.length) {
           return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'All proxies exhausted' }), { status: 503 }));
         }
+        var origin = list[idx];
         var route = routeOverride || (isHls ? '/hls-proxy' : '/castle');
-        var pUrl = shuffled[idx] + route + subpath;
+        var pUrl = origin + route + subpath;
         if (pUrl.indexOf('key=') === -1) {
           pUrl += (pUrl.indexOf('?') === -1 ? '?' : '&') + 'key=streak_stream_secret_2026';
         }
@@ -305,10 +362,12 @@ export default function RootLayout({ children }) {
             return res;
           }
           if (res && (res.status === 404 || res.status === 429 || res.status >= 500)) {
+            if (res.status === 429 || res.status >= 500) markProxyDead(origin);
             return tryIdx(idx + 1);
           }
           return res;
         }).catch(function(){
+          markProxyDead(origin);
           return tryIdx(idx + 1);
         });
       }
@@ -321,34 +380,30 @@ export default function RootLayout({ children }) {
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
           var restHls = url.slice(hlsIdx + 14);
+          return fetchWithFailover(restHls, true, init);
+        }
+
+        // Intercept any worker proxy URL; skip known-dead 429 workers immediately & failover on 429/5xx
+        var isDirectWorker = url.indexOf('.workers.dev/hls-proxy') !== -1;
+        if(isDirectWorker){
+          var qIdx = url.indexOf('/hls-proxy');
+          var workerOrigin = url.slice(0, qIdx);
+          var sub = url.slice(qIdx + 10);
+          if (deadProxies[workerOrigin] && deadProxies[workerOrigin] > Date.now()) {
+            return fetchWithFailover(sub, true, init, '/hls-proxy', workerOrigin);
+          }
           return origFetch.call(this, input, init).then(function(res){
             if(res && (res.ok || res.status === 206)){
               return res;
             }
             if(res && (res.status === 404 || res.status === 429 || res.status >= 500)){
-              return fetchWithFailover(restHls, true, init);
+              if (res.status === 429 || res.status >= 500) markProxyDead(workerOrigin);
+              return fetchWithFailover(sub, true, init, '/hls-proxy', workerOrigin);
             }
             return res;
           }).catch(function(){
-            return fetchWithFailover(restHls, true, init);
-          });
-        }
-
-        // Intercept any worker proxy URL that returns 429 or 5xx and automatically failover
-        var isDirectWorker = url.indexOf('.workers.dev/hls-proxy') !== -1;
-        if(isDirectWorker){
-          var qIdx = url.indexOf('/hls-proxy');
-          var sub = url.slice(qIdx + 10);
-          return origFetch.call(this, input, init).then(function(res){
-            if(res && (res.ok || res.status === 206)){
-              return res;
-            }
-            if(res && (res.status === 429 || res.status >= 500)){
-              return fetchWithFailover(sub, true, init);
-            }
-            return res;
-          }).catch(function(){
-            return fetchWithFailover(sub, true, init);
+            markProxyDead(workerOrigin);
+            return fetchWithFailover(sub, true, init, '/hls-proxy', workerOrigin);
           });
         }
       } catch(e){}
