@@ -79,7 +79,14 @@ export async function GET(request, context) {
     if (cache) {
       try {
         const hit = await cache.match(cacheKey);
-        if (hit) return hit;
+        if (hit) {
+          const cachedHeaders = new Headers(hit.headers);
+          cachedHeaders.set("X-TMDB-Cache", "HIT");
+          return new Response(hit.body, {
+            status: hit.status,
+            headers: cachedHeaders,
+          });
+        }
       } catch {}
     }
 
@@ -129,13 +136,26 @@ export async function GET(request, context) {
         body = text;
       }
 
+      const isSearch = path.startsWith("search/");
+      const browserCache = isEmptyList
+        ? "public, max-age=60"
+        : isSearch
+        ? "public, max-age=600, stale-while-revalidate=3600"
+        : "public, max-age=3600, stale-while-revalidate=86400";
+      const cdnCache = isEmptyList
+        ? "public, max-age=60"
+        : isSearch
+        ? "public, max-age=1800, stale-while-revalidate=7200"
+        : "public, max-age=7200, stale-while-revalidate=86400";
+
       const res = new Response(body, {
         status: upstream.status,
         headers: {
           "Content-Type": "application/json",
-          "Cache-Control": isEmptyList
-            ? "public, max-age=60"
-            : "public, max-age=3600, stale-while-revalidate=86400",
+          "Cache-Control": browserCache,
+          "CDN-Cache-Control": cdnCache,
+          "Cloudflare-CDN-Cache-Control": cdnCache,
+          "X-TMDB-Cache": "MISS",
           "Access-Control-Allow-Origin": "*",
         },
       });
@@ -154,6 +174,7 @@ export async function GET(request, context) {
       headers: {
         "Content-Type": "application/json",
         "Cache-Control": "public, max-age=60",
+        "CDN-Cache-Control": "public, max-age=60",
         "Access-Control-Allow-Origin": "*",
       },
     });

@@ -897,10 +897,10 @@ export default {
           });
         }
 
-        if ((!title || !year) && tmdbId) {
+        if ((!title || !year) && tmdbId && env?.TMDB_API_KEY) {
           try {
             const tmdbRes = await fetch(
-              `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=439c478a771f35c05022f9feabcca01c`,
+              `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${encodeURIComponent(env.TMDB_API_KEY)}`,
               { signal: timeoutSignal(5000) }
             );
             if (tmdbRes.ok) {
@@ -960,11 +960,11 @@ export default {
           });
         }
 
-        if ((!title || !year) && tmdbId) {
+        if ((!title || !year) && tmdbId && env?.TMDB_API_KEY) {
           try {
             const sTmdb = timeoutSignal(5000);
             const tmdbRes = await fetch(
-              `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=439c478a771f35c05022f9feabcca01c`,
+              `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${encodeURIComponent(env.TMDB_API_KEY)}`,
               sTmdb ? { signal: sTmdb } : {}
             );
             if (tmdbRes.ok) {
