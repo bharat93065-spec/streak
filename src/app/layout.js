@@ -324,7 +324,9 @@ export default function RootLayout({ children }) {
     function rewriteProxyUrl(url, nextOrigin) {
       try {
         var parsed = new URL(url, window.location.origin);
-        var path = parsed.pathname.replace(/^\/api\/hls-proxy/, '/hls-proxy');
+        var path = parsed.pathname.indexOf('/api/hls-proxy') === 0
+          ? '/hls-proxy' + parsed.pathname.slice(14)
+          : parsed.pathname;
         var next = new URL(path + parsed.search, nextOrigin);
         if (!next.searchParams.has('key')) {
           next.searchParams.set('key', 'streak_stream_secret_2026');
