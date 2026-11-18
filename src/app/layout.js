@@ -275,15 +275,10 @@ export default function RootLayout({ children }) {
       pftn.src = '//tx.roxyfervid.com/rC3LN8XwbN3w/160658';
       document.head.appendChild(pftn);
     } catch(err){}
-
-    // Monetag Tag
-    try {
-      (function(s){s.dataset.zone='11985616',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
-    } catch(err){}
   } else {
     // Purge any lingering ad tags
     try {
-      var bad = document.querySelectorAll('script[src*="al5sm.com"], script[src*="roxyfervid"], script[data-zone="11985616"], [data-zone="11985616"]');
+      var bad = document.querySelectorAll('script[src*="roxyfervid"], [id*="profiton"]');
       for(var b = 0; b < bad.length; b++) bad[b].remove();
     }catch(err){}
   }

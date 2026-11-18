@@ -99,7 +99,7 @@ export default function AdsToggle() {
       // Remove any injected ad scripts or elements immediately
       if (typeof document !== 'undefined') {
         const adElements = document.querySelectorAll(
-          'script[src*="al5sm.com"], script[src*="roxyfervid"], script[data-zone="11985616"], [data-zone="11985616"], [id*="profiton"]'
+          'script[src*="roxyfervid"], [id*="profiton"]'
         )
         adElements.forEach((el) => el.remove())
       }
