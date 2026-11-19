@@ -137,20 +137,45 @@ export default function AdsToggle() {
       <button
         type="button"
         role="switch"
-        aria-checked={adsOn}
-        aria-label={adsOn ? 'Turn ads off' : 'Turn ads on'}
+        aria-checked={!adsOn}
+        aria-label={adsOn ? 'Block ads' : 'Enable ads'}
         className={`adsToggleBtn ${adsOn ? 'is-on' : 'is-off'}`}
         onClick={(e) => {
           e.preventDefault()
           e.stopPropagation()
           toggleAds()
         }}
-        title={adsOn ? 'Ads enabled (click to block)' : 'Ads blocked (click to enable)'}
+        title={adsOn ? 'Ads active (click to block)' : 'Ad-Free active (click to allow)'}
       >
-        <span className="adsToggleLabel">Ads</span>
-        <span className="adsToggleTrack" aria-hidden="true">
-          <span className="adsToggleThumb" />
-        </span>
+        {adsOn ? (
+          <svg
+            className="adsShieldIcon adsShieldInactive"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <line x1="1" y1="1" x2="23" y2="23" opacity="0.6" />
+          </svg>
+        ) : (
+          <svg
+            className="adsShieldIcon adsShieldActive"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        )}
       </button>
 
       {toast && (
