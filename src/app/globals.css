@@ -9670,6 +9670,236 @@ body:has(:fullscreen) .HeaderNav {
     background: rgba(255, 255, 255, 0.22);
 }
 
+/* =====================================================================
+   DISCOVER PAGE PAGINATION & LOAD MORE
+   ===================================================================== */
+.discoverPaginationSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 40px 0 24px 0;
+    gap: 24px;
+    width: 100%;
+}
+
+.discoverLoadMoreWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.discoverLoadMoreBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    max-width: 300px;
+    padding: 13px 26px;
+    background: linear-gradient(135deg, rgba(229, 9, 20, 0.95), rgba(185, 9, 18, 0.95));
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9999px;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(229, 9, 20, 0.35);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, background 0.2s ease;
+    user-select: none;
+}
+
+.discoverLoadMoreBtn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 26px rgba(229, 9, 20, 0.55);
+    background: linear-gradient(135deg, #ff1a26, #d40813);
+}
+
+.discoverLoadMoreBtn:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 2px 10px rgba(229, 9, 20, 0.3);
+}
+
+.discoverLoadMoreBtn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.discoverLoadMoreIcon {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s ease;
+}
+
+.discoverLoadMoreBtn:hover:not(:disabled) .discoverLoadMoreIcon {
+    transform: translateY(2px);
+}
+
+.discoverLoadMoreSpinner {
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+.discoverLoadMoreCount {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #8a96a8;
+    letter-spacing: 0.02em;
+}
+
+.discoverEndOfResults {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0;
+    text-align: center;
+}
+
+.discoverEndBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9999px;
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.discoverEndBadge .ic {
+    width: 14px;
+    height: 14px;
+    color: #22c55e;
+}
+
+.discoverBackToTopBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.discoverBackToTopBtn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.discoverBackToTopBtn .ic {
+    width: 13px;
+    height: 13px;
+}
+
+/* Pagination Bar */
+.discoverPaginationNav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.discoverPaginationInfo {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.discoverPaginationInfo strong {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.discoverPaginationPills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.discoverPageBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+}
+
+.discoverPageBtn:hover:not(:disabled):not(.is-active) {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.25);
+    transform: translateY(-1px);
+}
+
+.discoverPageBtn.is-active {
+    background: #e50914 !important;
+    color: #ffffff !important;
+    border-color: #ff3b47 !important;
+    box-shadow: 0 0 14px rgba(229, 9, 20, 0.45);
+    font-weight: 700;
+}
+
+.discoverPageBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.discoverPageNavBtn {
+    padding: 0 14px;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.discoverPageNavBtn .ic {
+    width: 14px;
+    height: 14px;
+}
+
+.discoverPageEllipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 38px;
+    color: #64748b;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    user-select: none;
+}
+
 /* Responsive Grid Breakpoints */
 @media (max-width: 1440px) {
     .discoverGrid {
@@ -9919,6 +10149,40 @@ body:has(:fullscreen) .HeaderNav {
 
     .discoverGrid .movieCard img {
         border-radius: 9px !important;
+    }
+
+    .discoverPaginationSection {
+        margin: 28px 0 16px 0 !important;
+        gap: 18px !important;
+    }
+
+    .discoverLoadMoreBtn {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 12px 18px !important;
+        font-size: 14px !important;
+    }
+
+    .discoverPaginationPills {
+        gap: 4px !important;
+    }
+
+    .discoverPageBtn {
+        min-width: 34px !important;
+        height: 34px !important;
+        font-size: 12.5px !important;
+        padding: 0 8px !important;
+        border-radius: 8px !important;
+    }
+
+    .discoverPageNavBtn {
+        padding: 0 10px !important;
+        font-size: 12px !important;
+    }
+
+    .discoverEndBadge {
+        font-size: 12px !important;
+        padding: 6px 14px !important;
     }
 }
 

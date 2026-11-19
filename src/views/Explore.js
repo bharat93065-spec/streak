@@ -233,6 +233,19 @@ function DropdownPill({
   )
 }
 
+function getPaginationRange(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+  if (currentPage <= 4) {
+    return [1, 2, 3, 4, 5, '...', totalPages]
+  }
+  if (currentPage >= totalPages - 3) {
+    return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages]
+  }
+  return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages]
+}
+
 export default function Explore() {
   const router = useRouter()
   const sp = useSearchParams()
@@ -248,8 +261,12 @@ export default function Explore() {
   const service = sp.get('service') || ''
   const sort = sp.get('sort') || 'popularity.desc'
 
+  const rawPage = parseInt(sp.get('page') || '1', 10)
+  const initialPage = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage
+
   const [items, setItems] = useState([])
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(initialPage)
+  const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(10000)
   const [hasMore, setHasMore] = useState(true)
   const [status, setStatus] = useState('loading')
@@ -257,7 +274,7 @@ export default function Explore() {
   const [activeDropdown, setActiveDropdown] = useState(null)
   const [surpriseOpen, setSurpriseOpen] = useState(false)
 
-  const sentinelRef = useRef(null)
+  const isAppendRef = useRef(false)
   const queryKey = useMemo(
     () => `${type}|${q}|${genre}|${year}|${rating}|${language}|${length}|${service}|${sort}`,
     [type, q, genre, year, rating, language, length, service, sort]
@@ -266,6 +283,9 @@ export default function Explore() {
 
   function setFilters(patch, replace = true) {
     const next = new URLSearchParams(sp.toString())
+    if (!('page' in patch)) {
+      next.delete('page')
+    }
     Object.entries(patch).forEach(([k, v]) => {
       if (!v) {
         next.delete(k)
@@ -276,9 +296,56 @@ export default function Explore() {
       }
     })
     const pathname = typeof window !== 'undefined' && window.location.pathname.includes('/discover') ? '/discover' : '/browse'
-    const href = `${pathname}?${next.toString()}`
+    const queryStr = next.toString()
+    const href = queryStr ? `${pathname}?${queryStr}` : pathname
     if (replace) router.replace(href, { scroll: false })
     else router.push(href, { scroll: false })
+  }
+
+  function handleLoadMore() {
+    if (status === 'more' || !hasMore || status === 'loading') return
+    isAppendRef.current = true
+    const nextPage = page + 1
+    setPage(nextPage)
+
+    const next = new URLSearchParams(sp.toString())
+    if (nextPage > 1) {
+      next.set('page', String(nextPage))
+    } else {
+      next.delete('page')
+    }
+    const pathname = typeof window !== 'undefined' && window.location.pathname.includes('/discover') ? '/discover' : '/browse'
+    const queryStr = next.toString()
+    const newUrl = queryStr ? `${pathname}?${queryStr}` : pathname
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(null, '', newUrl)
+    }
+  }
+
+  function goToPage(targetPage) {
+    if (
+      targetPage < 1 ||
+      targetPage > totalPages ||
+      (targetPage === page && items.length > 0 && !isAppendRef.current) ||
+      status === 'more'
+    ) {
+      return
+    }
+    isAppendRef.current = false
+    setPage(targetPage)
+    setItems([])
+    setStatus('loading')
+    setFilters({ page: targetPage > 1 ? String(targetPage) : '' })
+
+    if (typeof window !== 'undefined') {
+      const gridEl = document.getElementById('discoverResults')
+      if (gridEl) {
+        const topOffset = gridEl.getBoundingClientRect().top + window.scrollY - 80
+        window.scrollTo({ top: Math.max(0, topOffset), behavior: 'smooth' })
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    }
   }
 
   // Close dropdown on outside click or escape
@@ -324,10 +391,25 @@ export default function Explore() {
 
   // Reset pagination on query changes
   useEffect(() => {
-    setPage(1)
-    setItems([])
-    setHasMore(true)
+    if (prevQueryKeyRef.current !== queryKey) {
+      prevQueryKeyRef.current = queryKey
+      isAppendRef.current = false
+      setPage(1)
+      setItems([])
+      setHasMore(true)
+    }
   }, [queryKey])
+
+  // Sync with browser back/forward buttons (URL popstate/sp changes)
+  useEffect(() => {
+    const rawP = parseInt(sp.get('page') || '1', 10)
+    const validP = isNaN(rawP) || rawP < 1 ? 1 : rawP
+    if (!isAppendRef.current && validP !== page) {
+      setPage(validP)
+      setItems([])
+      setStatus('loading')
+    }
+  }, [sp, page])
 
   // Catalog loading
   useEffect(() => {
@@ -337,12 +419,13 @@ export default function Explore() {
       if (prevQueryKeyRef.current !== queryKey) {
         prevQueryKeyRef.current = queryKey
         if (page !== 1) {
+          isAppendRef.current = false
           setPage(1)
           return
         }
       }
 
-      setStatus(page === 1 ? 'loading' : 'more')
+      setStatus(isAppendRef.current ? 'more' : 'loading')
 
       try {
         const buildUrl = (p) => {
@@ -462,28 +545,37 @@ export default function Explore() {
 
         const combinedResults = [...(data1.results || []), ...(data2.results || [])]
         const next = toCards(combinedResults)
-        const totalCount = data1.total_results || 10000
-        const totalPages = data1.total_pages || 500
+        const totalCount = data1.total_results || 0
+        const tmdbTotalPages = data1.total_pages || 1
+        const appTotalPages = Math.max(1, Math.min(250, Math.ceil(tmdbTotalPages / 2)))
 
         setTotal(totalCount)
-        setHasMore(p2 < totalPages && next.length > 0)
+        setTotalPages(appTotalPages)
+        setHasMore(p2 < Math.min(500, tmdbTotalPages) && next.length > 0)
+
+        const wasAppend = isAppendRef.current
+        isAppendRef.current = false
 
         setItems((prev) => {
-          const base = page === 1 ? [] : prev
-          const seen = new Set(base.map((item) => `${item.show || type}-${item.id}`))
-          const uniqueNext = next.filter((item) => !seen.has(`${item.show || type}-${item.id}`))
-          return [...base, ...uniqueNext]
+          if (wasAppend) {
+            const seen = new Set(prev.map((item) => `${item.show || type}-${item.id}`))
+            const uniqueNext = next.filter((item) => !seen.has(`${item.show || type}-${item.id}`))
+            return [...prev, ...uniqueNext]
+          }
+          return next
         })
 
-        if (page === 1 && next.length === 0) {
+        if (next.length === 0 && !wasAppend) {
           setStatus('empty')
         } else {
           setStatus('ok')
         }
       } catch {
         if (!cancelled) {
-          if (page === 1) setStatus('error')
-          else {
+          isAppendRef.current = false
+          if (page === 1) {
+            setStatus('error')
+          } else {
             setStatus('ok')
             setHasMore(false)
           }
@@ -496,25 +588,6 @@ export default function Explore() {
       cancelled = true
     }
   }, [queryKey, page, type, q, genre, year, rating, language, length, service, sort])
-
-  // Infinite scroll
-  useEffect(() => {
-    if (status !== 'ok' || !hasMore) return
-    const el = sentinelRef.current
-    if (!el) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          setPage((p) => p + 1)
-        }
-      },
-      { rootMargin: '600px 0px' }
-    )
-
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [status, hasMore, items.length])
 
   // Active labels for dropdown pills
   const activeGenreLabel = currentGenres.find((g) => String(g.id) === String(genre))?.label || currentGenres.find((g) => String(g.id) === String(genre))?.name
@@ -740,7 +813,7 @@ export default function Explore() {
         )}
 
         {/* Media Grid */}
-        <section className="discoverGrid">
+        <section className="discoverGrid" id="discoverResults">
           {items.map((m) => {
             const isShow = m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'
             return (
@@ -765,9 +838,112 @@ export default function Explore() {
           </section>
         )}
 
-        {/* Infinite scroll sentinel */}
-        {hasMore && status !== 'error' && status !== 'empty' && (
-          <div ref={sentinelRef} style={{ height: '30px', width: '100%', pointerEvents: 'none' }} />
+        {/* Pagination & Load More Controls */}
+        {status !== 'empty' && status !== 'error' && items.length > 0 && (
+          <div className="discoverPaginationSection" id="discoverPagination">
+            {/* Load More Button */}
+            {hasMore ? (
+              <div className="discoverLoadMoreWrap">
+                <button
+                  type="button"
+                  className="discoverLoadMoreBtn"
+                  onClick={handleLoadMore}
+                  disabled={status === 'more'}
+                  aria-label="Load more titles"
+                >
+                  {status === 'more' ? (
+                    <>
+                      <span className="discoverLoadMoreSpinner" aria-hidden="true" />
+                      <span>Loading more titles…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="chevron-down" className="discoverLoadMoreIcon" />
+                      <span>Load More Titles</span>
+                    </>
+                  )}
+                </button>
+                <span className="discoverLoadMoreCount">
+                  Showing {items.length} of {total >= 10000 ? '10,000+' : total.toLocaleString()} titles
+                </span>
+              </div>
+            ) : (
+              <div className="discoverEndOfResults">
+                <div className="discoverEndBadge">
+                  <Icon name="check" />
+                  <span>You&apos;ve reached the end of the catalog ({items.length.toLocaleString()} titles)</span>
+                </div>
+                <button
+                  type="button"
+                  className="discoverBackToTopBtn"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                >
+                  <Icon name="chevron-up" />
+                  <span>Back to top</span>
+                </button>
+              </div>
+            )}
+
+            {/* Numbered Pagination Row */}
+            {totalPages > 1 && (
+              <nav className="discoverPaginationNav" aria-label="Catalog pages">
+                <div className="discoverPaginationInfo">
+                  <span>Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
+                </div>
+
+                <div className="discoverPaginationPills">
+                  {/* Previous Page Button */}
+                  <button
+                    type="button"
+                    className="discoverPageBtn discoverPageNavBtn"
+                    onClick={() => goToPage(page - 1)}
+                    disabled={page <= 1 || status === 'more'}
+                    aria-label="Previous page"
+                  >
+                    <Icon name="chevron-left" />
+                    <span>Prev</span>
+                  </button>
+
+                  {/* Page Numbers */}
+                  {getPaginationRange(page, totalPages).map((pItem, idx) => {
+                    if (pItem === '...') {
+                      return (
+                        <span key={`ellipsis-${idx}`} className="discoverPageEllipsis" aria-hidden="true">
+                          &hellip;
+                        </span>
+                      )
+                    }
+                    const isCurrent = pItem === page
+                    return (
+                      <button
+                        type="button"
+                        key={`page-${pItem}`}
+                        className={`discoverPageBtn ${isCurrent ? 'is-active' : ''}`}
+                        onClick={() => goToPage(pItem)}
+                        disabled={status === 'more'}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        aria-label={`Page ${pItem}`}
+                      >
+                        {pItem}
+                      </button>
+                    )
+                  })}
+
+                  {/* Next Page Button */}
+                  <button
+                    type="button"
+                    className="discoverPageBtn discoverPageNavBtn"
+                    onClick={() => goToPage(page + 1)}
+                    disabled={page >= totalPages || status === 'more'}
+                    aria-label="Next page"
+                  >
+                    <span>Next</span>
+                    <Icon name="chevron-right" />
+                  </button>
+                </div>
+              </nav>
+            )}
+          </div>
         )}
       </main>
 
