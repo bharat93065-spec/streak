@@ -228,6 +228,8 @@ a {
 
 /* --- Capsule 1: Navigation Links Capsule --- */
 .HeaderNav .tab-links {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 2px;
@@ -264,6 +266,8 @@ a {
 
 /* --- Capsule 2: Utilities & Actions Capsule --- */
 .HeaderNav .nav-actions {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 3px;
@@ -298,15 +302,117 @@ a {
                 inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
 }
 
+/* Glass Shimmer / Specular Edge Sweep */
+.HeaderNav .tab-links::before,
+.HeaderNav .nav-actions::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -130%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.02) 20%,
+        rgba(255, 255, 255, 0.24) 50%,
+        rgba(255, 255, 255, 0.02) 80%,
+        transparent 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    z-index: 5;
+    animation: glassSweep 7.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.HeaderNav .nav-actions::before {
+    animation-delay: 0.8s;
+}
+
+@keyframes glassSweep {
+    0% {
+        left: -130%;
+        opacity: 0;
+    }
+    5% {
+        opacity: 1;
+    }
+    24% {
+        left: 145%;
+        opacity: 0;
+    }
+    100% {
+        left: 145%;
+        opacity: 0;
+    }
+}
+
+.HeaderNav .tab-links:hover::before,
+.HeaderNav .nav-actions:hover::before {
+    animation: glassSweepHover 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes glassSweepHover {
+    0% {
+        left: -130%;
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    100% {
+        left: 145%;
+        opacity: 0;
+    }
+}
+
 /* Desktop Divider Hidden (Gap provides segment separation) */
 .HeaderNav .navDiv,
 .HeaderNav .nav-divider {
     display: none;
 }
 
+/* Sliding Fluid Indicator (Apple / macOS style) */
+.nav-fluid-indicator {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    height: 34px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 2px 10px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+    z-index: 1;
+    will-change: transform, width;
+    opacity: 0;
+}
+
+.nav-fluid-indicator.is-ready {
+    transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+                width 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.22s ease;
+}
+
+.nav-fluid-indicator::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    height: 2px;
+    background: #ffffff;
+    border-radius: 999px;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 2px #ffffff;
+    pointer-events: none;
+}
+
 .HeaderNav a,
 .HeaderNav .nav-tab {
     position: relative;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -336,10 +442,10 @@ a {
     font-size: 0.92rem;
     transition: transform 0.2s ease, color 0.2s ease;
 }
-.HeaderNav a:hover,
-.HeaderNav .nav-tab:hover {
+.HeaderNav a:hover:not(.is-active),
+.HeaderNav .nav-tab:hover:not(.is-active) {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.07);
 }
 .HeaderNav a:active,
 .HeaderNav .nav-tab:active {
@@ -361,28 +467,10 @@ a {
         font-size: 13px;
     }
 }
-/* Segmented Dual Dock Active Tab */
+/* Individual underline hidden on desktop since fluid sliding indicator handles it */
 .HeaderNav .tab-links a.nav-tab::after,
 .HeaderNav .tab-links .nav-tab::after {
-    content: '';
-    position: absolute;
-    bottom: 3px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    height: 2px;
-    background: #ffffff;
-    border-radius: 999px;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8), 0 0 2px #ffffff;
-    transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.HeaderNav .tab-links a.nav-tab:hover:not(.is-active)::after,
-.HeaderNav .tab-links .nav-tab:hover:not(.is-active)::after {
-    width: 14px;
-    opacity: 0.45;
+    display: none !important;
 }
 
 .HeaderNav .tab-links a.nav-tab.is-active,
@@ -390,19 +478,13 @@ a {
 .HeaderNav .tab-links .nav-tab.is-active,
 .HeaderNav .tab-links .nav-tab.active {
     color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.10) !important;
-    border-color: rgba(255, 255, 255, 0.15) !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
     font-weight: 600 !important;
     padding: 0 15px !important;
     height: 34px !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.2) !important;
     text-shadow: 0 0 16px rgba(255, 255, 255, 0.35) !important;
-}
-
-.HeaderNav .tab-links a.nav-tab.is-active::after,
-.HeaderNav .tab-links .nav-tab.is-active::after {
-    width: calc(100% - 24px);
-    opacity: 1;
 }
 
 .HeaderNav .tab-links a.nav-tab.is-active svg,
@@ -726,6 +808,13 @@ a {
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75),
                     inset 0 1px 0.5px rgba(255, 255, 255, 0.2) !important;
         z-index: 1000 !important;
+    }
+    .nav-fluid-indicator {
+        display: none !important;
+    }
+    .HeaderNav .tab-links::before,
+    .HeaderNav .nav-actions::before {
+        display: none !important;
     }
     .HeaderNav .tab-links {
         display: flex !important;
@@ -8833,10 +8922,10 @@ body:has(:fullscreen) .HeaderNav {
     .HeaderNav .tab-links .nav-tab.is-active,
     .HeaderNav .tab-links .nav-tab.active {
         color: #ffffff !important;
-        background: rgba(255, 255, 255, 0.10) !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
         font-weight: 600 !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.2) !important;
     }
     .HeaderNav .tab-links a.nav-tab.is-active svg,
     .HeaderNav .tab-links .nav-tab.is-active svg {

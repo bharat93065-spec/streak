@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import Icon from "./Icon";
@@ -11,6 +11,8 @@ function HeaderNavLinks({ onSearchClick }) {
     const pathname = usePathname()
     const searchParams = useSearchParams()
     const type = searchParams.get('type') || ''
+    const tabLinksRef = useRef(null)
+    const [indicator, setIndicator] = useState({ left: 0, width: 0, opacity: 0, ready: false })
 
     function isActive(href) {
         if (href === '/') return pathname === '/'
@@ -23,9 +25,45 @@ function HeaderNavLinks({ onSearchClick }) {
         return false
     }
 
+    useEffect(() => {
+        const updateIndicator = () => {
+            if (!tabLinksRef.current) return
+            const activeEl = tabLinksRef.current.querySelector('.nav-tab.is-active')
+            if (activeEl) {
+                setIndicator({
+                    left: activeEl.offsetLeft,
+                    width: activeEl.offsetWidth,
+                    opacity: 1,
+                    ready: true
+                })
+            } else {
+                setIndicator((prev) => ({ ...prev, opacity: 0 }))
+            }
+        }
+
+        updateIndicator()
+        const rafId = requestAnimationFrame(() => {
+            requestAnimationFrame(updateIndicator)
+        })
+        window.addEventListener('resize', updateIndicator)
+        return () => {
+            cancelAnimationFrame(rafId)
+            window.removeEventListener('resize', updateIndicator)
+        }
+    }, [pathname])
+
     return (
         <nav className="HeaderNav nav-pill" aria-label="Main Navigation">
-            <div className="tab-links">
+            <div className="tab-links" ref={tabLinksRef}>
+                <span
+                    className={`nav-fluid-indicator ${indicator.ready ? 'is-ready' : ''}`}
+                    style={{
+                        transform: `translate3d(${indicator.left}px, 0, 0)`,
+                        width: `${indicator.width}px`,
+                        opacity: indicator.opacity
+                    }}
+                    aria-hidden="true"
+                />
                 <Link
                     href="/"
                     className={`nav-tab ${isActive('/') ? 'is-active active' : ''}`}
@@ -121,9 +159,34 @@ function HeaderNavLinks({ onSearchClick }) {
 
 function HeaderNavFallback({ onSearchClick }) {
     const pathname = usePathname()
+    const tabLinksRef = useRef(null)
+    const [indicator, setIndicator] = useState({ left: 0, width: 0, opacity: 0, ready: false })
+
+    useEffect(() => {
+        if (!tabLinksRef.current) return
+        const activeEl = tabLinksRef.current.querySelector('.nav-tab.is-active')
+        if (activeEl) {
+            setIndicator({
+                left: activeEl.offsetLeft,
+                width: activeEl.offsetWidth,
+                opacity: 1,
+                ready: true
+            })
+        }
+    }, [pathname])
+
     return (
         <nav className="HeaderNav nav-pill" aria-label="Main Navigation">
-            <div className="tab-links">
+            <div className="tab-links" ref={tabLinksRef}>
+                <span
+                    className={`nav-fluid-indicator ${indicator.ready ? 'is-ready' : ''}`}
+                    style={{
+                        transform: `translate3d(${indicator.left}px, 0, 0)`,
+                        width: `${indicator.width}px`,
+                        opacity: indicator.opacity
+                    }}
+                    aria-hidden="true"
+                />
                 <Link
                     href="/"
                     className={`nav-tab ${pathname === '/' ? 'is-active active' : ''}`}
