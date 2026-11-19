@@ -356,44 +356,32 @@ a {
     height: 34px;
     padding: 3px;
     box-sizing: border-box;
-    background: linear-gradient(180deg, rgba(26, 28, 40, 0.68) 0%, rgba(12, 13, 20, 0.74) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
-    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.52),
-                0 4px 12px rgba(0, 0, 0, 0.25),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
     user-select: none;
     -webkit-user-select: none;
     pointer-events: auto !important;
-    transition: border-color 0.25s ease, box-shadow 0.25s ease;
-}
-.Header.is-scrolled .adsSegmentedControl {
-    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
-    border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.72),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .adsSegmentedControl:hover {
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.58),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
 }
 
-/* Sliding Frosted Glass Glider */
+/* Architectural Glider */
 .adsSegmentGlider {
     position: absolute;
     top: 3px;
     left: 3px;
     bottom: 3px;
-    border-radius: 6px;
+    border-radius: 5px;
     pointer-events: none;
-    background: rgba(255, 255, 255, 0.11);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
-    transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
-                width 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                width 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: transform, width;
 }
 .adsSegmentedControl.is-ads-on .adsSegmentGlider {
@@ -401,7 +389,7 @@ a {
     transform: translate3d(0, 0, 0);
 }
 .adsSegmentedControl.is-ads-off .adsSegmentGlider {
-    width: 80px;
+    width: 84px;
     transform: translate3d(44px, 0, 0);
 }
 
@@ -417,15 +405,16 @@ a {
     padding: 0;
     border: none;
     background: transparent;
-    font-family: inherit;
-    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.02em;
-    color: rgba(255, 255, 255, 0.52);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: 5px;
     outline: none;
-    transition: color 0.18s ease, transform 0.15s ease;
+    transition: color 0.18s ease;
     box-sizing: border-box;
 }
 .adsSegmentTab:active {
@@ -435,7 +424,7 @@ a {
     width: 44px;
 }
 .adsSegmentTab:last-of-type {
-    width: 80px;
+    width: 84px;
 }
 .adsSegmentTab:hover {
     color: rgba(255, 255, 255, 0.85);
@@ -443,7 +432,6 @@ a {
 .adsSegmentTab.is-active {
     color: #ffffff;
     font-weight: 600;
-    text-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
 }
 
 /* Emerald Live Status Dot for "Ads Free" */
@@ -454,7 +442,7 @@ a {
     border-radius: 50%;
     background: #22c55e;
     box-shadow: 0 0 6px #22c55e, 0 0 10px rgba(34, 197, 94, 0.5);
-    margin-right: 5px;
+    margin-right: 6px;
     animation: adsDotPulse 2s infinite ease-in-out;
 }
 @keyframes adsDotPulse {
@@ -475,24 +463,25 @@ a {
     white-space: nowrap;
     display: flex;
     align-items: center;
-    gap: 6px;
-    background: rgba(14, 14, 20, 0.94);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
-    border-radius: 8px;
+    gap: 7px;
+    background: #0d0e12;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    border-radius: 6px;
     padding: 6px 12px;
-    font-size: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 10px;
     font-weight: 500;
-    color: #f3f4f6;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
     z-index: 100;
     animation: toastPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     pointer-events: none;
 }
 .adsToastDot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: #22c55e;
     box-shadow: 0 0 6px #22c55e;
@@ -613,6 +602,9 @@ a {
         border-radius: 5px;
     }
     .adsSegmentTab {
+        font-family: inherit;
+        text-transform: none;
+        letter-spacing: 0.02em;
         font-size: 0.68rem;
         padding: 0 6px;
         border-radius: 5px;
@@ -637,6 +629,9 @@ a {
         margin-right: 4px;
     }
     .adsToast {
+        font-family: inherit;
+        text-transform: none;
+        letter-spacing: normal;
         right: 0;
         top: calc(100% + 6px);
         font-size: 0.7rem;
