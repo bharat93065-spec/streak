@@ -79,466 +79,275 @@ a {
     text-decoration: none;
     color: white;
 }
-.Header {
+/* ==========================================================================
+   ELIAN KENT EDITORIAL ARCHITECTURAL BORDER-GRID NAVBAR
+   ========================================================================== */
+.Header,
+.elianGridHeader {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    z-index: 100;
-    pointer-events: none;
-    background-color: transparent;
-    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 60%, transparent 100%);
-    border-bottom: 1px solid transparent;
+    z-index: 1000;
+    pointer-events: auto;
+    background-color: rgba(6, 7, 10, 0.85);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
     transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                backdrop-filter 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
 }
-.Header.is-scrolled {
-    background-color: rgba(9, 9, 12, 0.92);
-    background-image: none;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7);
+.elianGridHeader.is-scrolled {
+    background-color: rgba(4, 5, 8, 0.95);
+    border-bottom-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
 }
-.HeaderInner {
+
+.elianNavGridContainer {
+    position: relative;
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: stretch;
+    height: 62px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    box-sizing: border-box;
+}
+
+/* Grid Cells */
+.elianNavCell {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: calc(10px + env(safe-area-inset-top)) var(--gutter) 10px;
-    min-height: 64px;
+    height: 100%;
     box-sizing: border-box;
 }
-.Header svg {
-    font-size: larger;
+
+/* Cell 1: Brand */
+.elianNavBrandCell {
+    flex: 0 0 240px;
+    padding: 0 24px;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
+
 .HeaderBrand {
-    pointer-events: auto;
-    position: relative;
     display: inline-flex;
     align-items: center;
     text-decoration: none;
+    user-select: none;
     line-height: 1;
     background: transparent;
     border: none;
     box-shadow: none;
-    padding: 2px 0;
+    padding: 0;
     transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.Header.is-scrolled .HeaderBrand {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-}
 .HeaderBrand:hover {
-    opacity: 0.88;
+    opacity: 0.85;
     transform: translateY(-1px);
 }
 
 .brandLogoWrap {
     display: inline-flex;
     align-items: center;
+    gap: 10px;
     line-height: 1;
-    user-select: none;
 }
-
+.brandLogoEmblem {
+    width: 22px;
+    height: 18px;
+    color: #ffffff;
+    flex-shrink: 0;
+}
 .brandLogoText {
-    font-family: var(--font-body);
-    font-size: 23px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "IBM Plex Mono", monospace;
+    font-size: 14.5px;
     font-weight: 800;
-    letter-spacing: -0.025em;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
     color: #ffffff;
     line-height: 1;
     display: inline-block;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
 }
-.HeaderBrand .brandWord,
-.titleBarBrand .brandWord {
-    font-family: var(--font-display);
-    font-size: 2.15rem;
-    font-weight: 400;
-    letter-spacing: 0.09em;
-    color: #ffffff;
-    text-transform: uppercase;
-    line-height: 1;
-}
-.HeaderBrand .brandDot,
-.titleBarBrand .brandDot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #ff5c6a 0%, #e50914 60%, #99000a 100%);
-    box-shadow: 0 0 8px #e50914, 0 0 16px rgba(229, 9, 20, 0.75);
-    margin: 0 8px;
-    align-self: center;
-    animation: rubyPulse 2.8s ease-in-out infinite;
-}
-.HeaderBrand .brandTld,
-.titleBarBrand .brandTld {
-    font-family: var(--font-body);
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    color: #ff3344;
-    text-transform: uppercase;
-    align-self: center;
-    background: linear-gradient(135deg, #ff5c6a 0%, #e50914 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    line-height: 1;
-}
-@keyframes rubyPulse {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 0.9;
-        box-shadow: 0 0 7px #e50914, 0 0 14px rgba(229, 9, 20, 0.6);
-    }
-    50% {
-        transform: scale(1.2);
-        opacity: 1;
-        box-shadow: 0 0 11px #ff2a3a, 0 0 20px rgba(255, 42, 58, 0.9);
-    }
-}
-/* ==========================================================================
-   SEGMENTED DUAL DOCK NAVBAR
-   ========================================================================== */
-.HeaderNav,
-.nav-pill {
-    pointer-events: auto;
-    position: absolute;
-    left: 50%;
-    transform: translate3d(-50%, 0, 0);
-    -webkit-transform: translate3d(-50%, 0, 0);
-    will-change: transform;
-    z-index: 50;
+
+/* Cell 2: Editorial Navigation Links */
+.elianNavLinksCell {
+    flex: 1 1 auto;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    padding: 0;
-    max-width: calc(100vw - 20px);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* --- Capsule 1: Navigation Links Capsule --- */
-.HeaderNav .tab-links {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: 44px;
-    padding: 4px 6px;
-    background: linear-gradient(180deg, rgba(26, 28, 40, 0.68) 0%, rgba(12, 13, 20, 0.74) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.52),
-                0 6px 16px rgba(0, 0, 0, 0.32),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-                inset 0 -1px 0 rgba(0, 0, 0, 0.4);
-    transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.3s ease,
-                box-shadow 0.3s ease,
-                transform 0.2s ease;
-}
-
-.Header.is-scrolled .HeaderNav .tab-links {
-    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
-    border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.72),
-                0 8px 20px rgba(0, 0, 0, 0.42),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
-}
-
-.HeaderNav .tab-links:hover {
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.58),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
-}
-
-/* --- Capsule 2: Utilities & Actions Capsule --- */
-.HeaderNav .nav-actions {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    height: 44px;
-    padding: 4px 6px;
-    background: linear-gradient(180deg, rgba(26, 28, 40, 0.68) 0%, rgba(12, 13, 20, 0.74) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.52),
-                0 6px 16px rgba(0, 0, 0, 0.32),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-                inset 0 -1px 0 rgba(0, 0, 0, 0.4);
-    transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.3s ease,
-                box-shadow 0.3s ease,
-                transform 0.2s ease;
-}
-
-.Header.is-scrolled .HeaderNav .nav-actions {
-    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
-    border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.72),
-                0 8px 20px rgba(0, 0, 0, 0.42),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
-}
-
-.HeaderNav .nav-actions:hover {
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.58),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
-}
-
-/* Glass Shimmer / Specular Edge Sweep */
-.HeaderNav .tab-links::before,
-.HeaderNav .nav-actions::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -130%;
-    width: 65%;
-    height: 100%;
-    background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.02) 20%,
-        rgba(255, 255, 255, 0.24) 50%,
-        rgba(255, 255, 255, 0.02) 80%,
-        transparent 100%
-    );
-    transform: skewX(-22deg);
-    pointer-events: none;
-    z-index: 5;
-    animation: glassSweep 7.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.HeaderNav .nav-actions::before {
-    animation-delay: 0.8s;
-}
-
-@keyframes glassSweep {
-    0% {
-        left: -130%;
-        opacity: 0;
-    }
-    5% {
-        opacity: 1;
-    }
-    24% {
-        left: 145%;
-        opacity: 0;
-    }
-    100% {
-        left: 145%;
-        opacity: 0;
-    }
-}
-
-.HeaderNav .tab-links:hover::before,
-.HeaderNav .nav-actions:hover::before {
-    animation: glassSweepHover 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes glassSweepHover {
-    0% {
-        left: -130%;
-        opacity: 0;
-    }
-    20% {
-        opacity: 1;
-    }
-    100% {
-        left: 145%;
-        opacity: 0;
-    }
-}
-
-/* Desktop Divider Hidden (Gap provides segment separation) */
-.HeaderNav .navDiv,
-.HeaderNav .nav-divider {
-    display: none;
-}
-
-.HeaderNav a,
-.HeaderNav .nav-tab {
-    position: relative;
-    z-index: 2;
-    display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 34px;
-    padding: 0 15px;
-    border-radius: 7px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.72);
-    font-family: var(--font-body);
-    font-size: 13.5px;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.elianNavLinks {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    height: 100%;
+}
+
+.elianNavLink {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "IBM Plex Mono", monospace;
+    font-size: 12.5px;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.58);
     text-decoration: none;
     white-space: nowrap;
+    padding: 0 4px;
     cursor: pointer;
     user-select: none;
-    -webkit-user-select: none;
-    transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.2s ease,
-                transform 0.15s ease,
-                box-shadow 0.2s ease;
+    transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.18s ease;
 }
-.HeaderNav a svg,
-.HeaderNav .nav-tab svg {
-    font-size: 0.92rem;
-    transition: transform 0.2s ease, color 0.2s ease;
-}
-.HeaderNav a:hover:not(.is-active),
-.HeaderNav .nav-tab:hover:not(.is-active) {
+.elianNavLink:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.07);
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
 }
-.HeaderNav a:active,
-.HeaderNav .nav-tab:active {
-    transform: scale(0.96);
-}
-@media (min-width: 769px) {
-    .HeaderNav a:not(.navIcon) svg,
-    .HeaderNav .nav-tab:not(.navIcon) svg {
-        display: none !important;
-    }
-}
-@media (min-width: 769px) and (max-width: 880px) {
-    .HeaderNav {
-        gap: 6px;
-    }
-    .HeaderNav a,
-    .HeaderNav .nav-tab {
-        padding: 0 11px;
-        font-size: 13px;
-    }
-}
-/* Individual underline hidden on desktop since fluid sliding indicator handles it */
-.HeaderNav .tab-links a.nav-tab::after,
-.HeaderNav .tab-links .nav-tab::after {
-    display: none !important;
-}
-
-.HeaderNav .tab-links a.nav-tab.is-active,
-.HeaderNav .tab-links a.nav-tab.active,
-.HeaderNav .tab-links .nav-tab.is-active,
-.HeaderNav .tab-links .nav-tab.active {
-    color: #ffffff !important;
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    font-weight: 600 !important;
-    padding: 0 15px !important;
-    height: 34px !important;
-    text-shadow: 0 0 16px rgba(255, 255, 255, 0.35) !important;
-}
-
-.HeaderNav .tab-links a.nav-tab.is-active svg,
-.HeaderNav .tab-links .nav-tab.is-active svg {
-    color: #ffffff !important;
-    filter: none !important;
-}
-
-/* Capsule 2 Action Icons */
-.HeaderNav .navIcon,
-.HeaderNav .nav-action {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    color: rgba(255, 255, 255, 0.72);
-    background: transparent;
-    border: 1px solid transparent;
-    cursor: pointer;
-    text-decoration: none;
-    transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
-}
-.HeaderNav .navIcon svg,
-.HeaderNav .nav-action svg {
-    width: 16px;
-    height: 16px;
-    font-size: 0.95rem;
-    color: inherit;
-    transition: color 0.2s ease;
-}
-.HeaderNav .navIcon:hover,
-.HeaderNav .nav-action:hover {
+.elianNavLink.is-active {
     color: #ffffff;
-    background: transparent;
-    transform: translateY(-0.5px);
+    font-weight: 700;
+    text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
 }
-.HeaderNav .navDiscordIconBtn {
-    pointer-events: auto !important;
-    cursor: pointer !important;
+
+.elianNavActiveIndicator {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
 }
-.HeaderNav .navDiscordIconBtn:hover {
-    color: #5865F2 !important;
-    background: transparent !important;
-}
-.HeaderNav .navIcon.is-active,
-.HeaderNav .navIcon.active,
-.HeaderNav .nav-action.is-active,
-.HeaderNav .nav-action.active {
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
-    max-width: 32px !important;
-    padding: 0 !important;
-    border-radius: 7px !important;
-    color: #ffffff !important;
-    background: transparent !important;
-    border: none !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-.HeaderNav .navIcon.is-active svg,
-.HeaderNav .nav-action.is-active svg {
-    color: #ffffff !important;
-    stroke: #ffffff !important;
-    width: 16px !important;
-    height: 16px !important;
-    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45)) !important;
-}
-.HeaderNav .navIcon .navLabel,
-.HeaderNav .nav-action .navLabel {
-    display: none;
-}
-/* Header Right & Ads Toggle Pill (Matches 7movies Reference) */
-.HeaderRight {
+
+/* Cell 3: Utilities, Search & Controls */
+.elianNavActionsCell {
+    flex: 0 0 auto;
+    padding: 0 20px;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    pointer-events: auto;
-    z-index: 10;
 }
-.adsToggleWrapper {
-    position: relative;
+
+.elianNavActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.elianActionBtn {
     display: inline-flex;
     align-items: center;
-    z-index: 100;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: rgba(255, 255, 255, 0.65);
+    padding: 6px 9px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+.elianActionBtn svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.8;
+}
+.elianActionBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.15);
+    transform: translateY(-1px);
+}
+.elianActionBtn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.elianActionKbd {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+}
+
+.elianNavCellDivider {
+    width: 1px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 4px;
+}
+
+.elianNavToggleWrap {
+    display: flex;
+    align-items: center;
+}
+
+.elianMobileToggleBtn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+.elianMobileToggleBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Signature Grid Crosshairs (+) */
+.gridCrosshair {
+    position: absolute;
+    color: rgba(255, 255, 255, 0.45);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 300;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+    transform: translate(-50%, 50%);
+    bottom: 0;
+    z-index: 10;
+}
+.gridCrosshair.pos-bottom-left {
+    left: 0;
+}
+.gridCrosshair.pos-bottom-div1 {
+    left: 240px;
+}
+.gridCrosshair.pos-bottom-div2 {
+    display: none;
+}
+.gridCrosshair.pos-bottom-right {
+    left: 100%;
+}
+
+.elianMobileDrawer {
+    display: none;
 }
 .adsSegmentedControl {
     position: relative;
@@ -698,43 +507,98 @@ a {
         transform: translateY(0) scale(1);
     }
 }
-@media (max-width: 768px) {
-    .Header {
-        position: fixed;
-        top: 0;
+@media (max-width: 900px) {
+    .elianNavLinksCell {
+        display: none !important;
+    }
+    .elianNavActions .elianActionBtn {
+        display: none !important;
+    }
+    .elianNavCellDivider {
+        display: none !important;
+    }
+    .elianMobileToggleBtn {
+        display: inline-flex !important;
+    }
+    .elianNavGridContainer {
+        border-left: none;
+        border-right: none;
+        height: 56px;
+    }
+    .elianNavBrandCell {
+        flex: 1 1 auto;
+        padding: 0 16px;
+        border-right: none;
+    }
+    .elianNavActionsCell {
+        padding: 0 16px;
+        gap: 10px;
+    }
+    .gridCrosshair.pos-bottom-div1 {
+        display: none;
+    }
+    .elianMobileDrawer {
+        display: block;
+        position: absolute;
+        top: 100%;
         left: 0;
         right: 0;
+        background: rgba(6, 7, 10, 0.98);
+        backdrop-filter: blur(28px);
+        -webkit-backdrop-filter: blur(28px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.9);
+        animation: elianDrawerSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
         z-index: 999;
-        pointer-events: none;
-        background-image: none;
-        background-color: transparent;
-        border-bottom: none;
-        box-shadow: none;
-        transform: none !important;
-        filter: none !important;
     }
-    .Header.is-scrolled {
-        background-color: transparent;
-        border-bottom: none;
-        box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        transform: none !important;
-        filter: none !important;
+    @keyframes elianDrawerSlide {
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
-    .HeaderInner {
-        padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 8px;
-        min-height: auto;
+    .elianMobileDrawerGrid {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        pointer-events: none;
-        transform: none !important;
-        filter: none !important;
+        flex-direction: column;
+        max-width: 1440px;
+        margin: 0 auto;
     }
-    .HeaderBrand,
-    .HeaderRight {
-        pointer-events: auto;
+    .elianMobileDrawerItem {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "IBM Plex Mono", monospace;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.7);
+        text-decoration: none;
+        transition: color 0.15s ease, background 0.15s ease, padding-left 0.2s ease;
+    }
+    .elianMobileDrawerItem:last-child {
+        border-bottom: none;
+    }
+    .elianMobileDrawerItem:hover,
+    .elianMobileDrawerItem.is-active {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.04);
+        padding-left: 24px;
+    }
+    .elianMobileArrow {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.4);
+        transition: transform 0.2s ease, color 0.2s ease;
+    }
+    .elianMobileDrawerItem:hover .elianMobileArrow {
+        color: #ffffff;
+        transform: translateX(3px);
     }
     .adsSegmentedControl {
         height: 28px;
@@ -776,265 +640,6 @@ a {
         top: calc(100% + 6px);
         font-size: 0.7rem;
         padding: 5px 10px;
-    }
-    .HeaderBrand {
-        pointer-events: auto;
-        top: auto;
-        left: auto;
-        padding: 0;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-    }
-    .brandLogoWrap {
-        gap: 0;
-    }
-    .brandLogoText {
-        font-size: 20px;
-        letter-spacing: -0.025em;
-    }
-    .HeaderBrand .brandWord {
-        font-size: 1.35rem;
-        letter-spacing: 0.06em;
-    }
-    .HeaderBrand .brandDot {
-        width: 5px;
-        height: 5px;
-        margin: 0 5px;
-    }
-    .HeaderBrand .brandTld {
-        font-size: 0.62rem;
-        letter-spacing: 0.1em;
-    }
-    .HeaderNav,
-    .nav-pill {
-        pointer-events: auto;
-        position: fixed !important;
-        top: auto !important;
-        bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        -webkit-transform: translateX(-50%) !important;
-        width: auto !important;
-        max-width: calc(100vw - 20px) !important;
-        height: 54px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 3px !important;
-        padding: 4px 6px !important;
-        background: rgba(14, 15, 23, 0.88) !important;
-        backdrop-filter: blur(28px) saturate(190%) !important;
-        -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75),
-                    inset 0 1px 0.5px rgba(255, 255, 255, 0.2) !important;
-        z-index: 1000 !important;
-    }
-    .HeaderNav .tab-links::before,
-    .HeaderNav .nav-actions::before {
-        display: none !important;
-    }
-    .HeaderNav .tab-links {
-        display: flex !important;
-        align-items: center !important;
-        gap: 2px !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        height: auto !important;
-        padding: 0 !important;
-    }
-    .HeaderNav a,
-    .HeaderNav .nav-tab,
-    .HeaderNav button {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 42px !important;
-        height: 42px !important;
-        min-width: 42px !important;
-        max-width: 42px !important;
-        padding: 0 !important;
-        border-radius: 9px !important;
-        border: none !important;
-        background: transparent !important;
-        color: rgb(167, 164, 170) !important;
-        cursor: pointer !important;
-        transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease !important;
-        text-decoration: none !important;
-        -webkit-tap-highlight-color: transparent !important;
-        flex-shrink: 0 !important;
-    }
-    .HeaderNav a:active,
-    .HeaderNav .nav-tab:active,
-    .HeaderNav button:active,
-    .HeaderNav .navIcon:active {
-        transform: scale(0.92) !important;
-    }
-    .HeaderNav a svg,
-    .HeaderNav .nav-tab svg,
-    .HeaderNav .navIcon svg,
-    .HeaderNav button svg {
-        display: block !important;
-        width: 20px !important;
-        height: 20px !important;
-        min-width: 20px !important;
-        max-width: 20px !important;
-        font-size: 1.15rem !important;
-        color: inherit !important;
-        transition: color 0.2s ease, transform 0.2s ease;
-    }
-    .HeaderNav a .navLabel,
-    .HeaderNav .nav-tab .navLabel,
-    .HeaderNav .tab-label {
-        display: none !important;
-    }
-    .HeaderNav .navDiv,
-    .HeaderNav .nav-divider {
-        display: block !important;
-        width: 1px !important;
-        height: 20px !important;
-        background: rgba(255, 255, 255, 0.18) !important;
-        margin: 0 3px !important;
-        flex-shrink: 0 !important;
-    }
-    .HeaderNav .nav-actions {
-        display: flex !important;
-        align-items: center !important;
-        gap: 2px !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        height: auto !important;
-        padding: 0 !important;
-    }
-    .HeaderNav .navIcon,
-    .HeaderNav .nav-action {
-        width: 38px !important;
-        height: 42px !important;
-        min-width: 38px !important;
-        max-width: 42px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        border-radius: 9px !important;
-        color: rgb(167, 164, 170) !important;
-        flex-shrink: 0 !important;
-    }
-    /* Mobile active item: sleek luminous frosted rounded rectangle */
-    .HeaderNav a.is-active,
-    .HeaderNav a.active,
-    .HeaderNav .nav-tab.is-active,
-    .HeaderNav .nav-tab.active,
-    .HeaderNav .navIcon.is-active,
-    .HeaderNav .navIcon.active {
-        color: #ffffff !important;
-        background: rgba(255, 255, 255, 0.18) !important;
-        border: 1px solid rgba(255, 255, 255, 0.22) !important;
-        border-radius: 9px !important;
-        width: 42px !important;
-        height: 42px !important;
-        min-width: 42px !important;
-        max-width: 42px !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 14px rgba(0, 0, 0, 0.4) !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        animation: tabCirclePop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both !important;
-    }
-    @keyframes tabCirclePop {
-        0% {
-            transform: scale(0.88);
-            opacity: 0.85;
-        }
-        100% {
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
-    .HeaderNav a.is-active svg,
-    .HeaderNav a.active svg,
-    .HeaderNav .nav-tab.is-active svg,
-    .HeaderNav .nav-tab.active svg,
-    .HeaderNav .navIcon.is-active svg,
-    .HeaderNav .navIcon.active svg {
-        display: block !important;
-        width: 20px !important;
-        height: 20px !important;
-        min-width: 20px !important;
-        max-width: 20px !important;
-        color: #ffffff !important;
-        stroke: #ffffff !important;
-        fill: none !important;
-        filter: none !important;
-        transform: scale(1.05) !important;
-    }
-    .HeaderNav a.is-active::after,
-    .HeaderNav .nav-tab.is-active::after {
-        display: none !important;
-    }
-    .homePage,
-    .browsePage,
-    .discoverPage,
-    .searchPage,
-    .moviesPage,
-    .tvPage,
-    .listPage,
-    .settingsPage,
-    .settingsWrap,
-    .modulesGuide,
-    .guidePage,
-    .explorePage,
-    .titlePage,
-    .homeWrap {
-        padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
-    }
-}
-@media (max-width: 350px) {
-    .HeaderNav,
-    .nav-pill {
-        gap: 1px !important;
-        padding: 3px 4px !important;
-        height: 48px !important;
-    }
-    .HeaderNav a,
-    .HeaderNav .nav-tab,
-    .HeaderNav button {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        max-width: 36px !important;
-    }
-    .HeaderNav .navIcon,
-    .HeaderNav .nav-action {
-        width: 34px !important;
-        height: 36px !important;
-        min-width: 34px !important;
-        max-width: 34px !important;
-    }
-    .HeaderNav a.is-active,
-    .HeaderNav a.active,
-    .HeaderNav .nav-tab.is-active,
-    .HeaderNav .nav-tab.active,
-    .HeaderNav .navIcon.is-active,
-    .HeaderNav .navIcon.active {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        max-width: 36px !important;
-    }
-    .HeaderNav a svg,
-    .HeaderNav .nav-tab svg,
-    .HeaderNav .navIcon svg,
-    .HeaderNav button svg {
-        width: 17px !important;
-        height: 17px !important;
     }
 }
 .homePage {
