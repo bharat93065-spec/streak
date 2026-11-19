@@ -204,7 +204,7 @@ a {
     }
 }
 /* ==========================================================================
-   MODERN GLASS DOCK NAVBAR
+   SEGMENTED DUAL DOCK NAVBAR
    ========================================================================== */
 .HeaderNav,
 .nav-pill {
@@ -215,38 +215,95 @@ a {
     -webkit-transform: translate3d(-50%, 0, 0);
     will-change: transform;
     z-index: 50;
-    height: 44px;
-    background: linear-gradient(180deg, rgba(26, 28, 40, 0.65) 0%, rgba(12, 13, 20, 0.72) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 9999px;
-    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.5),
-                0 6px 16px rgba(0, 0, 0, 0.3),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-                inset 0 -1px 0 rgba(0, 0, 0, 0.4);
-    padding: 4px 6px;
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
     max-width: calc(100vw - 20px);
-    transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.3s ease,
-                box-shadow 0.3s ease;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.Header.is-scrolled .HeaderNav,
-.Header.is-scrolled .nav-pill {
-    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
-    border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.7),
-                0 8px 20px rgba(0, 0, 0, 0.4),
-                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
-}
+
+/* --- Capsule 1: Navigation Links Capsule --- */
 .HeaderNav .tab-links {
     display: flex;
     align-items: center;
     gap: 2px;
+    height: 44px;
+    padding: 4px 6px;
+    background: linear-gradient(180deg, rgba(26, 28, 40, 0.68) 0%, rgba(12, 13, 20, 0.74) 100%);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.52),
+                0 6px 16px rgba(0, 0, 0, 0.32),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.3s ease,
+                box-shadow 0.3s ease,
+                transform 0.2s ease;
 }
+
+.Header.is-scrolled .HeaderNav .tab-links {
+    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.72),
+                0 8px 20px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+}
+
+.HeaderNav .tab-links:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.58),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+}
+
+/* --- Capsule 2: Utilities & Actions Capsule --- */
+.HeaderNav .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 44px;
+    padding: 4px 6px;
+    background: linear-gradient(180deg, rgba(26, 28, 40, 0.68) 0%, rgba(12, 13, 20, 0.74) 100%);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.52),
+                0 6px 16px rgba(0, 0, 0, 0.32),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.3s ease,
+                box-shadow 0.3s ease,
+                transform 0.2s ease;
+}
+
+.Header.is-scrolled .HeaderNav .nav-actions {
+    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.72),
+                0 8px 20px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+}
+
+.HeaderNav .nav-actions:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.58),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+}
+
+/* Desktop Divider Hidden (Gap provides segment separation) */
+.HeaderNav .navDiv,
+.HeaderNav .nav-divider {
+    display: none;
+}
+
 .HeaderNav a,
 .HeaderNav .nav-tab {
     position: relative;
@@ -282,7 +339,7 @@ a {
 .HeaderNav a:hover,
 .HeaderNav .nav-tab:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.08);
 }
 .HeaderNav a:active,
 .HeaderNav .nav-tab:active {
@@ -294,7 +351,17 @@ a {
         display: none !important;
     }
 }
-/* Modern Glass Active Tab */
+@media (min-width: 769px) and (max-width: 880px) {
+    .HeaderNav {
+        gap: 6px;
+    }
+    .HeaderNav a,
+    .HeaderNav .nav-tab {
+        padding: 0 11px;
+        font-size: 13px;
+    }
+}
+/* Segmented Dual Dock Active Tab */
 .HeaderNav .tab-links a.nav-tab::after,
 .HeaderNav .tab-links .nav-tab::after {
     content: '';
@@ -323,8 +390,8 @@ a {
 .HeaderNav .tab-links .nav-tab.is-active,
 .HeaderNav .tab-links .nav-tab.active {
     color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.09) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
+    background: rgba(255, 255, 255, 0.10) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
     font-weight: 600 !important;
     padding: 0 15px !important;
     height: 34px !important;
@@ -343,21 +410,8 @@ a {
     color: #ffffff !important;
     filter: none !important;
 }
-/* Glass Dock Divider */
-.HeaderNav .navDiv,
-.HeaderNav .nav-divider {
-    width: 1px;
-    height: 18px;
-    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18) 30%, rgba(255, 255, 255, 0.18) 70%, transparent 100%);
-    margin: 0 4px;
-    flex-shrink: 0;
-}
-/* Glass Dock Action Icons */
-.HeaderNav .nav-actions {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-}
+
+/* Capsule 2 Action Icons */
 .HeaderNav .navIcon,
 .HeaderNav .nav-action {
     width: 32px;
@@ -385,7 +439,7 @@ a {
 .HeaderNav .navIcon:hover,
 .HeaderNav .nav-action:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.10);
     transform: translateY(-0.5px);
 }
 .HeaderNav .navDiscordIconBtn {
@@ -677,6 +731,13 @@ a {
         display: flex !important;
         align-items: center !important;
         gap: 2px !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        height: auto !important;
+        padding: 0 !important;
     }
     .HeaderNav a,
     .HeaderNav .nav-tab,
@@ -736,6 +797,13 @@ a {
         display: flex !important;
         align-items: center !important;
         gap: 2px !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        height: auto !important;
+        padding: 0 !important;
     }
     .HeaderNav .navIcon,
     .HeaderNav .nav-action {
@@ -8765,10 +8833,10 @@ body:has(:fullscreen) .HeaderNav {
     .HeaderNav .tab-links .nav-tab.is-active,
     .HeaderNav .tab-links .nav-tab.active {
         color: #ffffff !important;
-        background: transparent !important;
+        background: rgba(255, 255, 255, 0.10) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
         font-weight: 600 !important;
-        box-shadow: none !important;
-        border: none !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.2) !important;
     }
     .HeaderNav .tab-links a.nav-tab.is-active svg,
     .HeaderNav .tab-links .nav-tab.is-active svg {
