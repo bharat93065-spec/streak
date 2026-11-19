@@ -204,7 +204,7 @@ a {
     }
 }
 /* ==========================================================================
-   7MOVIES.AC STYLE NAVBAR
+   MODERN GLASS DOCK NAVBAR
    ========================================================================== */
 .HeaderNav,
 .nav-pill {
@@ -215,28 +215,32 @@ a {
     -webkit-transform: translate3d(-50%, 0, 0);
     will-change: transform;
     z-index: 50;
-    height: 46px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035) 42%, rgba(8, 17, 24, 0.84));
-    backdrop-filter: blur(14px) saturate(1.3);
-    -webkit-backdrop-filter: blur(14px) saturate(1.3);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 999px;
-    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.2),
-                inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-    padding: 4px;
+    height: 44px;
+    background: linear-gradient(180deg, rgba(26, 28, 40, 0.65) 0%, rgba(12, 13, 20, 0.72) 100%);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.5),
+                0 6px 16px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    padding: 4px 6px;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     max-width: calc(100vw - 20px);
-    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
 }
 .Header.is-scrolled .HeaderNav,
 .Header.is-scrolled .nav-pill {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 42%, rgba(8, 17, 24, 0.92));
-    border-color: rgba(255, 255, 255, 0.25);
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5),
-                inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    background: linear-gradient(180deg, rgba(20, 22, 33, 0.88) 0%, rgba(10, 11, 18, 0.94) 100%);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.7),
+                0 8px 20px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
 }
 .HeaderNav .tab-links {
     display: flex;
@@ -249,12 +253,12 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 36px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: none;
+    height: 34px;
+    padding: 0 15px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
     background: transparent;
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.72);
     font-family: var(--font-body);
     font-size: 13.5px;
     font-weight: 500;
@@ -264,10 +268,11 @@ a {
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
-    transition: color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.2s ease,
                 transform 0.15s ease,
-                box-shadow 0.25s ease;
+                box-shadow 0.2s ease;
 }
 .HeaderNav a svg,
 .HeaderNav .nav-tab svg {
@@ -277,11 +282,11 @@ a {
 .HeaderNav a:hover,
 .HeaderNav .nav-tab:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.07);
 }
 .HeaderNav a:active,
 .HeaderNav .nav-tab:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
 }
 @media (min-width: 769px) {
     .HeaderNav a:not(.navIcon) svg,
@@ -289,7 +294,7 @@ a {
         display: none !important;
     }
 }
-/* Modern Cinema Active Tab: Subtle Bottom Underline Indicator */
+/* Modern Glass Active Tab */
 .HeaderNav .tab-links a.nav-tab::after,
 .HeaderNav .tab-links .nav-tab::after {
     content: '';
@@ -298,10 +303,10 @@ a {
     left: 50%;
     transform: translateX(-50%);
     width: 0;
-    height: 2.5px;
+    height: 2px;
     background: #ffffff;
     border-radius: 999px;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8), 0 0 2px #ffffff;
     transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
     opacity: 0;
     pointer-events: none;
@@ -318,18 +323,18 @@ a {
 .HeaderNav .tab-links .nav-tab.is-active,
 .HeaderNav .tab-links .nav-tab.active {
     color: #ffffff !important;
-    background: transparent !important;
+    background: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
     font-weight: 600 !important;
-    padding: 0 16px !important;
-    height: 36px !important;
-    box-shadow: none !important;
-    border: none !important;
+    padding: 0 15px !important;
+    height: 34px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.2) !important;
     text-shadow: 0 0 16px rgba(255, 255, 255, 0.35) !important;
 }
 
 .HeaderNav .tab-links a.nav-tab.is-active::after,
 .HeaderNav .tab-links .nav-tab.is-active::after {
-    width: calc(100% - 22px);
+    width: calc(100% - 24px);
     opacity: 1;
 }
 
@@ -338,49 +343,50 @@ a {
     color: #ffffff !important;
     filter: none !important;
 }
-/* 7movies Divider */
+/* Glass Dock Divider */
 .HeaderNav .navDiv,
 .HeaderNav .nav-divider {
     width: 1px;
-    height: 20px;
-    background: rgba(255, 255, 255, 0.2);
-    margin: 0 6px;
+    height: 18px;
+    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18) 30%, rgba(255, 255, 255, 0.18) 70%, transparent 100%);
+    margin: 0 4px;
     flex-shrink: 0;
 }
-/* 7movies Action Icons */
+/* Glass Dock Action Icons */
 .HeaderNav .nav-actions {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
 }
 .HeaderNav .navIcon,
 .HeaderNav .nav-action {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    color: rgb(170, 170, 170);
+    color: rgba(255, 255, 255, 0.72);
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     cursor: pointer;
     text-decoration: none;
-    transition: color 0.2s ease, background-color 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
 }
 .HeaderNav .navIcon svg,
 .HeaderNav .nav-action svg {
-    width: 17px;
-    height: 17px;
-    font-size: 1rem;
+    width: 16px;
+    height: 16px;
+    font-size: 0.95rem;
     color: inherit;
     transition: color 0.2s ease;
 }
 .HeaderNav .navIcon:hover,
 .HeaderNav .nav-action:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.09);
+    transform: translateY(-0.5px);
 }
 .HeaderNav .navDiscordIconBtn {
     pointer-events: auto !important;
@@ -394,25 +400,26 @@ a {
 .HeaderNav .navIcon.active,
 .HeaderNav .nav-action.is-active,
 .HeaderNav .nav-action.active {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    max-width: 34px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
     padding: 0 !important;
     border-radius: 50% !important;
-    color: #111111 !important;
-    background: #ffffff !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.25) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
 }
 .HeaderNav .navIcon.is-active svg,
 .HeaderNav .nav-action.is-active svg {
-    color: #111111 !important;
-    stroke: #111111 !important;
-    width: 17px !important;
-    height: 17px !important;
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+    width: 16px !important;
+    height: 16px !important;
 }
 .HeaderNav .navIcon .navLabel,
 .HeaderNav .nav-action .navLabel {
@@ -657,13 +664,13 @@ a {
         justify-content: center !important;
         gap: 3px !important;
         padding: 4px 6px !important;
-        background: rgba(8, 17, 24, 0.94) !important;
-        backdrop-filter: blur(16px) !important;
-        -webkit-backdrop-filter: blur(16px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.18) !important;
-        border-radius: 999px !important;
-        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+        background: rgba(14, 15, 23, 0.88) !important;
+        backdrop-filter: blur(28px) saturate(190%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        border-radius: 9999px !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75),
+                    inset 0 1px 0.5px rgba(255, 255, 255, 0.2) !important;
         z-index: 1000 !important;
     }
     .HeaderNav .tab-links {
@@ -743,21 +750,22 @@ a {
         color: rgb(167, 164, 170) !important;
         flex-shrink: 0 !important;
     }
-    /* 7movies mobile active item: crisp solid-white circle */
+    /* Mobile active item: sleek luminous frosted circle */
     .HeaderNav a.is-active,
     .HeaderNav a.active,
     .HeaderNav .nav-tab.is-active,
     .HeaderNav .nav-tab.active,
     .HeaderNav .navIcon.is-active,
     .HeaderNav .navIcon.active {
-        color: #111111 !important;
-        background: #ffffff !important;
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, 0.18) !important;
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
         border-radius: 50% !important;
         width: 42px !important;
         height: 42px !important;
         min-width: 42px !important;
         max-width: 42px !important;
-        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 14px rgba(0, 0, 0, 0.4) !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -784,8 +792,8 @@ a {
         height: 20px !important;
         min-width: 20px !important;
         max-width: 20px !important;
-        color: #111111 !important;
-        stroke: #111111 !important;
+        color: #ffffff !important;
+        stroke: #ffffff !important;
         fill: none !important;
         filter: none !important;
         transform: scale(1.05) !important;
@@ -8772,15 +8780,17 @@ body:has(:fullscreen) .HeaderNav {
 .HeaderNav .navSearchIconBtn.active,
 .HeaderNav .navSettings.is-active,
 .HeaderNav .navSettings.active {
-    color: #111111 !important;
-    background: #ffffff !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.25) !important;
 }
 .HeaderNav .navSearchIconBtn.is-active svg,
 .HeaderNav .navSearchIconBtn.active svg,
 .HeaderNav .navSettings.is-active svg,
 .HeaderNav .navSettings.active svg {
-    color: #111111 !important;
+    color: #ffffff !important;
+    stroke: #ffffff !important;
     filter: none !important;
 }
 
