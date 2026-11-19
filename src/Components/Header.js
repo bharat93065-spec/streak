@@ -57,19 +57,19 @@ function HeaderNavLinks({ onSearchClick }) {
                     href="/discover"
                     className={`nav-tab ${isActive('/discover') ? 'is-active active' : ''}`}
                     aria-current={isActive('/discover') ? 'page' : undefined}
-                    aria-label="Discover"
+                    aria-label="Browse"
                 >
                     <Icon name="compass" className="tab-icon" />
-                    <span className="navLabel tab-label">Discover</span>
+                    <span className="navLabel tab-label">Browse</span>
                 </Link>
                 <Link
                     href="/list"
                     className={`nav-tab ${isActive('/list') ? 'is-active active' : ''}`}
                     aria-current={isActive('/list') ? 'page' : undefined}
-                    aria-label="My List"
+                    aria-label="Watchlist"
                 >
                     <Icon name="bookmark" className="tab-icon" />
-                    <span className="navLabel tab-label">My List</span>
+                    <span className="navLabel tab-label">Watchlist</span>
                 </Link>
             </div>
 
@@ -155,19 +155,19 @@ function HeaderNavFallback({ onSearchClick }) {
                     href="/discover"
                     className={`nav-tab ${pathname === '/discover' || pathname === '/browse' ? 'is-active active' : ''}`}
                     aria-current={pathname === '/discover' || pathname === '/browse' ? 'page' : undefined}
-                    aria-label="Discover"
+                    aria-label="Browse"
                 >
                     <Icon name="compass" className="tab-icon" />
-                    <span className="navLabel tab-label">Discover</span>
+                    <span className="navLabel tab-label">Browse</span>
                 </Link>
                 <Link
                     href="/list"
                     className={`nav-tab ${pathname === '/list' ? 'is-active active' : ''}`}
                     aria-current={pathname === '/list' ? 'page' : undefined}
-                    aria-label="My List"
+                    aria-label="Watchlist"
                 >
                     <Icon name="bookmark" className="tab-icon" />
-                    <span className="navLabel tab-label">My List</span>
+                    <span className="navLabel tab-label">Watchlist</span>
                 </Link>
             </div>
 
