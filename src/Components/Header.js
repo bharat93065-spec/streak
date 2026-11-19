@@ -115,18 +115,11 @@ function HeaderNavLinks({ onSearchClick }) {
                                 <Icon name="settings" />
                             </Link>
 
-                            <div className="elianNavCellDivider" aria-hidden="true" />
-
                             <div className="elianNavToggleWrap">
                                 <AdsToggle />
                             </div>
                         </div>
                     </div>
-
-                    {/* Architectural Crosshair Markers (+) */}
-                    <span className="gridCrosshair pos-bottom-left" aria-hidden="true">+</span>
-                    <span className="gridCrosshair pos-bottom-div1" aria-hidden="true">+</span>
-                    <span className="gridCrosshair pos-bottom-right" aria-hidden="true">+</span>
                 </div>
             </div>
 

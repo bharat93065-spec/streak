@@ -93,15 +93,13 @@ a {
     background-color: rgba(6, 7, 10, 0.85);
     backdrop-filter: blur(24px) saturate(160%);
     -webkit-backdrop-filter: blur(24px) saturate(160%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: none;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
     transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.3s ease,
                 box-shadow 0.3s ease;
 }
 .elianGridHeader.is-scrolled {
     background-color: rgba(4, 5, 8, 0.95);
-    border-bottom-color: rgba(255, 255, 255, 0.18);
     box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
 }
 
@@ -112,8 +110,6 @@ a {
     display: flex;
     align-items: stretch;
     height: 62px;
-    border-left: 1px solid rgba(255, 255, 255, 0.14);
-    border-right: 1px solid rgba(255, 255, 255, 0.14);
     box-sizing: border-box;
 }
 
@@ -130,7 +126,6 @@ a {
 .elianNavBrandCell {
     flex: 0 0 240px;
     padding: 0 24px;
-    border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .HeaderBrand {
@@ -181,7 +176,6 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .elianNavLinks {
@@ -222,10 +216,11 @@ a {
 
 .elianNavActiveIndicator {
     position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
+    bottom: 0px;
+    left: 4px;
+    right: 4px;
     height: 2px;
+    border-radius: 2px;
     background: #ffffff;
     box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
 }
@@ -290,10 +285,7 @@ a {
 }
 
 .elianNavCellDivider {
-    width: 1px;
-    height: 20px;
-    background: rgba(255, 255, 255, 0.14);
-    margin: 0 4px;
+    display: none;
 }
 
 .elianNavToggleWrap {
@@ -303,47 +295,10 @@ a {
 
 .elianMobileToggleBtn {
     display: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 6px;
-    color: #ffffff;
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
-}
-.elianMobileToggleBtn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* Signature Grid Crosshairs (+) */
 .gridCrosshair {
-    position: absolute;
-    color: rgba(255, 255, 255, 0.45);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 13px;
-    font-weight: 300;
-    line-height: 1;
-    pointer-events: none;
-    user-select: none;
-    transform: translate(-50%, 50%);
-    bottom: 0;
-    z-index: 10;
-}
-.gridCrosshair.pos-bottom-left {
-    left: 0;
-}
-.gridCrosshair.pos-bottom-div1 {
-    left: 240px;
-}
-.gridCrosshair.pos-bottom-div2 {
     display: none;
-}
-.gridCrosshair.pos-bottom-right {
-    left: 100%;
 }
 
 .elianMobileDrawer {
