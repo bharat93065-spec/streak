@@ -1,13 +1,13 @@
 'use client'
 import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Icon from "./Icon";
 import SurpriseModal from "./SurpriseModal";
 import AdsToggle from "./AdsToggle";
 import BrandLogo from "./BrandLogo";
 
-function HeaderNavContent({ onSearchClick, mobileMenuOpen, setMobileMenuOpen }) {
+function HeaderNavLinks({ onSearchClick }) {
     const pathname = usePathname()
 
     function isActive(href) {
@@ -22,129 +22,218 @@ function HeaderNavContent({ onSearchClick, mobileMenuOpen, setMobileMenuOpen }) 
     }
 
     return (
-        <div className="elianNavGridContainer">
-            {/* Cell 1: Brand Logo */}
-            <div className="elianNavCell elianNavBrandCell">
-                <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
-                    <BrandLogo />
-                </Link>
+        <>
+            {/* ==============================================================
+                DESKTOP: Elian Kent Architectural Border-Grid Navbar (>= 769px)
+               ============================================================== */}
+            <div className="desktopElianHeader">
+                <div className="elianNavGridContainer">
+                    {/* Cell 1: Brand */}
+                    <div className="elianNavCell elianNavBrandCell">
+                        <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
+                            <BrandLogo />
+                        </Link>
+                    </div>
+
+                    {/* Cell 2: Editorial Navigation Links */}
+                    <div className="elianNavCell elianNavLinksCell">
+                        <nav className="elianNavLinks" aria-label="Main Navigation">
+                            <Link
+                                href="/"
+                                className={`elianNavLink ${isActive('/') ? 'is-active' : ''}`}
+                                aria-current={isActive('/') ? 'page' : undefined}
+                            >
+                                <span>HOME</span>
+                                {isActive('/') && <span className="elianNavActiveIndicator" />}
+                            </Link>
+                            <Link
+                                href="/movie"
+                                className={`elianNavLink ${isActive('/movie') ? 'is-active' : ''}`}
+                                aria-current={isActive('/movie') ? 'page' : undefined}
+                            >
+                                <span>MOVIES</span>
+                                {isActive('/movie') && <span className="elianNavActiveIndicator" />}
+                            </Link>
+                            <Link
+                                href="/tv"
+                                className={`elianNavLink ${isActive('/tv') ? 'is-active' : ''}`}
+                                aria-current={isActive('/tv') ? 'page' : undefined}
+                            >
+                                <span>SERIES</span>
+                                {isActive('/tv') && <span className="elianNavActiveIndicator" />}
+                            </Link>
+                            <Link
+                                href="/discover"
+                                className={`elianNavLink ${isActive('/discover') ? 'is-active' : ''}`}
+                                aria-current={isActive('/discover') ? 'page' : undefined}
+                            >
+                                <span>DISCOVER</span>
+                                {isActive('/discover') && <span className="elianNavActiveIndicator" />}
+                            </Link>
+                            <Link
+                                href="/list"
+                                className={`elianNavLink ${isActive('/list') ? 'is-active' : ''}`}
+                                aria-current={isActive('/list') ? 'page' : undefined}
+                            >
+                                <span>MY LIST</span>
+                                {isActive('/list') && <span className="elianNavActiveIndicator" />}
+                            </Link>
+                        </nav>
+                    </div>
+
+                    {/* Cell 3: Utilities, Search & Controls */}
+                    <div className="elianNavCell elianNavActionsCell">
+                        <div className="elianNavActions">
+                            <Link
+                                href="/search"
+                                onClick={onSearchClick}
+                                className={`elianActionBtn elianSearchBtn ${isActive('/search') ? 'is-active' : ''}`}
+                                aria-label="Search"
+                                title="Search (⌘K)"
+                            >
+                                <Icon name="search" />
+                                <span className="elianActionKbd">⌘K</span>
+                            </Link>
+
+                            <a
+                                href="https://discord.gg/Q8VuMF5xKk"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="elianActionBtn elianDiscordBtn"
+                                aria-label="Discord Community"
+                                title="Join our Discord"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <Icon name="discord" />
+                            </a>
+
+                            <Link
+                                href="/settings"
+                                className={`elianActionBtn elianSettingsBtn ${isActive('/settings') ? 'is-active' : ''}`}
+                                aria-label="Settings"
+                                title="Settings"
+                            >
+                                <Icon name="settings" />
+                            </Link>
+
+                            <div className="elianNavCellDivider" aria-hidden="true" />
+
+                            <div className="elianNavToggleWrap">
+                                <AdsToggle />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Architectural Crosshair Markers (+) */}
+                    <span className="gridCrosshair pos-bottom-left" aria-hidden="true">+</span>
+                    <span className="gridCrosshair pos-bottom-div1" aria-hidden="true">+</span>
+                    <span className="gridCrosshair pos-bottom-right" aria-hidden="true">+</span>
+                </div>
             </div>
 
-            {/* Cell 2: Editorial Navigation Links */}
-            <div className="elianNavCell elianNavLinksCell">
-                <nav className="elianNavLinks" aria-label="Main Navigation">
-                    <Link
-                        href="/"
-                        className={`elianNavLink ${isActive('/') ? 'is-active' : ''}`}
-                        aria-current={isActive('/') ? 'page' : undefined}
-                    >
-                        <span>HOME</span>
-                        {isActive('/') && <span className="elianNavActiveIndicator" />}
-                    </Link>
-                    <Link
-                        href="/movie"
-                        className={`elianNavLink ${isActive('/movie') ? 'is-active' : ''}`}
-                        aria-current={isActive('/movie') ? 'page' : undefined}
-                    >
-                        <span>MOVIES</span>
-                        {isActive('/movie') && <span className="elianNavActiveIndicator" />}
-                    </Link>
-                    <Link
-                        href="/tv"
-                        className={`elianNavLink ${isActive('/tv') ? 'is-active' : ''}`}
-                        aria-current={isActive('/tv') ? 'page' : undefined}
-                    >
-                        <span>SERIES</span>
-                        {isActive('/tv') && <span className="elianNavActiveIndicator" />}
-                    </Link>
-                    <Link
-                        href="/discover"
-                        className={`elianNavLink ${isActive('/discover') ? 'is-active' : ''}`}
-                        aria-current={isActive('/discover') ? 'page' : undefined}
-                    >
-                        <span>DISCOVER</span>
-                        {isActive('/discover') && <span className="elianNavActiveIndicator" />}
-                    </Link>
-                    <Link
-                        href="/list"
-                        className={`elianNavLink ${isActive('/list') ? 'is-active' : ''}`}
-                        aria-current={isActive('/list') ? 'page' : undefined}
-                    >
-                        <span>MY LIST</span>
-                        {isActive('/list') && <span className="elianNavActiveIndicator" />}
-                    </Link>
+            {/* ==============================================================
+                MOBILE: Original Untouched Mobile Bottom Bar (<= 768px)
+               ============================================================== */}
+            <div className="mobileHeaderWrap">
+                <nav className="HeaderNav nav-pill" aria-label="Mobile Navigation">
+                    <div className="tab-links">
+                        <Link
+                            href="/"
+                            className={`nav-tab ${isActive('/') ? 'is-active active' : ''}`}
+                            aria-current={isActive('/') ? 'page' : undefined}
+                            aria-label="Home"
+                        >
+                            <Icon name="home" className="tab-icon" />
+                            <span className="navLabel tab-label">Home</span>
+                        </Link>
+                        <Link
+                            href="/movie"
+                            className={`nav-tab ${isActive('/movie') ? 'is-active active' : ''}`}
+                            aria-current={isActive('/movie') ? 'page' : undefined}
+                            aria-label="Movies"
+                        >
+                            <Icon name="clapperboard" className="tab-icon" />
+                            <span className="navLabel tab-label">Movies</span>
+                        </Link>
+                        <Link
+                            href="/tv"
+                            className={`nav-tab ${isActive('/tv') ? 'is-active active' : ''}`}
+                            aria-current={isActive('/tv') ? 'page' : undefined}
+                            aria-label="TV"
+                        >
+                            <Icon name="tv" className="tab-icon" />
+                            <span className="navLabel tab-label">TV</span>
+                        </Link>
+                        <Link
+                            href="/discover"
+                            className={`nav-tab ${isActive('/discover') ? 'is-active active' : ''}`}
+                            aria-current={isActive('/discover') ? 'page' : undefined}
+                            aria-label="Browse"
+                        >
+                            <Icon name="compass" className="tab-icon" />
+                            <span className="navLabel tab-label">Browse</span>
+                        </Link>
+                        <Link
+                            href="/list"
+                            className={`nav-tab ${isActive('/list') ? 'is-active active' : ''}`}
+                            aria-current={isActive('/list') ? 'page' : undefined}
+                            aria-label="Watchlist"
+                        >
+                            <Icon name="bookmark" className="tab-icon" />
+                            <span className="navLabel tab-label">Watchlist</span>
+                        </Link>
+                    </div>
+
+                    <span className="navDiv nav-divider" aria-hidden="true" />
+
+                    <div className="nav-actions">
+                        <a
+                            href="https://discord.gg/Q8VuMF5xKk"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-allow-external="true"
+                            aria-label="Discord Community"
+                            title="Join our Discord"
+                            className="navIcon nav-action navDiscordIconBtn"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <Icon name="discord" />
+                            <span className="navLabel tab-label">Discord</span>
+                        </a>
+
+                        <Link
+                            href="/search"
+                            aria-label="Search"
+                            title="Search"
+                            onClick={onSearchClick}
+                            aria-current={isActive('/search') ? 'page' : undefined}
+                            className={`navIcon nav-action navSearchIconBtn ${isActive('/search') ? 'is-active active' : ''}`}
+                        >
+                            <Icon name="search" />
+                            <span className="navLabel tab-label">Search</span>
+                        </Link>
+
+                        <Link
+                            href="/settings"
+                            aria-label="Settings"
+                            title="Settings"
+                            aria-current={isActive('/settings') ? 'page' : undefined}
+                            className={`navIcon nav-action navSettings ${isActive('/settings') ? 'is-active active' : ''}`}
+                        >
+                            <Icon name="settings" />
+                            <span className="navLabel tab-label">Settings</span>
+                        </Link>
+                    </div>
                 </nav>
             </div>
-
-            {/* Cell 3: Utilities, Search & Controls */}
-            <div className="elianNavCell elianNavActionsCell">
-                <div className="elianNavActions">
-                    <Link
-                        href="/search"
-                        onClick={onSearchClick}
-                        className={`elianActionBtn elianSearchBtn ${isActive('/search') ? 'is-active' : ''}`}
-                        aria-label="Search"
-                        title="Search (⌘K)"
-                    >
-                        <Icon name="search" />
-                        <span className="elianActionKbd">⌘K</span>
-                    </Link>
-
-                    <a
-                        href="https://discord.gg/Q8VuMF5xKk"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="elianActionBtn elianDiscordBtn"
-                        aria-label="Discord Community"
-                        title="Join our Discord"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <Icon name="discord" />
-                    </a>
-
-                    <Link
-                        href="/settings"
-                        className={`elianActionBtn elianSettingsBtn ${isActive('/settings') ? 'is-active' : ''}`}
-                        aria-label="Settings"
-                        title="Settings"
-                    >
-                        <Icon name="settings" />
-                    </Link>
-
-                    <div className="elianNavCellDivider" aria-hidden="true" />
-
-                    <div className="elianNavToggleWrap">
-                        <AdsToggle />
-                    </div>
-                </div>
-
-                {/* Mobile Menu Toggle Button */}
-                <button
-                    type="button"
-                    className="elianMobileToggleBtn"
-                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-                    aria-expanded={mobileMenuOpen}
-                >
-                    <Icon name={mobileMenuOpen ? "x" : "menu"} />
-                </button>
-            </div>
-
-            {/* Grid Crosshair Markers (+) */}
-            <span className="gridCrosshair pos-bottom-left" aria-hidden="true">+</span>
-            <span className="gridCrosshair pos-bottom-div1" aria-hidden="true">+</span>
-            <span className="gridCrosshair pos-bottom-div2" aria-hidden="true">+</span>
-            <span className="gridCrosshair pos-bottom-right" aria-hidden="true">+</span>
-        </div>
+        </>
     )
 }
 
 export default function Header() {
     const router = useRouter()
-    const pathname = usePathname()
     const [scrolled, setScrolled] = useState(false)
     const [surpriseOpen, setSurpriseOpen] = useState(false)
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
     useEffect(() => {
         const handleScroll = () => {
@@ -155,11 +244,6 @@ export default function Header() {
         handleScroll()
         return () => window.removeEventListener('scroll', handleScroll)
     }, [])
-
-    // Close mobile menu on route change
-    useEffect(() => {
-        setMobileMenuOpen(false)
-    }, [pathname])
 
     // Global keyboard listener for Cmd+K / Ctrl+K and /
     useEffect(() => {
@@ -204,89 +288,18 @@ export default function Header() {
         <>
             <header className={`Header elianGridHeader ${scrolled ? 'is-scrolled' : ''}`}>
                 <Suspense fallback={null}>
-                    <HeaderNavContent
-                        onSearchClick={handleSearchClick}
-                        mobileMenuOpen={mobileMenuOpen}
-                        setMobileMenuOpen={setMobileMenuOpen}
-                    />
+                    <HeaderNavLinks onSearchClick={handleSearchClick} />
                 </Suspense>
 
-                {/* Mobile Editorial Grid Drawer */}
-                {mobileMenuOpen && (
-                    <div className="elianMobileDrawer">
-                        <div className="elianMobileDrawerGrid">
-                            <Link
-                                href="/"
-                                className={`elianMobileDrawerItem ${pathname === '/' ? 'is-active' : ''}`}
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">HOME</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <Link
-                                href="/movie"
-                                className={`elianMobileDrawerItem ${pathname === '/movie' || pathname === '/movies' ? 'is-active' : ''}`}
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">MOVIES</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <Link
-                                href="/tv"
-                                className={`elianMobileDrawerItem ${pathname === '/tv' || pathname === '/shows' ? 'is-active' : ''}`}
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">SERIES</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <Link
-                                href="/discover"
-                                className={`elianMobileDrawerItem ${pathname === '/discover' || pathname === '/browse' ? 'is-active' : ''}`}
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">DISCOVER</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <Link
-                                href="/list"
-                                className={`elianMobileDrawerItem ${pathname === '/list' ? 'is-active' : ''}`}
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">MY LIST</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <Link
-                                href="/search"
-                                className={`elianMobileDrawerItem ${pathname === '/search' ? 'is-active' : ''}`}
-                                onClick={(e) => {
-                                    setMobileMenuOpen(false)
-                                    handleSearchClick(e)
-                                }}
-                            >
-                                <span className="elianMobileItemText">SEARCH (⌘K)</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <Link
-                                href="/settings"
-                                className={`elianMobileDrawerItem ${pathname === '/settings' ? 'is-active' : ''}`}
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">SETTINGS</span>
-                                <span className="elianMobileArrow">→</span>
-                            </Link>
-                            <a
-                                href="https://discord.gg/Q8VuMF5xKk"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="elianMobileDrawerItem"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <span className="elianMobileItemText">DISCORD COMMUNITY</span>
-                                <span className="elianMobileArrow">↗</span>
-                            </a>
-                        </div>
+                {/* Mobile Top Header (Brand on Left, AdsToggle on Right) */}
+                <div className="mobileTopHeader">
+                    <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
+                        <BrandLogo />
+                    </Link>
+                    <div className="HeaderRight">
+                        <AdsToggle />
                     </div>
-                )}
+                </div>
             </header>
 
             <SurpriseModal
