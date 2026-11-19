@@ -628,7 +628,7 @@ a {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
 }
 .adsSegmentedControl.is-ads-off .adsSegmentGlider {
-    width: 68px;
+    width: 78px;
     transform: translate3d(44px, 0, 0);
     background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 95, 70, 0.32) 100%);
     border: 1px solid rgba(16, 185, 129, 0.48);
@@ -662,7 +662,7 @@ a {
     width: 44px;
 }
 .adsSegmentTab:last-of-type {
-    width: 68px;
+    width: 78px;
 }
 .adsSegmentTab:hover {
     color: rgba(255, 255, 255, 0.85);
@@ -794,14 +794,14 @@ a {
         width: 38px;
     }
     .adsSegmentTab:last-of-type {
-        width: 60px;
+        width: 70px;
     }
     .adsSegmentedControl.is-ads-on .adsSegmentGlider {
         width: 38px;
         transform: translate3d(0, 0, 0);
     }
     .adsSegmentedControl.is-ads-off .adsSegmentGlider {
-        width: 60px;
+        width: 70px;
         transform: translate3d(38px, 0, 0);
     }
     .adsBlockedDot {

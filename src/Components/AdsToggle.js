@@ -88,7 +88,7 @@ export default function AdsToggle() {
         document.cookie = '4movie_ads_off=1; path=/; max-age=31536000; SameSite=Lax'
       } catch {}
       setAdsOn(false)
-      showFeedback('Ads blocked')
+      showFeedback('Ads Free enabled')
 
       // Unregister any lingering service workers from ad networks
       if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
@@ -165,10 +165,10 @@ export default function AdsToggle() {
             e.stopPropagation()
             setAdsEnabled(false)
           }}
-          title="Block ads"
+          title="Ads Free mode"
         >
           {!adsOn && <span className="adsBlockedDot" aria-hidden="true" />}
-          Blocked
+          Ads Free
         </button>
       </div>
 
