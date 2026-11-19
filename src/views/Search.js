@@ -155,17 +155,34 @@ export default function Search() {
     async function loadTrending() {
       try {
         setLoadingTrending(true)
-        const [dayRes, weekRes] = await Promise.all([
-          fetch(`${API}/trending/all/day`),
-          fetch(`${API}/trending/all/week`).catch(() => null),
+        const [d1Res, d2Res, d3Res, d4Res, w1Res, w2Res] = await Promise.all([
+          fetch(`${API}/trending/all/day?page=1`),
+          fetch(`${API}/trending/all/day?page=2`).catch(() => null),
+          fetch(`${API}/trending/all/day?page=3`).catch(() => null),
+          fetch(`${API}/trending/all/day?page=4`).catch(() => null),
+          fetch(`${API}/trending/all/week?page=1`).catch(() => null),
+          fetch(`${API}/trending/all/week?page=2`).catch(() => null),
         ])
 
-        const dayData = dayRes.ok ? await dayRes.json() : { results: [] }
-        const weekData = weekRes && weekRes.ok ? await weekRes.json() : { results: [] }
+        const [d1, d2, d3, d4, w1, w2] = await Promise.all([
+          d1Res && d1Res.ok ? d1Res.json().catch(() => ({ results: [] })) : { results: [] },
+          d2Res && d2Res.ok ? d2Res.json().catch(() => ({ results: [] })) : { results: [] },
+          d3Res && d3Res.ok ? d3Res.json().catch(() => ({ results: [] })) : { results: [] },
+          d4Res && d4Res.ok ? d4Res.json().catch(() => ({ results: [] })) : { results: [] },
+          w1Res && w1Res.ok ? w1Res.json().catch(() => ({ results: [] })) : { results: [] },
+          w2Res && w2Res.ok ? w2Res.json().catch(() => ({ results: [] })) : { results: [] },
+        ])
 
         if (cancelled) return
 
-        const combined = [...(dayData.results || []), ...(weekData.results || [])]
+        const combined = [
+          ...(d1.results || []),
+          ...(d2.results || []),
+          ...(d3.results || []),
+          ...(d4.results || []),
+          ...(w1.results || []),
+          ...(w2.results || []),
+        ]
         const cards = toCards(combined)
 
         // Deduplicate
@@ -177,7 +194,8 @@ export default function Search() {
           return true
         })
 
-        setTrending(unique.slice(0, 25))
+        const targetCount = unique.length >= 60 ? 60 : Math.floor(unique.length / 6) * 6 || unique.length
+        setTrending(unique.slice(0, targetCount))
       } catch {
         // Fallback gracefully
       } finally {

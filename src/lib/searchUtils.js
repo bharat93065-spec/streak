@@ -128,8 +128,12 @@ export async function smartSearch(rawQuery, { signal, filter = 'all' } = {}) {
     }
   }
 
-  // 1. Fetch primary search results (pages 1 and 2 in parallel for fast, rich results)
-  const primaryPromises = [fetchPage(terms.original, 1), fetchPage(terms.original, 2)]
+  // 1. Fetch primary search results (pages 1, 2, and 3 in parallel for rich results up to 60 titles)
+  const primaryPromises = [
+    fetchPage(terms.original, 1),
+    fetchPage(terms.original, 2),
+    fetchPage(terms.original, 3),
+  ]
   const primaryResults = (await Promise.all(primaryPromises)).flat()
 
   let combined = [...primaryResults]
