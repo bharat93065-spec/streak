@@ -7309,8 +7309,8 @@ body:has(:fullscreen) .HeaderNav {
     color: #fff;
 }
 .personFilterBtn.is-active {
-    background: #e50914;
-    color: #fff;
+    background: #ffffff;
+    color: #0b0c10;
 }
 .personCreditsGrid {
     display: grid;
@@ -7368,13 +7368,13 @@ body:has(:fullscreen) .HeaderNav {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #e50914;
-    color: #fff;
+    background: #ffffff;
+    color: #0b0c10;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 0.85rem;
-    box-shadow: 0 4px 12px rgba(229, 9, 20, 0.6);
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.4);
     transform: scale(0.9);
     transition: transform 0.2s ease;
 }
@@ -10431,7 +10431,7 @@ body:has(:fullscreen) .HeaderNav {
     transform: translateX(-50%);
     width: 480px;
     height: 240px;
-    background: radial-gradient(circle, rgba(229, 9, 20, 0.16) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
     pointer-events: none;
     z-index: 0;
     filter: blur(50px);
@@ -10443,9 +10443,9 @@ body:has(:fullscreen) .HeaderNav {
     gap: 7px;
     padding: 4px 14px;
     border-radius: 9999px;
-    background: rgba(229, 9, 20, 0.10);
-    border: 1px solid rgba(229, 9, 20, 0.28);
-    color: #ff6b6b;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -10459,8 +10459,8 @@ body:has(:fullscreen) .HeaderNav {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #e50914;
-    box-shadow: 0 0 8px #e50914;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
     animation: discoverPulse 2s infinite ease-in-out;
 }
 
@@ -10524,8 +10524,8 @@ body:has(:fullscreen) .HeaderNav {
 
 .searchBarInput:focus {
     background: rgba(24, 25, 36, 0.98);
-    border-color: rgba(229, 9, 20, 0.55);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(229, 9, 20, 0.25);
+    border-color: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 255, 255, 0.18);
 }
 
 .searchBarIcon,
@@ -10534,7 +10534,7 @@ body:has(:fullscreen) .HeaderNav {
     left: 18px;
     top: 50%;
     transform: translateY(-50%);
-    color: #e50914;
+    color: #ffffff;
     width: 24px;
     height: 24px;
     display: flex;
@@ -10592,7 +10592,7 @@ body:has(:fullscreen) .HeaderNav {
     width: 18px;
     height: 18px;
     border: 2px solid rgba(255, 255, 255, 0.2);
-    border-top-color: #e50914;
+    border-top-color: #ffffff;
     border-radius: 50%;
     animation: searchSpin 0.7s linear infinite;
     pointer-events: none;
@@ -10624,7 +10624,7 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchBarClearBtn:hover {
-    background: rgba(229, 9, 20, 0.6);
+    background: rgba(255, 255, 255, 0.22);
     color: #ffffff;
     transform: translateY(-50%) scale(1.1);
 }
@@ -10675,8 +10675,8 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchSuggestionChip:hover {
-    background: rgba(229, 9, 20, 0.14);
-    border-color: rgba(229, 9, 20, 0.45);
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.35);
     color: #ffffff;
     transform: translateY(-1px);
 }
@@ -10725,14 +10725,19 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchFilterPill.is-active {
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.95), rgba(185, 8, 17, 0.95));
-    color: #ffffff;
-    border-color: rgba(255, 120, 120, 0.25);
-    box-shadow: 0 3px 14px rgba(229, 9, 20, 0.4);
+    background: #ffffff;
+    color: #0b0c10;
+    border-color: #ffffff;
+    box-shadow: 0 3px 14px rgba(255, 255, 255, 0.25);
 }
 
 .searchFilterPill.is-active .ic {
     opacity: 1;
+}
+
+.searchFilterPill.is-active .pillBadge {
+    background: rgba(0, 0, 0, 0.14);
+    color: #0b0c10;
 }
 
 .searchFilterPill .pillBadge {
@@ -10807,7 +10812,7 @@ body:has(:fullscreen) .HeaderNav {
 .searchGrid .movieCard:hover,
 .searchGrid .movieCard:focus-visible {
     transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7), 0 0 16px rgba(229, 9, 20, 0.22);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7), 0 0 16px rgba(255, 255, 255, 0.16);
 }
 
 .searchGrid .movieCard img {
@@ -11084,8 +11089,8 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 .searchPersonCard:hover {
-    background: rgba(229, 9, 20, 0.14);
-    border-color: rgba(229, 9, 20, 0.45);
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.35);
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }

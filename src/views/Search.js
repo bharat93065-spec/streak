@@ -290,14 +290,9 @@ export default function Search() {
     <>
       <Header />
       <main className="searchPage">
-        {/* Cinema Universal Search Hero */}
+        {/* Cinema Search Hero */}
         <div className="searchHero">
           <div className="searchHeroGlow" aria-hidden="true" />
-          <div className="searchBadge">
-            <span className="searchBadgeDot" />
-            <Icon name="search" />
-            <span>UNIVERSAL SEARCH</span>
-          </div>
           <h1 className="searchHeroTitle">Find Any Movie or Series</h1>
           <p className="searchHeroSubtitle">
             Search across thousands of movies, TV series, anime, actors, and directors.
