@@ -89,10 +89,9 @@ function HeaderNavLinks({ onSearchClick }) {
                                 onClick={onSearchClick}
                                 className={`elianActionBtn elianSearchBtn ${isActive('/search') ? 'is-active' : ''}`}
                                 aria-label="Search"
-                                title="Search (⌘K)"
+                                title="Search"
                             >
                                 <Icon name="search" />
-                                <span className="elianActionKbd">⌘K</span>
                             </Link>
 
                             <a
