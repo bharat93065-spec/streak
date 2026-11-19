@@ -115,12 +115,12 @@ function toCards(results) {
   return (results || [])
     .filter(
       (r) =>
-        r.poster_path &&
+        (r.poster_path || r.backdrop_path) &&
         !r.adult &&
         (r.media_type ? r.media_type === 'movie' || r.media_type === 'tv' : true)
     )
     .map((r) => ({
-      img: r.poster_path,
+      img: r.poster_path || r.backdrop_path,
       id: r.id,
       title: r.title || r.name || '',
       vote: r.vote_average,
@@ -528,30 +528,37 @@ export default function Explore() {
           return `${API}/discover/${type}?${params}`
         }
 
-        // Fetch 2 pages (40 items) per load
-        const p1 = (page - 1) * 2 + 1
+        // Fetch 3 pages (60 items) per load to cleanly fill 6, 5, 4, 3, or 2-column grids with zero empty slots
+        const p1 = (page - 1) * 3 + 1
         const p2 = p1 + 1
+        const p3 = p1 + 2
 
-        const [res1, res2] = await Promise.all([
+        const [res1, res2, res3] = await Promise.all([
           fetch(buildUrl(p1)),
           fetch(buildUrl(p2)).catch(() => null),
+          fetch(buildUrl(p3)).catch(() => null),
         ])
 
         if (!res1.ok) throw new Error('Failed to fetch')
         const data1 = await res1.json()
         const data2 = res2 && res2.ok ? await res2.json().catch(() => ({ results: [] })) : { results: [] }
+        const data3 = res3 && res3.ok ? await res3.json().catch(() => ({ results: [] })) : { results: [] }
 
         if (cancelled) return
 
-        const combinedResults = [...(data1.results || []), ...(data2.results || [])]
+        const combinedResults = [
+          ...(data1.results || []),
+          ...(data2.results || []),
+          ...(data3.results || []),
+        ]
         const next = toCards(combinedResults)
         const totalCount = data1.total_results || 0
         const tmdbTotalPages = data1.total_pages || 1
-        const appTotalPages = Math.max(1, Math.min(250, Math.ceil(tmdbTotalPages / 2)))
+        const appTotalPages = Math.max(1, Math.min(166, Math.ceil(tmdbTotalPages / 3)))
 
         setTotal(totalCount)
         setTotalPages(appTotalPages)
-        setHasMore(p2 < Math.min(500, tmdbTotalPages) && next.length > 0)
+        setHasMore(p3 < Math.min(500, tmdbTotalPages) && next.length > 0)
 
         const wasAppend = isAppendRef.current
         isAppendRef.current = false
