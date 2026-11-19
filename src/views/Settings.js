@@ -10,80 +10,91 @@ import toast, { Toaster } from 'react-hot-toast'
 const SERVERS = [
   {
     id: 'castle',
-    name: 'EARTH (NO ADS)',
+    name: 'Earth (Direct)',
+    type: 'direct',
+    badge: 'Zero Ads',
     speed: 'Ultra Fast',
-    badge: 'Primary Direct',
-    desc: 'Primary direct HLS engine with multi-language audio tracks (Hindi, English, Tamil) and zero ads.',
+    desc: 'Direct multi-audio stream with Hindi, English, and Tamil tracks.',
   },
   {
     id: 'hubcloud',
-    name: 'MOON (NO ADS)',
+    name: 'Moon (Direct)',
+    type: 'direct',
+    badge: 'Zero Ads',
     speed: 'Ultra Fast',
-    badge: 'Secondary Direct',
-    desc: 'Secondary direct multi-audio HLS engine (Hindi, English, Tamil, Telugu) with multi-language subtitles and zero ads.',
+    desc: 'Direct multi-audio stream with built-in multi-language subtitles.',
   },
   {
     id: 'mars',
-    name: 'MARS (NO ADS)',
+    name: 'Mars (Direct)',
+    type: 'direct',
+    badge: 'Zero Ads',
     speed: 'Ultra Fast',
-    badge: 'Tertiary Direct',
-    desc: 'High-speed direct HLS engine with multi-language audio tracks and zero ads.',
-  },
-  {
-    id: 'vidqueen',
-    name: 'Avalon (ads)',
-    speed: 'Ultra Fast',
-    badge: 'HD Embed',
-    desc: 'Legendary high-definition embed player with multi-language subtitle tracks, fast buffering, and HD streaming.',
-  },
-  {
-    id: 'cinezo',
-    name: 'Apollo (ads)',
-    speed: 'Fast',
-    badge: 'HD Embed',
-    desc: 'High-speed external HD streaming embed player with rapid loading and responsive playback.',
-  },
-  {
-    id: 'vidy',
-    name: 'Olympius (ads)',
-    speed: 'Fast',
-    badge: 'HD Embed',
-    desc: 'External HD embed player with smooth multi-resolution adaptive streaming.',
-  },
-  {
-    id: 'atlantic',
-    name: 'Atlantis (ads)',
-    speed: 'Fast',
-    badge: 'HD Embed',
-    desc: 'Reliable external embed player with high-quality streaming playback.',
-  },
-  {
-    id: 'vidbolt',
-    name: 'Excalibur (ads)',
-    speed: 'Fast',
-    badge: 'HD Embed',
-    desc: 'Fast external embed player with instant loading and resume support.',
-  },
-  {
-    id: 'vidly',
-    name: 'Valhalla (ads)',
-    speed: 'Fast',
-    badge: 'Multi-Source',
-    desc: 'Multi-source external streaming embed player with versatile mirrors.',
-  },
-  {
-    id: 'vidrift',
-    name: 'Titan (ads)',
-    speed: 'Ultra Fast',
-    badge: 'Mirror',
-    desc: 'High-definition 7Movies multi-server embed player with adaptive HLS, built-in subtitles, and intro skip.',
+    desc: 'Lightning-fast direct HLS engine with zero ad interruptions.',
   },
   {
     id: 'auto',
-    name: 'Auto (Prefer Direct)',
-    speed: 'Adaptive',
-    badge: 'Auto',
-    desc: 'Prioritizes EARTH, MOON and MARS, smoothly auto-shifting to fast mirrors if unavailable on all direct servers.',
+    name: 'Smart Auto',
+    type: 'direct',
+    badge: 'Recommended',
+    speed: 'Fastest Available',
+    desc: 'Automatically connects to the fastest working direct engine for every title.',
+  },
+  {
+    id: 'vidqueen',
+    name: 'Avalon',
+    type: 'mirror',
+    badge: 'HD Mirror',
+    speed: 'Fast',
+    desc: 'High-definition player with multi-language subtitle tracks.',
+  },
+  {
+    id: 'cinezo',
+    name: 'Apollo',
+    type: 'mirror',
+    badge: 'HD Mirror',
+    speed: 'Fast',
+    desc: 'External HD player with quick buffering and responsive playback.',
+  },
+  {
+    id: 'vidy',
+    name: 'Olympius',
+    type: 'mirror',
+    badge: 'Mirror',
+    speed: 'Fast',
+    desc: 'Adaptive multi-resolution stream for smooth playback on any connection.',
+  },
+  {
+    id: 'atlantic',
+    name: 'Atlantis',
+    type: 'mirror',
+    badge: 'Mirror',
+    speed: 'Fast',
+    desc: 'Dependable streaming mirror with high-quality playback.',
+  },
+  {
+    id: 'vidbolt',
+    name: 'Excalibur',
+    type: 'mirror',
+    badge: 'Mirror',
+    speed: 'Fast',
+    desc: 'External player with instant load times and resume support.',
+  },
+  {
+    id: 'vidly',
+    name: 'Valhalla',
+    type: 'mirror',
+    badge: 'Mirror',
+    speed: 'Fast',
+    desc: 'Multi-source external mirror with versatile fallbacks.',
+  },
+  {
+    id: 'vidrift',
+    name: 'Titan',
+    type: 'mirror',
+    badge: 'Mirror',
+    speed: 'Ultra Fast',
+    desc: 'High-definition 7Movies multi-server embed player with adaptive HLS.',
   },
 ]
 
@@ -103,6 +114,7 @@ const SUBTITLE_LANGS = [
 export default function Settings() {
   const router = useRouter()
   const [server, setServer] = useState('castle')
+  const [serverFilter, setServerFilter] = useState('direct')
   const [autoplay, setAutoplay] = useState(true)
   const [autoSubtitles, setAutoSubtitles] = useState(true)
   const [subLang, setSubLang] = useState('en')
@@ -112,13 +124,18 @@ export default function Settings() {
   const [listCount, setListCount] = useState(0)
   const [syncCode, setSyncCode] = useState('')
   const [importInput, setImportInput] = useState('')
-  const [showSyncModal, setShowSyncModal] = useState(false)
 
   useEffect(() => {
     try {
       const s = localStorage.getItem('streak.server')
-      if (s && SERVERS.some((srv) => srv.id === s)) {
-        setServer(s)
+      if (s) {
+        const found = SERVERS.find((srv) => srv.id === s)
+        if (found) {
+          setServer(s)
+          if (found.type === 'mirror') {
+            setServerFilter('all')
+          }
+        }
       } else {
         setServer('castle')
       }
@@ -155,7 +172,7 @@ export default function Settings() {
     setServer(id)
     try {
       localStorage.setItem('streak.server', id)
-      toast.success(`Default player set to ${SERVERS.find((s) => s.id === id)?.name || id}`)
+      toast.success(`Connected to ${SERVERS.find((s) => s.id === id)?.name || id}`)
     } catch {
       /* ignore */
     }
@@ -166,7 +183,7 @@ export default function Settings() {
     setAutoplay(next)
     try {
       localStorage.setItem('4movie.autoplay', String(next))
-      toast.success(next ? 'Autoplay next episode enabled' : 'Autoplay next episode disabled')
+      toast.success(next ? 'Binge mode: Next episode will play automatically' : 'Next episode autoplay disabled')
     } catch {
       /* ignore */
     }
@@ -177,7 +194,7 @@ export default function Settings() {
     setAutoSubtitles(next)
     try {
       localStorage.setItem('4movie.subtitles.auto', String(next))
-      toast.success(next ? 'Subtitles will auto-load' : 'Subtitles turned off by default')
+      toast.success(next ? 'Captions will turn on automatically' : 'Captions set to manual')
     } catch {
       /* ignore */
     }
@@ -191,12 +208,12 @@ export default function Settings() {
         localStorage.setItem('4movie_ads_off', '1')
         sessionStorage.setItem('4movie_ads_off', '1')
         document.cookie = '4movie_ads_off=1; path=/; max-age=31536000; SameSite=Lax'
-        toast.success('Ad blocker enabled – zero ads and popups.')
+        toast.success('Ad-free mode active — zero popups.')
       } else {
         localStorage.removeItem('4movie_ads_off')
         sessionStorage.removeItem('4movie_ads_off')
         document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
-        toast.success('Ads enabled.')
+        toast.success('Standard mode active.')
       }
       window.dispatchEvent(new CustomEvent('4movie:ads-changed', { detail: { enabled: !next } }))
       setTimeout(() => window.location.reload(), 400)
@@ -210,7 +227,7 @@ export default function Settings() {
     try {
       localStorage.setItem('4movie.subtitles.lang', code)
       const langObj = SUBTITLE_LANGS.find((l) => l.code === code)
-      toast.success(`Preferred subtitle language: ${langObj?.name || code}`)
+      toast.success(`Preferred language: ${langObj?.name || code}`)
     } catch {
       /* ignore */
     }
@@ -220,7 +237,7 @@ export default function Settings() {
     setSubOffset(offset)
     try {
       localStorage.setItem('4movie.subtitles.offset', offset)
-      toast.success(`Subtitle timing offset set to ${offset}s`)
+      toast.success(`Subtitle timing offset: ${offset}s`)
     } catch {
       /* ignore */
     }
@@ -230,7 +247,7 @@ export default function Settings() {
     setQuality(q)
     try {
       localStorage.setItem('4movie.quality', q)
-      toast.success(`Default quality preference: ${q}`)
+      toast.success(`Default video quality: ${q}`)
     } catch {
       /* ignore */
     }
@@ -249,15 +266,15 @@ export default function Settings() {
       const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
       setSyncCode(encoded)
       navigator.clipboard?.writeText(encoded)
-      toast.success('Sync Code copied to clipboard! Paste it on your other device.')
+      toast.success('Sync code copied! Paste it on your other screen.')
     } catch {
-      toast.error('Failed to generate sync code.')
+      toast.error('Could not generate sync code.')
     }
   }
 
   function handleImportSync() {
     if (!importInput.trim()) {
-      toast.error('Please paste a valid sync code first.')
+      toast.error('Please paste your sync code first.')
       return
     }
     try {
@@ -279,25 +296,25 @@ export default function Settings() {
         setSubLang(parsed.subLang)
       }
       setImportInput('')
-      toast.success('Data imported successfully! Your watchlist and preferences are synchronized.')
-    } catch (err) {
-      toast.error('Invalid sync code format. Please check and try again.')
+      toast.success('Library and preferences synced successfully!')
+    } catch {
+      toast.error('Invalid sync code. Check and try again.')
     }
   }
 
   function clearLibrary() {
-    if (!window.confirm('Are you sure you want to remove all saved movies and shows from My List?')) return
+    if (!window.confirm('Clear all saved movies and shows from your library?')) return
     try {
       localStorage.setItem('library', JSON.stringify([]))
       setListCount(0)
-      toast.success('My List has been cleared.')
+      toast.success('Your library has been cleared.')
     } catch {
       /* ignore */
     }
   }
 
   function clearAllCache() {
-    if (!window.confirm('Reset app cache and temporary storage? Your preferences will be set to defaults.')) return
+    if (!window.confirm('Reset all saved settings, watch history, and cache to fresh defaults?')) return
     try {
       localStorage.removeItem('library')
       localStorage.removeItem('continueWatching')
@@ -313,17 +330,23 @@ export default function Settings() {
       document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
       setAdsBlocked(false)
       setServer('castle')
+      setServerFilter('direct')
       setAutoplay(true)
       setAutoSubtitles(true)
       setSubLang('en')
       setSubOffset('0.0')
       setQuality('1080p')
       setListCount(0)
-      toast.success('Cache cleared and settings restored to default.')
+      toast.success('Everything reset to fresh defaults.')
     } catch {
       /* ignore */
     }
   }
+
+  const displayedServers =
+    serverFilter === 'direct'
+      ? SERVERS.filter((s) => s.type === 'direct')
+      : SERVERS
 
   return (
     <>
@@ -331,19 +354,20 @@ export default function Settings() {
         position="bottom-center"
         toastOptions={{
           style: {
-            background: '#000000',
+            background: 'rgba(20, 22, 32, 0.94)',
+            backdropFilter: 'blur(20px)',
             color: '#ffffff',
-            border: '1px solid rgba(255,255,255,0.3)',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
+            border: '1px solid rgba(255, 255, 255, 0.16)',
+            boxShadow: '0 12px 36px rgba(0, 0, 0, 0.7)',
             borderRadius: '12px',
-            fontSize: '0.85rem',
+            fontSize: '0.84rem',
             fontWeight: '600',
+            padding: '10px 18px',
           },
         }}
       />
       <Header />
       <main className="settingsPage">
-
         <div className="settingsTopBar">
           <button type="button" className="settingsBackBtn" onClick={() => router.back()} aria-label="Go Back">
             <Icon name="chevron-left" />
@@ -352,32 +376,53 @@ export default function Settings() {
         </div>
 
         <div className="settingsContainer">
-          {/* Profile Header */}
+          {/* Warm & Human Hero Header */}
           <div className="settingsHeroCard">
             <div className="settingsHeroAvatar">
-              <span className="settingsHeroIcon">4M</span>
+              <Icon name="sliders" />
             </div>
             <div className="settingsHeroDetails">
-              <div className="settingsHeroBadge">4MOVIE PRO</div>
-              <h1 className="settingsHeroTitle">Settings & Preferences</h1>
-              <p className="settingsHeroSubtitle">Customize your playback experience, streaming mirrors, and library.</p>
+              <span className="settingsHeroBadge">Personalized For You</span>
+              <h1 className="settingsHeroTitle">Your Experience</h1>
+              <p className="settingsHeroSubtitle">
+                Fine-tune how you watch, pick your go-to servers, and keep your library in sync across all your screens.
+              </p>
             </div>
           </div>
 
-          {/* Section 1: Streaming Server */}
+          {/* Section 1: Servers & Speed */}
           <section className="settingsCard">
             <div className="settingsCardHeader">
               <div className="settingsCardIconWrap">
-                <Icon name="tv" />
+                <Icon name="zap" />
               </div>
               <div>
-                <h2>Default Streaming Server</h2>
-                <p>Choose your preferred primary player engine for movies and TV shows.</p>
+                <h2>Servers &amp; Speed</h2>
+                <p>Choose where videos stream from. We’ll connect here first whenever you hit play.</p>
+              </div>
+            </div>
+
+            <div className="settingsFilterRow">
+              <div className="settingsPillGroup">
+                <button
+                  type="button"
+                  className={`settingsPillBtn ${serverFilter === 'direct' ? 'is-active' : ''}`}
+                  onClick={() => setServerFilter('direct')}
+                >
+                  Direct Engines (Zero Ads)
+                </button>
+                <button
+                  type="button"
+                  className={`settingsPillBtn ${serverFilter === 'all' ? 'is-active' : ''}`}
+                  onClick={() => setServerFilter('all')}
+                >
+                  All Mirrors ({SERVERS.length})
+                </button>
               </div>
             </div>
 
             <div className="settingsServerList">
-              {SERVERS.map((s) => {
+              {displayedServers.map((s) => {
                 const isSelected = server === s.id
                 return (
                   <div
@@ -388,12 +433,18 @@ export default function Settings() {
                     tabIndex={0}
                   >
                     <div className="settingsServerRadio">
-                      <span className="settingsRadioCircle">{isSelected && <span className="settingsRadioDot" />}</span>
+                      <span className="settingsRadioCircle">
+                        {isSelected && <span className="settingsRadioDot" />}
+                      </span>
                     </div>
                     <div className="settingsServerContent">
                       <div className="settingsServerTop">
                         <span className="settingsServerName">{s.name}</span>
-                        {s.badge && <span className={`settingsServerBadge ${s.badge.toLowerCase().replace(/\s+/g, '-')}`}>{s.badge}</span>}
+                        {s.badge && (
+                          <span className={`settingsServerBadge ${s.badge.toLowerCase().replace(/\s+/g, '-')}`}>
+                            {s.badge}
+                          </span>
+                        )}
                         <span className="settingsServerSpeed">
                           <Icon name="zap" /> {s.speed}
                         </span>
@@ -406,24 +457,24 @@ export default function Settings() {
             </div>
           </section>
 
-          {/* Section 2: Playback & Quality */}
+          {/* Section 2: How You Watch */}
           <section className="settingsCard">
             <div className="settingsCardHeader">
               <div className="settingsCardIconWrap">
                 <Icon name="play" />
               </div>
               <div>
-                <h2>Playback & Subtitles</h2>
-                <p>Configure episode transitions and subtitle defaults.</p>
+                <h2>How You Watch</h2>
+                <p>Episode transitions, default resolution, and distraction-free viewing.</p>
               </div>
             </div>
 
             <div className="settingsRowList">
-              {/* Autoplay Next Toggle */}
+              {/* Autoplay Toggle */}
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Autoplay Next Episode</h3>
-                  <p>Automatically queue and start the subsequent episode when watching series.</p>
+                  <h3>Keep the binge going</h3>
+                  <p>Automatically roll into the next episode without having to click anything.</p>
                 </div>
                 <button
                   type="button"
@@ -435,11 +486,11 @@ export default function Settings() {
                 </button>
               </div>
 
-              {/* Subtitles Auto-Load Toggle */}
+              {/* Auto-Enable Subtitles */}
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Auto-Enable Subtitles</h3>
-                  <p>Automatically search and load subtitles when starting playback.</p>
+                  <h3>Instant subtitles</h3>
+                  <p>Automatically search and turn on captions the moment playback starts.</p>
                 </div>
                 <button
                   type="button"
@@ -451,67 +502,27 @@ export default function Settings() {
                 </button>
               </div>
 
-              {/* Ad Blocker Toggle */}
+              {/* Ad Blocker Protection */}
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Ad Blocker Protection</h3>
-                  <p>Block external popup windows, ad network scripts, and click traps across all pages.</p>
+                  <h3>Ad-free experience</h3>
+                  <p>Silently block third-party popups, redirects, and tracking scripts.</p>
                 </div>
                 <button
                   type="button"
                   className={`settingsToggle ${adsBlocked ? 'is-active' : ''}`}
                   onClick={handleAdsBlockedToggle}
-                  aria-label="Toggle Ad Blocker protection"
+                  aria-label="Toggle ad-free protection"
                 >
                   <span className="settingsToggleThumb" />
                 </button>
               </div>
 
-              {/* Preferred Language */}
-              <div className="settingsRow">
-                <div className="settingsRowText">
-                  <h3>Preferred Subtitle Language</h3>
-                  <p>Primary language used for automatic subtitle matching.</p>
-                </div>
-                <select
-                  className="settingsSelect"
-                  value={subLang}
-                  onChange={(e) => handleLangChange(e.target.value)}
-                  aria-label="Select preferred subtitle language"
-                >
-                  {SUBTITLE_LANGS.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Subtitle Offset */}
-              <div className="settingsRow">
-                <div className="settingsRowText">
-                  <h3>Subtitle Timing Offset</h3>
-                  <p>Default sync offset adjustment to align subtitles with video speech.</p>
-                </div>
-                <div className="settingsPillGroup">
-                  {['-1.0', '-0.5', '0.0', '+0.5', '+1.0', '+2.0'].map((off) => (
-                    <button
-                      key={off}
-                      type="button"
-                      className={`settingsPillBtn ${subOffset === off ? 'is-active' : ''}`}
-                      onClick={() => handleOffsetChange(off)}
-                    >
-                      {off}s
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Preferred Quality */}
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Preferred Stream Quality</h3>
-                  <p>Target stream resolution (subject to provider availability).</p>
+                  <h3>Default picture crispness</h3>
+                  <p>Target resolution to request whenever the server supports it.</p>
                 </div>
                 <div className="settingsPillGroup">
                   {['1080p', '720p', 'Auto'].map((q) => (
@@ -529,44 +540,101 @@ export default function Settings() {
             </div>
           </section>
 
-          {/* Section 3: Cross-Device Sync & Storage */}
+          {/* Section 3: Captions & Sound */}
+          <section className="settingsCard">
+            <div className="settingsCardHeader">
+              <div className="settingsCardIconWrap">
+                <Icon name="film" />
+              </div>
+              <div>
+                <h2>Captions &amp; Sound</h2>
+                <p>Make dialogue effortless to follow in any language.</p>
+              </div>
+            </div>
+
+            <div className="settingsRowList">
+              {/* Preferred Subtitle Language */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Preferred language</h3>
+                  <p>What language you want subtitles to show up in first.</p>
+                </div>
+                <div className="settingsSelectWrap">
+                  <select
+                    className="settingsSelect"
+                    value={subLang}
+                    onChange={(e) => handleLangChange(e.target.value)}
+                    aria-label="Select preferred subtitle language"
+                  >
+                    {SUBTITLE_LANGS.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Subtitle Offset */}
+              <div className="settingsRow">
+                <div className="settingsRowText">
+                  <h3>Sync adjustment</h3>
+                  <p>Nudge subtitle timing forward or backward if audio and text ever drift.</p>
+                </div>
+                <div className="settingsPillGroup">
+                  {['-1.0', '-0.5', '0.0', '+0.5', '+1.0', '+2.0'].map((off) => (
+                    <button
+                      key={off}
+                      type="button"
+                      className={`settingsPillBtn ${subOffset === off ? 'is-active' : ''}`}
+                      onClick={() => handleOffsetChange(off)}
+                    >
+                      {off}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 4: Library & Devices */}
           <section className="settingsCard">
             <div className="settingsCardHeader">
               <div className="settingsCardIconWrap">
                 <Icon name="bookmark" />
               </div>
               <div>
-                <h2>Cross-Device Sync & Data</h2>
-                <p>Transfer your watchlist and continue watching progress across PC, phone, or tablet.</p>
+                <h2>Library &amp; Devices</h2>
+                <p>Take your saved movies, shows, and progress to your phone, tablet, or TV.</p>
               </div>
             </div>
 
             <div className="settingsRowList">
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Sync Code Generator</h3>
-                  <p>Export your saved titles and settings as a quick transfer code.</p>
+                  <h3>Copy to another screen</h3>
+                  <p>Create a quick transfer code with your watchlist and preferences.</p>
                 </div>
                 <button
                   type="button"
                   className="settingsActionBtn"
                   onClick={handleExportSync}
                 >
-                  Generate Sync Code
+                  Generate Code
                 </button>
               </div>
 
               {syncCode && (
-                <div style={{ background: '#000000', border: '1px solid #333333', padding: '12px', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: 600 }}>Your Sync Code (Copied)</span>
+                <div className="settingsSyncBox">
+                  <div className="settingsSyncBoxTop">
+                    <span className="settingsSyncBoxLabel">Your Sync Code (Copied to Clipboard)</span>
                     <button
                       type="button"
+                      className="settingsSyncCopyLink"
                       onClick={() => {
                         navigator.clipboard?.writeText(syncCode)
-                        toast.success('Sync Code copied again!')
+                        toast.success('Sync code copied again!')
                       }}
-                      style={{ background: 'none', border: 'none', color: '#ffffff', textDecoration: 'underline', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
                     >
                       Copy Again
                     </button>
@@ -574,28 +642,27 @@ export default function Settings() {
                   <input
                     readOnly
                     value={syncCode}
-                    style={{ background: '#000000', border: '1px solid #333333', color: '#ffffff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.74rem', width: '100%', fontFamily: 'monospace' }}
+                    className="settingsSyncCodeInput"
                   />
                 </div>
               )}
 
               <div className="settingsRow" style={{ alignItems: 'flex-start' }}>
                 <div className="settingsRowText">
-                  <h3>Import from Another Device</h3>
-                  <p>Paste a sync code from your other device to import watchlist and history.</p>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '10px', maxWidth: '420px' }}>
+                  <h3>Bring a library over</h3>
+                  <p>Paste a transfer code from another screen to merge your watchlist and settings.</p>
+                  <div className="settingsSyncInputRow">
                     <input
                       type="text"
-                      placeholder="Paste Sync Code here…"
+                      placeholder="Paste your sync code here…"
                       value={importInput}
                       onChange={(e) => setImportInput(e.target.value)}
-                      style={{ flex: 1, background: '#000000', border: '1px solid #333333', color: '#ffffff', padding: '7px 12px', borderRadius: '8px', fontSize: '0.8rem' }}
+                      className="settingsInput"
                     />
                     <button
                       type="button"
-                      className="settingsActionBtn"
+                      className="settingsActionBtn is-primary"
                       onClick={handleImportSync}
-                      style={{ background: '#ffffff', color: '#000000', borderColor: '#ffffff', fontWeight: '700' }}
                     >
                       Import
                     </button>
@@ -605,8 +672,8 @@ export default function Settings() {
 
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>My List</h3>
-                  <p>{listCount} saved titles in your personal library.</p>
+                  <h3>Saved titles</h3>
+                  <p>{listCount} {listCount === 1 ? 'title' : 'titles'} currently in your personal library.</p>
                 </div>
                 <button
                   type="button"
@@ -620,54 +687,52 @@ export default function Settings() {
 
               <div className="settingsRow">
                 <div className="settingsRowText">
-                  <h3>Browser Cache & Storage</h3>
-                  <p>Reset stored server connections and cache tokens.</p>
+                  <h3>Start fresh</h3>
+                  <p>Reset cached tokens and restore default preferences.</p>
                 </div>
                 <button type="button" className="settingsActionBtn" onClick={clearAllCache}>
-                  Reset Cache
+                  Reset Everything
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Section 4: About & System */}
+          {/* Section 5: Behind the Scenes */}
           <section className="settingsCard">
             <div className="settingsCardHeader">
               <div className="settingsCardIconWrap">
-                <Icon name="settings" />
+                <Icon name="compass" />
               </div>
               <div>
-                <h2>About 4movie.in</h2>
-                <p>Application architecture and legal attributions.</p>
+                <h2>Behind the Scenes</h2>
+                <p>App details, version info, and live system health.</p>
               </div>
             </div>
 
             <div className="settingsAboutGrid">
               <div className="settingsAboutItem">
                 <span className="settingsAboutLabel">Application</span>
-                <span className="settingsAboutValue">4movie.in Pro Web</span>
+                <span className="settingsAboutValue">4Movie Web</span>
               </div>
               <div className="settingsAboutItem">
                 <span className="settingsAboutLabel">Version</span>
                 <span className="settingsAboutValue">v2.4.0 (Global Edge)</span>
               </div>
               <div className="settingsAboutItem">
-                <span className="settingsAboutLabel">Metadata Provider</span>
-                <span className="settingsAboutValue">The Movie Database (TMDb)</span>
+                <span className="settingsAboutLabel">Catalog Provider</span>
+                <span className="settingsAboutValue">The Movie Database</span>
               </div>
               <div className="settingsAboutItem">
-                <span className="settingsAboutLabel">Status</span>
+                <span className="settingsAboutLabel">System Status</span>
                 <span className="settingsAboutValue green">
-                  <span className="statusDot" /> All Systems Normal
+                  <span className="statusDot" /> All Systems Running
                 </span>
               </div>
             </div>
 
             <div className="settingsDisclaimer">
               <p>
-                <strong>Notice:</strong> 4movie.in does not host, upload, or store media files on its servers. All video
-                content is accessed via external third-party embed providers and APIs. For inquiries regarding content,
-                please contact the respective media host providers directly.
+                4Movie does not host or store media files. Video streams are delivered via verified third-party embed providers and APIs.
               </p>
             </div>
           </section>

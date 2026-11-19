@@ -4908,76 +4908,80 @@ body:has(:fullscreen) .HeaderNav {
     padding: 10px 14px;
     border-radius: 8px;
 }
+/* ==========================================================================
+   WARM & HUMAN MINIMALIST SETTINGS (Frosted Obsidian Glass)
+   ========================================================================== */
 .settingsPage {
-    padding: 84px 0 48px;
+    padding: 96px 0 64px;
     min-height: 100vh;
-    background: #000000 !important;
-    color: #ffffff;
+    background: radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.06) 0%, rgba(10, 11, 16, 0.98) 40%, #07080b 100%) !important;
+    color: #f1f3f9;
 }
 .settingsTopBar {
-    max-width: 680px;
-    margin: 0 auto 12px;
+    max-width: 720px;
+    margin: 0 auto 16px;
     padding: 0 var(--gutter);
 }
 .settingsBackBtn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #000000;
-    border: 1px solid #333333;
-    color: #ffffff;
-    padding: 6px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d1d5db;
+    padding: 7px 16px;
     border-radius: 9999px;
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .settingsBackBtn:hover {
-    background: #ffffff;
-    border-color: #ffffff;
-    color: #000000;
-    transform: translateX(-2px);
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    transform: translateX(-3px);
 }
 .settingsContainer {
-    max-width: 680px;
+    max-width: 720px;
     margin: 0 auto;
     padding: 0 var(--gutter);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 22px;
 }
 .settingsHeroCard {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 20px 24px;
-    background: #080808;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid #222222;
-    border-radius: 18px;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
+    gap: 20px;
+    padding: 24px 28px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(14, 16, 23, 0.75);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.15);
 }
 .settingsHeroAvatar {
-    width: 54px;
-    height: 54px;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
     border-radius: 16px;
-    background: #ffffff;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(255, 255, 255, 0.18);
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
-    border: 1px solid #ffffff;
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
-.settingsHeroIcon {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    color: #000000;
-    font-weight: 900;
-    letter-spacing: 0.05em;
-    line-height: 1;
+.settingsHeroAvatar svg {
+    width: 24px;
+    height: 24px;
 }
 .settingsHeroDetails {
     flex: 1;
@@ -4985,101 +4989,139 @@ body:has(:fullscreen) .HeaderNav {
 }
 .settingsHeroBadge {
     display: inline-block;
-    padding: 2px 8px;
-    background: #000000;
-    border: 1px solid #444444;
-    border-radius: 6px;
-    font-size: 0.65rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #a1a1aa;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 3px 10px;
+    border-radius: 9999px;
     margin-bottom: 6px;
 }
 .settingsHeroTitle {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 700;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
     color: #ffffff;
-    letter-spacing: -0.02em;
+    margin: 0 0 4px;
     line-height: 1.2;
 }
 .settingsHeroSubtitle {
-    margin: 4px 0 0;
-    color: #b0b0b0;
-    font-size: 0.82rem;
-    line-height: 1.4;
+    font-size: 0.88rem;
+    color: #94a3b8;
+    line-height: 1.5;
+    margin: 0;
 }
 .settingsCard {
-    background: #080808;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid #202020;
-    border-radius: 18px;
-    padding: 20px 22px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%), rgba(13, 14, 20, 0.72);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0.5px rgba(255, 255, 255, 0.12);
 }
 .settingsCardHeader {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    border-bottom: 1px solid #1a1a1a;
-    padding-bottom: 14px;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .settingsCardIconWrap {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: #000000;
-    border: 1px solid #333333;
-    color: #ffffff;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.1rem;
-    flex-shrink: 0;
+    color: #ffffff;
+}
+.settingsCardIconWrap svg {
+    width: 18px;
+    height: 18px;
 }
 .settingsCardHeader h2 {
-    margin: 0;
-    font-size: 1rem;
+    font-size: 1.12rem;
     font-weight: 700;
+    letter-spacing: -0.015em;
     color: #ffffff;
-    letter-spacing: -0.01em;
+    margin: 0 0 3px;
 }
 .settingsCardHeader p {
-    margin: 3px 0 0;
-    color: #aaaaaa;
-    font-size: 0.78rem;
-    line-height: 1.4;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    margin: 0;
+    line-height: 1.45;
+}
+.settingsFilterRow {
+    margin-bottom: 16px;
+}
+.settingsPillGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+.settingsPillBtn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    user-select: none;
+    white-space: nowrap;
+}
+.settingsPillBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.04);
+}
+.settingsPillBtn.is-active {
+    background: #ffffff;
+    color: #090a0f;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 .settingsServerList {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 }
 .settingsServerItem {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    padding: 12px 14px;
-    background: #000000;
-    border: 1px solid #222222;
-    border-radius: 12px;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     cursor: pointer;
-    transition: all 0.2s ease;
-    user-select: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .settingsServerItem:hover {
-    background: #111111;
-    border-color: #444444;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+    transform: translateY(-1px);
 }
 .settingsServerItem.is-selected {
-    background: #141414;
-    border-color: #ffffff;
-    box-shadow: 0 0 16px rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%), rgba(20, 22, 32, 0.6);
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .settingsServerRadio {
     padding-top: 2px;
@@ -5091,18 +5133,18 @@ body:has(:fullscreen) .HeaderNav {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    border: 2px solid #555555;
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
     transition: all 0.2s ease;
 }
 .settingsServerItem.is-selected .settingsRadioCircle {
     border-color: #ffffff;
+    background: #ffffff;
 }
 .settingsRadioDot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    background: #090a0f;
 }
 .settingsServerContent {
     flex: 1;
@@ -5111,83 +5153,78 @@ body:has(:fullscreen) .HeaderNav {
 .settingsServerTop {
     display: flex;
     align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
 }
 .settingsServerName {
-    font-size: 0.88rem;
+    font-size: 0.92rem;
     font-weight: 700;
     color: #ffffff;
+    letter-spacing: -0.01em;
 }
 .settingsServerBadge {
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 0.62rem;
+    font-size: 0.66rem;
     font-weight: 700;
-    text-transform: uppercase;
     letter-spacing: 0.04em;
-    background: #000000;
-    color: #ffffff;
-    border: 1px solid #444444;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #d4d4d8;
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.settingsServerBadge.most-preferable,
-.settingsServerBadge.preferable {
-    background: #ffffff;
-    color: #000000;
-    border: 1px solid #ffffff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+.settingsServerBadge.zero-ads {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.28);
 }
 .settingsServerBadge.recommended {
-    background: #1a1a1a;
+    background: rgba(255, 255, 255, 0.18);
     color: #ffffff;
-    border: 1px solid #444444;
+    border-color: rgba(255, 255, 255, 0.32);
+}
+.settingsServerBadge.hd-mirror {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.14);
 }
 .settingsServerBadge.mirror {
-    background: #141414;
-    color: #ffffff;
-    border: 1px solid #333333;
-}
-.settingsServerBadge.backup {
-    background: #141414;
-    color: #ffffff;
-    border: 1px solid #333333;
-}
-.settingsServerBadge.auto {
-    background: #141414;
-    color: #ffffff;
-    border: 1px solid #333333;
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+    border-color: rgba(255, 255, 255, 0.1);
 }
 .settingsServerSpeed {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-left: auto;
     font-size: 0.72rem;
     font-weight: 600;
-    color: #cccccc;
+    color: #94a3b8;
+    margin-left: auto;
 }
 .settingsServerSpeed svg {
-    color: #ffffff;
-    font-size: 11px;
+    width: 12px;
+    height: 12px;
 }
 .settingsServerDesc {
-    margin: 4px 0 0;
-    font-size: 0.76rem;
-    color: #999999;
-    line-height: 1.35;
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin: 0;
+    line-height: 1.45;
 }
 .settingsRowList {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
 }
 .settingsRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #1a1a1a;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 .settingsRow:last-child {
     border-bottom: none;
@@ -5198,154 +5235,223 @@ body:has(:fullscreen) .HeaderNav {
     min-width: 0;
 }
 .settingsRowText h3 {
-    margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    color: #ffffff;
+    color: #f1f3f9;
+    margin: 0 0 3px;
+    letter-spacing: -0.01em;
 }
 .settingsRowText p {
-    margin: 2px 0 0;
-    font-size: 0.74rem;
-    color: #999999;
-    line-height: 1.35;
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin: 0;
+    line-height: 1.45;
 }
 .settingsToggle {
     position: relative;
-    width: 44px;
-    height: 24px;
+    width: 48px;
+    height: 28px;
     border-radius: 9999px;
-    background: #161616;
-    border: 1px solid #333333;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     cursor: pointer;
+    padding: 2px;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     flex-shrink: 0;
-    padding: 0;
+}
+.settingsToggle:hover {
+    background: rgba(255, 255, 255, 0.18);
 }
 .settingsToggle.is-active {
     background: #ffffff;
     border-color: #ffffff;
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3);
 }
 .settingsToggleThumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
+    display: block;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: #666666;
+    background: #ffffff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateX(0);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease;
 }
 .settingsToggle.is-active .settingsToggleThumb {
     transform: translateX(20px);
-    background: #000000;
+    background: #090a0f;
+}
+.settingsSelectWrap {
+    position: relative;
 }
 .settingsSelect {
-    background: #000000;
-    border: 1px solid #333333;
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     color: #ffffff;
-    padding: 7px 12px;
-    border-radius: 10px;
+    padding: 8px 34px 8px 14px;
+    border-radius: 11px;
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
     outline: none;
-    max-width: 180px;
+    transition: all 0.2s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+.settingsSelect:hover,
+.settingsSelect:focus {
+    background-color: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.25);
 }
 .settingsSelect option {
-    background: #000000;
+    background: #0e1017;
     color: #ffffff;
-}
-.settingsPillGroup {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: #000000;
-    padding: 3px;
-    border-radius: 10px;
-    border: 1px solid #262626;
-}
-.settingsPillBtn {
-    border: none;
-    background: transparent;
-    color: #888888;
-    padding: 5px 10px;
-    border-radius: 7px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-.settingsPillBtn:hover {
-    color: #ffffff;
-}
-.settingsPillBtn.is-active {
-    background: #ffffff;
-    color: #000000;
-    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.25);
 }
 .settingsActionBtn {
-    background: #000000;
-    border: 1px solid #383838;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     color: #ffffff;
-    padding: 7px 14px;
-    border-radius: 9px;
-    font-size: 0.8rem;
+    padding: 8px 16px;
+    border-radius: 11px;
+    font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     white-space: nowrap;
+    flex-shrink: 0;
 }
 .settingsActionBtn:hover:not(:disabled) {
     background: #ffffff;
-    color: #000000;
+    color: #090a0f;
     border-color: #ffffff;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.2);
+}
+.settingsActionBtn.is-primary {
+    background: #ffffff;
+    color: #090a0f;
+    border-color: #ffffff;
+    font-weight: 700;
+}
+.settingsActionBtn.is-primary:hover:not(:disabled) {
+    background: #e4e4e7;
 }
 .settingsActionBtn.danger {
-    background: #000000;
-    border-color: #444444;
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e4e4e7;
 }
 .settingsActionBtn.danger:hover:not(:disabled) {
-    background: #ffffff;
-    border-color: #ffffff;
-    color: #000000;
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
 }
 .settingsActionBtn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
 }
+.settingsSyncBox {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.settingsSyncBoxTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.settingsSyncBoxLabel {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.settingsSyncCopyLink {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+}
+.settingsSyncCopyLink:hover {
+    color: #93c5fd;
+}
+.settingsSyncCodeInput {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #d1d5db;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    padding: 8px 10px;
+    border-radius: 8px;
+    outline: none;
+}
+.settingsSyncInputRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    width: 100%;
+}
+.settingsInput {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+.settingsInput:focus {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+.settingsInput::placeholder {
+    color: #64748b;
+}
 .settingsAboutGrid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    gap: 12px;
 }
 .settingsAboutItem {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px;
-    background: #000000;
-    border: 1px solid #1f1f1f;
-    border-radius: 10px;
+    gap: 3px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
 }
 .settingsAboutLabel {
     font-size: 0.68rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #888888;
+    color: #94a3b8;
 }
 .settingsAboutValue {
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: #ffffff;
 }
 .settingsAboutValue.green {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     color: #ffffff;
 }
 .statusDot {
@@ -5353,29 +5459,28 @@ body:has(:fullscreen) .HeaderNav {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    background: #10b981;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
     animation: statusPulse 2s ease-in-out infinite;
 }
 @keyframes statusPulse {
-    0%, 100% { opacity: 0.7; transform: scale(1); }
+    0%, 100% { opacity: 0.8; transform: scale(1); }
     50% { opacity: 1; transform: scale(1.2); }
 }
 .settingsDisclaimer {
-    padding-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    margin-top: 14px;
 }
 .settingsDisclaimer p {
     margin: 0;
-    font-size: 0.72rem;
-    color: #888888;
+    font-size: 0.74rem;
+    color: #64748b;
     line-height: 1.5;
-}
-.settingsDisclaimer strong {
-    color: #ffffff;
 }
 @media (max-width: 600px) {
     .settingsHeroCard {
-        padding: 16px;
+        padding: 18px 20px;
         gap: 14px;
     }
     .settingsHeroAvatar {
@@ -5383,10 +5488,10 @@ body:has(:fullscreen) .HeaderNav {
         height: 44px;
     }
     .settingsHeroTitle {
-        font-size: 1.15rem;
+        font-size: 1.25rem;
     }
     .settingsCard {
-        padding: 16px;
+        padding: 18px 16px;
     }
     .settingsAboutGrid {
         grid-template-columns: 1fr;
@@ -5394,11 +5499,25 @@ body:has(:fullscreen) .HeaderNav {
     .settingsRow {
         flex-direction: column;
         align-items: flex-start;
-        gap: 10px;
+        gap: 12px;
     }
     .settingsSelect {
         max-width: 100%;
         width: 100%;
+    }
+    .settingsPillGroup {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+    }
+    .settingsPillBtn {
+        flex: 1;
+        text-align: center;
+        padding: 7px 10px;
+    }
+    .settingsSyncInputRow {
+        flex-direction: column;
+        align-items: stretch;
     }
 }
 .webappDetails {
