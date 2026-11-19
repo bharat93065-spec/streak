@@ -395,20 +395,6 @@ a {
                 opacity 0.22s ease;
 }
 
-.nav-fluid-indicator::after {
-    content: '';
-    position: absolute;
-    bottom: 3px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 14px);
-    height: 2px;
-    background: #ffffff;
-    border-radius: 999px;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 2px #ffffff;
-    pointer-events: none;
-}
-
 .HeaderNav a,
 .HeaderNav .nav-tab {
     position: relative;
