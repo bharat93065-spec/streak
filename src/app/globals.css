@@ -289,37 +289,54 @@ a {
         display: none !important;
     }
 }
-/* 7movies Active Tab: Solid Bone-White Pill */
-.HeaderNav a.nav-tab.is-active,
-.HeaderNav a.nav-tab.active,
-.HeaderNav .nav-tab.is-active,
-.HeaderNav .nav-tab.active {
-    color: #111111 !important;
-    background: #ffffff !important;
-    font-weight: 600 !important;
-    border-radius: 999px !important;
-    padding: 0 18px !important;
-    height: 36px !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
-    border: none !important;
-    text-shadow: none !important;
-    animation: tabPillPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.HeaderNav a.nav-tab.is-active svg,
-.HeaderNav .nav-tab.is-active svg {
-    color: #111111 !important;
-    filter: none !important;
+/* Modern Cinema Active Tab: Subtle Bottom Underline Indicator */
+.HeaderNav .tab-links a.nav-tab::after,
+.HeaderNav .tab-links .nav-tab::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 2.5px;
+    background: #ffffff;
+    border-radius: 999px;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    opacity: 0;
+    pointer-events: none;
 }
 
-@keyframes tabPillPop {
-    0% {
-        transform: scale(0.92);
-        opacity: 0.8;
-    }
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
+.HeaderNav .tab-links a.nav-tab:hover:not(.is-active)::after,
+.HeaderNav .tab-links .nav-tab:hover:not(.is-active)::after {
+    width: 14px;
+    opacity: 0.45;
+}
+
+.HeaderNav .tab-links a.nav-tab.is-active,
+.HeaderNav .tab-links a.nav-tab.active,
+.HeaderNav .tab-links .nav-tab.is-active,
+.HeaderNav .tab-links .nav-tab.active {
+    color: #ffffff !important;
+    background: transparent !important;
+    font-weight: 600 !important;
+    padding: 0 16px !important;
+    height: 36px !important;
+    box-shadow: none !important;
+    border: none !important;
+    text-shadow: 0 0 16px rgba(255, 255, 255, 0.35) !important;
+}
+
+.HeaderNav .tab-links a.nav-tab.is-active::after,
+.HeaderNav .tab-links .nav-tab.is-active::after {
+    width: calc(100% - 22px);
+    opacity: 1;
+}
+
+.HeaderNav .tab-links a.nav-tab.is-active svg,
+.HeaderNav .tab-links .nav-tab.is-active svg {
+    color: #ffffff !important;
+    filter: none !important;
 }
 /* 7movies Divider */
 .HeaderNav .navDiv,
@@ -8734,21 +8751,22 @@ body:has(:fullscreen) .HeaderNav {
         display: none !important;
     }
 }
-.HeaderNav a.is-active,
-.HeaderNav a.active,
-.HeaderNav .nav-tab.is-active,
-.HeaderNav .nav-tab.active {
-    color: #111111 !important;
-    background: #ffffff !important;
-    font-weight: 600 !important;
-    border-radius: 999px !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
-    border: none !important;
-}
-.HeaderNav a.is-active svg,
-.HeaderNav .nav-tab.is-active svg {
-    color: #111111 !important;
-    filter: none !important;
+@media (min-width: 769px) {
+    .HeaderNav .tab-links a.nav-tab.is-active,
+    .HeaderNav .tab-links a.nav-tab.active,
+    .HeaderNav .tab-links .nav-tab.is-active,
+    .HeaderNav .tab-links .nav-tab.active {
+        color: #ffffff !important;
+        background: transparent !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+    .HeaderNav .tab-links a.nav-tab.is-active svg,
+    .HeaderNav .tab-links .nav-tab.is-active svg {
+        color: #ffffff !important;
+        filter: none !important;
+    }
 }
 .HeaderNav .navSearchIconBtn.is-active,
 .HeaderNav .navSearchIconBtn.active,
