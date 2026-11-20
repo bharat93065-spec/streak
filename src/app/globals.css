@@ -4206,18 +4206,9 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: 0 2px 8px rgba(74, 222, 128, 0.3);
 }
 
-/* TheIntroDB Scrubber Highlight Markers */
-.art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight span {
-    width: 3.5px !important;
-    border-radius: 1px;
-    opacity: 0.85;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight span:hover {
-    transform: scaleY(1.6) scaleX(1.4);
-    opacity: 1;
-    z-index: 40;
+/* TheIntroDB Scrubber Highlight Markers - Hidden */
+.art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight {
+    display: none !important;
 }
 
 @keyframes netflixSkipEnter {
@@ -4574,9 +4565,8 @@ body:has(:fullscreen) .HeaderNav {
     text-shadow: 0px 0px 2px red;
     cursor: pointer;
 }
-.art-video-player,.art-video video, .art-video, .art-bottom, .art-poster {
-    border-radius: 3vh !important;
-    padding: 1vh;
+.art-video-player, .art-video video, .art-video, .art-bottom, .art-poster {
+    border-radius: 0 !important;
 }
 .loginContainer {
     display: flex;

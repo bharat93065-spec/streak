@@ -823,7 +823,7 @@ export default function StreamPlayer({
       settings: settingsList,
       controls: controlsList,
       icons: modernIcons,
-      highlight: highlightList,
+      highlight: [],
       customType: {
         m3u8(video, src) {
           if (hls) {
