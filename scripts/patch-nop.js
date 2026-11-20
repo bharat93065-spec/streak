@@ -32,15 +32,6 @@ if (fs.existsSync(workerIndexPath)) {
     modified = true;
   }
 
-  // Direct Edge API route execution for /api/* functions in x
-  const fetchRegex = /let o=B\(e\);return ee\(\{request:o,ctx:(\w+),assetsFetcher:t\.ASSETS\},_,x,f\)/;
-  if (fetchRegex.test(workerContent)) {
-    workerContent = workerContent.replace(
-      fetchRegex,
-      'let o=B(e);let _u=new URL(e.url);if(x[_u.pathname]){return w(x[_u.pathname],{request:o,ctx:$1,assetsFetcher:t.ASSETS},{path:_u.pathname,searchParams:_u.searchParams})}return ee({request:o,ctx:$1,assetsFetcher:t.ASSETS},_,x,f)'
-    );
-    modified = true;
-  }
 
   if (modified) {
     fs.writeFileSync(workerIndexPath, workerContent, 'utf8');
