@@ -13257,6 +13257,8 @@ body:has(:fullscreen) .HeaderNav {
     border-radius: 2px !important;
     box-shadow: 0 0 8px rgba(255, 255, 255, 0.7) !important;
     pointer-events: none !important;
+}
+
 /* Clean, uninterrupted scrubber line - remove all marker bubbles and tags */
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight,
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight span {
