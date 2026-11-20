@@ -148,14 +148,7 @@ a {
 .brandLogoWrap {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
     line-height: 1;
-}
-.brandLogoEmblem {
-    width: 22px;
-    height: 18px;
-    color: #ffffff;
-    flex-shrink: 0;
 }
 .brandLogoText {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "IBM Plex Mono", monospace;
