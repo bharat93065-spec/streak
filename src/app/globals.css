@@ -13165,28 +13165,28 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 /* ==========================================================================
-   MINIMALIST ARCHITECTURAL / LINEAR PLAYER BOTTOM CONTROLS
+   YOUTUBE AMBIENT WHITE (ULTRA MINIMALIST) PLAYER BOTTOM REDESIGN
    ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
-    padding: 0 28px 18px !important;
+    padding: 0 24px 14px !important;
     background: linear-gradient(
         0deg,
-        rgba(0, 0, 0, 0.94) 0%,
-        rgba(0, 0, 0, 0.76) 42%,
-        rgba(0, 0, 0, 0.38) 78%,
+        rgba(0, 0, 0, 0.92) 0%,
+        rgba(0, 0, 0, 0.6) 45%,
+        rgba(0, 0, 0, 0.18) 75%,
         transparent 100%
     ) !important;
     transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 /* ==========================================================================
-   SEAMLESS EDGE-TO-EDGE SCRUBBER TIMELINE (NETFLIX / YOUTUBE STYLE)
+   RAZOR-THIN YOUTUBE WHITE SCRUBBER TIMELINE
    ========================================================================== */
 .streamPlayer .art-bottom .art-progress {
     position: relative !important;
-    height: 18px !important;
-    margin-bottom: 8px !important;
+    height: 16px !important;
+    margin-bottom: 6px !important;
     padding: 0 !important;
     cursor: pointer !important;
     display: flex !important;
@@ -13195,14 +13195,14 @@ body:has(:fullscreen) .HeaderNav {
     -webkit-user-select: none !important;
 }
 
-/* Hit Area for Scrubbing / Seeking */
+/* 16px Hit Area for Scrubbing */
 .streamPlayer .art-bottom .art-progress .art-control-progress {
     position: relative !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
-    height: 18px !important;
+    height: 16px !important;
     background: transparent !important;
     cursor: pointer !important;
 }
@@ -13213,8 +13213,8 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     position: relative !important;
     width: 100% !important;
-    height: 3.5px !important;
-    background-color: rgba(255, 255, 255, 0.25) !important;
+    height: 3px !important;
+    background-color: rgba(255, 255, 255, 0.2) !important;
     border-radius: 2px !important;
     transition: height 0.15s ease !important;
     overflow: hidden !important;
@@ -13222,16 +13222,16 @@ body:has(:fullscreen) .HeaderNav {
 
 /* Smooth expansion on hover */
 .streamPlayer .art-bottom .art-progress:hover .art-control-progress .art-control-progress-inner {
-    height: 6px !important;
+    height: 5px !important;
 }
 
-/* Hover buffer preview */
+/* Hover preview */
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-hover {
     position: absolute !important;
     inset: 0 !important;
     z-index: 10 !important;
     height: 100% !important;
-    background-color: rgba(255, 255, 255, 0.38) !important;
+    background-color: rgba(255, 255, 255, 0.45) !important;
     border-radius: 2px !important;
     pointer-events: none !important;
 }
@@ -13242,12 +13242,12 @@ body:has(:fullscreen) .HeaderNav {
     inset: 0 !important;
     z-index: 15 !important;
     height: 100% !important;
-    background-color: rgba(255, 255, 255, 0.42) !important;
+    background-color: rgba(255, 255, 255, 0.35) !important;
     border-radius: 2px !important;
     pointer-events: none !important;
 }
 
-/* Played Bar - High-contrast crisp white */
+/* Played Bar - High-contrast Pure White with Ambient Glow */
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-played {
     position: absolute !important;
     inset: 0 !important;
@@ -13255,20 +13255,13 @@ body:has(:fullscreen) .HeaderNav {
     height: 100% !important;
     background-color: #ffffff !important;
     border-radius: 2px !important;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.7) !important;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8) !important;
     pointer-events: none !important;
 }
 
-/* Clean, uninterrupted scrubber line - remove all marker bubbles and tags */
+/* Remove all markers, bubbles, indicator knobs */
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight,
-.streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight span {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-}
-
-/* NO BUBBLE OVER TIMELINE */
+.streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight span,
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-indicator,
 .streamPlayer .art-bottom .art-progress .art-progress-indicator,
 .streamPlayer .art-progress-indicator {
@@ -13278,51 +13271,50 @@ body:has(:fullscreen) .HeaderNav {
     pointer-events: none !important;
     width: 0 !important;
     height: 0 !important;
-    transform: scale(0) !important;
 }
 
-/* Scrubber Time Tip */
+/* YouTube Scrubber Time Tip */
 .streamPlayer .art-progress-tip {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
     font-size: 11.5px !important;
     font-weight: 600 !important;
     letter-spacing: 0.02em !important;
-    background: rgba(15, 15, 15, 0.95) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background: rgba(10, 10, 10, 0.92) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
     border-radius: 4px !important;
     color: #ffffff !important;
-    padding: 4px 9px !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7) !important;
-    top: -30px !important;
+    padding: 3px 8px !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.8) !important;
+    top: -28px !important;
 }
 
 /* ==========================================================================
-   SEAMLESS CONTROLS - SLEEK MODERN LUCIDE/LINEAR ICONS (NO BOXES OR CIRCLES)
+   YOUTUBE AMBIENT CONTROLS ROW - PURE WHITE VECTOR ICONS (ZERO BOXES/BORDERS)
    ========================================================================== */
 .streamPlayer .art-controls {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    height: 42px !important;
+    height: 40px !important;
 }
 
 .streamPlayer .art-controls-left {
     display: flex !important;
     align-items: center !important;
-    gap: 10px !important;
+    gap: 8px !important;
 }
 
 .streamPlayer .art-controls-right {
     display: flex !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 10px !important;
 }
 
-/* Pure Clean White Vector Icons, expanding on hover with soft glow */
+/* Pure Clean White Vector Icons */
 .streamPlayer .art-control {
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
     padding: 0 !important;
     margin: 0 !important;
     display: inline-flex !important;
@@ -13334,7 +13326,7 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    color: rgba(255, 255, 255, 0.9) !important;
+    color: rgba(255, 255, 255, 0.88) !important;
     cursor: pointer !important;
     box-sizing: border-box !important;
     transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease, filter 0.15s ease !important;
@@ -13346,7 +13338,7 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: none !important;
     color: #ffffff !important;
     transform: scale(1.15) !important;
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.75)) !important;
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.8)) !important;
 }
 
 .streamPlayer .art-control:active {
@@ -13364,12 +13356,12 @@ body:has(:fullscreen) .HeaderNav {
     transition: transform 0.15s ease !important;
 }
 
-/* Time Display - Pure Clean Text */
+/* Time Display - Clean YouTube Inline Time */
 .streamPlayer .art-control-time {
     width: auto !important;
     min-width: unset !important;
-    height: 42px !important;
-    padding: 0 6px !important;
+    height: 40px !important;
+    padding: 0 8px !important;
     margin: 0 !important;
     border-radius: 0 !important;
     border: none !important;
@@ -13378,9 +13370,9 @@ body:has(:fullscreen) .HeaderNav {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-    font-size: 13.5px !important;
+    font-size: 13px !important;
     font-weight: 500 !important;
-    letter-spacing: 0.03em !important;
+    font-variant-numeric: tabular-nums !important;
     color: rgba(255, 255, 255, 0.6) !important;
     cursor: default !important;
     display: inline-flex !important;
@@ -13395,49 +13387,63 @@ body:has(:fullscreen) .HeaderNav {
     margin-right: 4px !important;
 }
 
-/* Volume Slider */
+/* Volume Floating Vertical Slider */
 .streamPlayer .art-control-volume {
     position: relative !important;
 }
 
+.streamPlayer .art-volume-panel {
+    background: rgba(12, 14, 20, 0.95) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8) !important;
+    padding: 12px 8px !important;
+    bottom: 46px !important;
+}
+
 .streamPlayer .art-volume-slider {
-    background: rgba(18, 18, 18, 0.95) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    border-radius: 8px !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75) !important;
-    padding: 10px 8px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
 }
 
 .streamPlayer .art-volume-slider-inner {
-    background: rgba(255, 255, 255, 0.25) !important;
-    border-radius: 2px !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+    border-radius: 999px !important;
+    width: 4px !important;
 }
 
 .streamPlayer .art-volume-slider-handle {
     background: #ffffff !important;
-    border: 1px solid #000000 !important;
-    border-radius: 2px !important;
+    border: none !important;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.8) !important;
+    border-radius: 50% !important;
+    width: 12px !important;
+    height: 12px !important;
 }
 
 .streamPlayer .art-volume-indicator {
     display: none !important;
 }
 
-/* Next Episode Seamless Button */
+/* Next Episode Button - YouTube Ambient Outline Pill */
 .streamPlayer .art-control-next_ep_btn,
 .streamPlayer .art-control-next-ep {
     width: auto !important;
     min-width: unset !important;
     height: 30px !important;
-    padding: 0 12px !important;
+    padding: 0 10px !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 6px !important;
-    background: rgba(255, 255, 255, 0.1) !important;
-    border: 1px solid rgba(255, 255, 255, 0.25) !important;
-    border-radius: 5px !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-radius: 6px !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
     font-size: 11px !important;
     font-weight: 700 !important;
     letter-spacing: 0.08em !important;
@@ -13454,7 +13460,7 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3) !important;
 }
 
-/* Strip standalone action/text buttons from bottom bar so only sleek vector icons remain */
+/* Strip standalone action/text buttons from bottom bar */
 .streamPlayer .art-control-playbackRate,
 .streamPlayer .art-control-aspectRatio,
 .streamPlayer .art-control-screenshot,
@@ -13465,6 +13471,41 @@ body:has(:fullscreen) .HeaderNav {
     padding: 0 !important;
     margin: 0 !important;
     pointer-events: none !important;
+}
+
+/* Ambient Glass Settings Panel (Settings Gear Popup) */
+.streamPlayer .art-settings {
+    background: rgba(12, 14, 20, 0.96) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85) !important;
+    color: #ffffff !important;
+    padding: 6px 0 !important;
+}
+
+.streamPlayer .art-setting-item {
+    color: rgba(255, 255, 255, 0.85) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    height: 40px !important;
+    padding: 0 18px !important;
+    transition: background 0.15s ease !important;
+}
+
+.streamPlayer .art-setting-item:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+}
+
+.streamPlayer .art-setting-item-right {
+    color: rgba(255, 255, 255, 0.5) !important;
+    font-size: 12px !important;
+}
+
+.streamPlayer .art-setting-panel {
+    background: transparent !important;
 }
 
 /* Responsive adjustments for mobile and tablet */
