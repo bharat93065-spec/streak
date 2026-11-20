@@ -692,6 +692,46 @@ export default function StreamPlayer({
       },
     })
 
+    // In-Player Playback Speed Selector (Nested inside Settings)
+    const speedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+    settingsList.push({
+      name: 'speed',
+      width: 280,
+      html: 'Playback Speed',
+      tooltip: '1.0x',
+      selector: speedOptions.map((rate) => ({
+        html: rate === 1.0 ? 'Normal (1.0x)' : `${rate}x`,
+        rate,
+        default: rate === 1.0,
+      })),
+      onSelect(item) {
+        if (art) {
+          art.playbackRate = item.rate
+          if (art.video) art.video.playbackRate = item.rate
+        }
+        return item.html
+      },
+    })
+
+    // In-Player Aspect Ratio Selector (Nested inside Settings)
+    settingsList.push({
+      name: 'aspect-ratio',
+      width: 280,
+      html: 'Aspect Ratio',
+      tooltip: 'Default',
+      selector: [
+        { html: 'Default', value: 'default', default: true },
+        { html: '16:9', value: '16:9' },
+        { html: '4:3', value: '4:3' },
+      ],
+      onSelect(item) {
+        if (art) {
+          art.aspectRatio = item.value
+        }
+        return item.html
+      },
+    })
+
     // TheIntroDB Chapter & Segment Timeline Markers
     const highlightList = []
     if (introData?.intro) {
@@ -764,8 +804,8 @@ export default function StreamPlayer({
       autoMini: false,
       screenshot: false,
       setting: true,
-      playbackRate: true,
-      aspectRatio: true,
+      playbackRate: false,
+      aspectRatio: false,
       fullscreen: true,
       fullscreenWeb: false,
       pip: true,
@@ -773,7 +813,7 @@ export default function StreamPlayer({
       mutex: true,
       backdrop: true,
       playsInline: true,
-      airplay: true,
+      airplay: false,
       theme: '#ffffff',
       lang: 'en',
       volume: initialVolume,

@@ -13257,25 +13257,13 @@ body:has(:fullscreen) .HeaderNav {
     border-radius: 2px !important;
     box-shadow: 0 0 8px rgba(255, 255, 255, 0.7) !important;
     pointer-events: none !important;
-}
-
-/* Intro/Outro Highlight Markers */
-.streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 25 !important;
-    height: 100% !important;
-    pointer-events: none !important;
-}
+/* Clean, uninterrupted scrubber line - remove all marker bubbles and tags */
+.streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight,
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-highlight span {
-    position: absolute !important;
-    inset: 0 auto 0 0 !important;
-    height: 100% !important;
-    width: 3.5px !important;
-    border-radius: 1px !important;
-    background-color: #4ade80 !important;
-    opacity: 0.9 !important;
-    pointer-events: auto !important;
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
 }
 
 /* NO BUBBLE OVER TIMELINE */
@@ -13462,6 +13450,19 @@ body:has(:fullscreen) .HeaderNav {
     border-color: #ffffff !important;
     transform: scale(1.05) !important;
     box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Strip standalone action/text buttons from bottom bar so only sleek vector icons remain */
+.streamPlayer .art-control-playbackRate,
+.streamPlayer .art-control-aspectRatio,
+.streamPlayer .art-control-screenshot,
+.streamPlayer .art-control-fullscreenWeb {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    pointer-events: none !important;
 }
 
 /* Responsive adjustments for mobile and tablet */
