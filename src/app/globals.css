@@ -13086,29 +13086,30 @@ body:has(:fullscreen) .HeaderNav {
     justify-content: center;
     gap: 8px;
     background: #ffffff;
-    color: #111111;
-    font-family: inherit;
-    font-size: 0.96rem;
+    color: #08090d;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
     font-weight: 700;
-    padding: 10px 22px;
-    border-radius: 8px;
-    border: none;
+    letter-spacing: 0.08em;
+    padding: 9px 20px;
+    border-radius: 6px;
+    border: 1px solid #ffffff;
     cursor: pointer;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
-    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     -webkit-tap-highlight-color: transparent;
 }
 .playerPausedResumeBtn:hover {
-    background: #f0f0f0;
-    transform: scale(1.03);
+    background: rgba(255, 255, 255, 0.9);
+    transform: translateY(-1px);
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
 }
 .playerPausedResumeBtn:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
 }
 .playerPausedResumeBtn svg {
-    color: #111111;
-    fill: #111111;
+    color: #08090d;
+    fill: #08090d;
 }
 
 .playerPausedRestartBtn {
@@ -13116,53 +13117,292 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     color: #ffffff;
-    font-family: inherit;
-    font-size: 0.96rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 10px 20px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    letter-spacing: 0.08em;
+    padding: 9px 18px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
     cursor: pointer;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     -webkit-tap-highlight-color: transparent;
 }
 .playerPausedRestartBtn:hover {
-    background: rgba(255, 255, 255, 0.24);
-    border-color: rgba(255, 255, 255, 0.38);
-    transform: scale(1.03);
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-1px);
 }
 .playerPausedRestartBtn:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
 }
 .playerPausedRestartBtn svg {
     color: #ffffff;
 }
 
 .playerPausedTimeLeft {
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.52);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 5px;
     margin-left: 4px;
-    letter-spacing: 0.01em;
 }
 
-/* Hide ArtPlayer default center circle play icon and ensure bottom controls stay above paused overlay */
+/* Hide ArtPlayer default center circle play icon */
 .streamPlayer .art-state,
 .streamPlayer .art-state-play {
     display: none !important;
 }
 
+/* ==========================================================================
+   MINIMALIST ARCHITECTURAL / LINEAR PLAYER BOTTOM CONTROLS
+   ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
+    padding: 0 18px 14px !important;
+    background: linear-gradient(0deg, rgba(8, 9, 13, 0.96) 0%, rgba(8, 9, 13, 0.75) 55%, transparent 100%) !important;
+    transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Linear Scrubber Timeline */
+.streamPlayer .art-progress {
+    height: 14px !important;
+    margin-bottom: 8px !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.streamPlayer .art-progress .art-control-progress {
+    height: 3px !important;
+    border-radius: 2px !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    transition: height 0.15s ease !important;
+}
+
+.streamPlayer .art-progress:hover .art-control-progress {
+    height: 5px !important;
+}
+
+.streamPlayer .art-progress-loaded {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-radius: 2px !important;
+}
+
+.streamPlayer .art-progress-played {
+    background: #ffffff !important;
+    border-radius: 2px !important;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.5) !important;
+}
+
+.streamPlayer .art-progress-indicator {
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 3px !important;
+    background: #ffffff !important;
+    border: 1px solid #08090d !important;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.9) !important;
+    transform: scale(0) !important;
+    transition: transform 0.15s ease !important;
+}
+
+.streamPlayer .art-progress:hover .art-progress-indicator {
+    transform: scale(1) !important;
+}
+
+/* Scrubber Time Tip */
+.streamPlayer .art-progress-tip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    background: #08090d !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 4px !important;
+    color: #ffffff !important;
+    padding: 3px 8px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Controls Bar */
+.streamPlayer .art-controls {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 42px !important;
+}
+
+.streamPlayer .art-controls-left,
+.streamPlayer .art-controls-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+/* Architectural Button for Every Bottom Control */
+.streamPlayer .art-control {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.streamPlayer .art-control:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+
+.streamPlayer .art-control:active {
+    background: rgba(255, 255, 255, 0.16) !important;
+    transform: translateY(0) scale(0.96) !important;
+}
+
+.streamPlayer .art-control svg,
+.streamPlayer .art-control .art-icon {
+    width: 17px !important;
+    height: 17px !important;
+    color: inherit !important;
+    fill: currentColor !important;
+    transition: transform 0.15s ease !important;
+}
+
+.streamPlayer .art-control:hover svg {
+    transform: scale(1.06) !important;
+}
+
+/* Time Display - Technical Monospaced Badge */
+.streamPlayer .art-control-time {
+    width: auto !important;
+    min-width: unset !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    margin: 0 4px !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.08em !important;
+    color: rgba(255, 255, 255, 0.55) !important;
+    cursor: default !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    user-select: none !important;
+    pointer-events: auto !important;
+}
+
+.streamPlayer .art-control-time:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.streamPlayer .art-control-time .art-time-current {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+/* Volume Slider in Architectural Style */
+.streamPlayer .art-control-volume {
+    position: relative !important;
+}
+
+.streamPlayer .art-volume-slider {
+    background: #0d0e14 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 6px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75) !important;
+    padding: 8px 6px !important;
+}
+
+.streamPlayer .art-volume-slider-inner {
+    background: rgba(255, 255, 255, 0.15) !important;
+    border-radius: 2px !important;
+}
+
+.streamPlayer .art-volume-slider-handle {
+    background: #ffffff !important;
+    border: 1px solid #08090d !important;
+    border-radius: 2px !important;
+}
+
+/* Next Episode Architectural Button */
+.streamPlayer .art-control-next_ep_btn,
+.streamPlayer .art-control-next-ep {
+    width: auto !important;
+    min-width: unset !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 6px !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.08em !important;
+    cursor: pointer !important;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.streamPlayer .art-control-next_ep_btn:hover,
+.streamPlayer .art-control-next-ep:hover {
+    background: #ffffff !important;
+    color: #08090d !important;
+    border-color: #ffffff !important;
+    transform: translateY(-1px) !important;
 }
 
 /* Responsive adjustments for mobile and tablet */
 @media (max-width: 768px) {
+    .streamPlayer .art-bottom {
+        padding: 0 10px 10px !important;
+    }
+    .streamPlayer .art-control {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+    }
+    .streamPlayer .art-control svg {
+        width: 15px !important;
+        height: 15px !important;
+    }
+    .streamPlayer .art-control-time {
+        height: 32px !important;
+        padding: 0 8px !important;
+        font-size: 10px !important;
+        margin: 0 2px !important;
+    }
     .playerPausedContent {
         margin-left: 20px;
         margin-right: 20px;

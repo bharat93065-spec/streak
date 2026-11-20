@@ -733,7 +733,7 @@ export default function StreamPlayer({
         name: 'next_ep_btn',
         position: 'left',
         index: 15,
-        html: `<button type="button" class="art-control-next-ep" title="Next Episode (N)" style="display:inline-flex;align-items:center;gap:4px;background:none;border:none;color:#fff;cursor:pointer;padding:0 8px;height:100%;font-size:13px;font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"/></svg><span>Next</span></button>`,
+        html: `<button type="button" class="art-control-next-ep" title="Next Episode (N)"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"/></svg><span>NEXT</span></button>`,
         click() {
           onNext?.()
         },
@@ -761,7 +761,7 @@ export default function StreamPlayer({
       backdrop: true,
       playsInline: true,
       airplay: true,
-      theme: '#e50914',
+      theme: '#ffffff',
       lang: 'en',
       volume: initialVolume,
       hotkey: true,
