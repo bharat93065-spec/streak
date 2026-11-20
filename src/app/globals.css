@@ -13169,18 +13169,18 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
-    padding: 0 18px 12px !important;
-    background: linear-gradient(0deg, rgba(8, 9, 13, 0.96) 0%, rgba(8, 9, 13, 0.75) 55%, transparent 100%) !important;
+    padding: 0 20px 16px !important;
+    background: linear-gradient(0deg, rgba(8, 9, 13, 0.98) 0%, rgba(8, 9, 13, 0.72) 65%, transparent 100%) !important;
     transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 /* ==========================================================================
-   FIXED SCRUBBER TIMELINE - NO BUBBLE, CRISP LINEAR TRACK
+   FULL-WIDTH LINEAR SCRUBBER TIMELINE - NO BUBBLE, CRISP LINEAR TRACK
    ========================================================================== */
 .streamPlayer .art-bottom .art-progress {
     position: relative !important;
-    height: 16px !important;
-    margin-bottom: 4px !important;
+    height: 18px !important;
+    margin-bottom: 10px !important;
     padding: 0 !important;
     cursor: pointer !important;
     display: flex !important;
@@ -13196,7 +13196,7 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
-    height: 16px !important;
+    height: 18px !important;
     background: transparent !important;
     cursor: pointer !important;
 }
@@ -13207,15 +13207,16 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     position: relative !important;
     width: 100% !important;
-    height: 3px !important;
-    background-color: rgba(255, 255, 255, 0.18) !important;
-    border-radius: 2px !important;
-    transition: height 0.15s ease !important;
+    height: 3.5px !important;
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    border-radius: 3px !important;
+    transition: height 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    overflow: hidden !important;
 }
 
 /* Smooth expansion on hover */
 .streamPlayer .art-bottom .art-progress:hover .art-control-progress .art-control-progress-inner {
-    height: 5px !important;
+    height: 6px !important;
 }
 
 /* Hover buffer preview */
@@ -13225,7 +13226,7 @@ body:has(:fullscreen) .HeaderNav {
     z-index: 10 !important;
     height: 100% !important;
     background-color: rgba(255, 255, 255, 0.35) !important;
-    border-radius: 2px !important;
+    border-radius: 3px !important;
     pointer-events: none !important;
 }
 
@@ -13235,8 +13236,8 @@ body:has(:fullscreen) .HeaderNav {
     inset: 0 !important;
     z-index: 15 !important;
     height: 100% !important;
-    background-color: rgba(255, 255, 255, 0.28) !important;
-    border-radius: 2px !important;
+    background-color: rgba(255, 255, 255, 0.32) !important;
+    border-radius: 3px !important;
     pointer-events: none !important;
 }
 
@@ -13247,8 +13248,8 @@ body:has(:fullscreen) .HeaderNav {
     z-index: 20 !important;
     height: 100% !important;
     background-color: #ffffff !important;
-    border-radius: 2px !important;
-    box-shadow: 0 0 6px rgba(255, 255, 255, 0.6) !important;
+    border-radius: 3px !important;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.6) !important;
     pointer-events: none !important;
 }
 
@@ -13271,7 +13272,7 @@ body:has(:fullscreen) .HeaderNav {
     pointer-events: auto !important;
 }
 
-/* REMOVE BUBBLE OVER SCRUBBER TIMELINE COMPLETELY */
+/* NO BUBBLE OVER TIMELINE */
 .streamPlayer .art-bottom .art-progress .art-control-progress .art-control-progress-inner .art-progress-indicator,
 .streamPlayer .art-bottom .art-progress .art-progress-indicator,
 .streamPlayer .art-progress-indicator {
@@ -13284,87 +13285,102 @@ body:has(:fullscreen) .HeaderNav {
     transform: scale(0) !important;
 }
 
-/* Scrubber Time Tip */
+/* Scrubber Time Tip - Frosted Glass Pill */
 .streamPlayer .art-progress-tip {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     font-size: 11px !important;
     font-weight: 600 !important;
     letter-spacing: 0.06em !important;
-    background: #08090d !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    border-radius: 4px !important;
+    background: rgba(13, 14, 20, 0.95) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-radius: 10px !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
     color: #ffffff !important;
-    padding: 3px 8px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8) !important;
+    padding: 4px 10px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7) !important;
+    top: -30px !important;
 }
 
 /* ==========================================================================
-   BOTTOM LINE CONTROLS - NO BUBBLY BOXES IN IDLE STATE
+   BOTTOM CONTROLS - ROUND 36PX FROSTED CIRCULAR MICRO-BUTTONS
    ========================================================================== */
 .streamPlayer .art-controls {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    height: 38px !important;
+    height: 42px !important;
 }
 
 .streamPlayer .art-controls-left,
 .streamPlayer .art-controls-right {
     display: flex !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 8px !important;
 }
 
-/* Clean Minimalist Control Buttons - No bubble box in idle state */
+/* Round 36px Frosted Circular Micro-Buttons with Soft Glow */
 .streamPlayer .art-control {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
     padding: 0 !important;
     margin: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 6px !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
-    color: rgba(255, 255, 255, 0.82) !important;
+    border-radius: 50% !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    color: rgba(255, 255, 255, 0.88) !important;
     cursor: pointer !important;
     box-sizing: border-box !important;
-    transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .streamPlayer .art-control:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    background: rgba(255, 255, 255, 0.18) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
     color: #ffffff !important;
-    transform: scale(1.05) !important;
+    transform: translateY(-2px) scale(1.06) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 255, 255, 0.22) !important;
 }
 
 .streamPlayer .art-control:active {
-    background: rgba(255, 255, 255, 0.14) !important;
-    transform: scale(0.96) !important;
+    background: rgba(255, 255, 255, 0.24) !important;
+    transform: translateY(0) scale(0.95) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
 }
 
 .streamPlayer .art-control svg,
 .streamPlayer .art-control .art-icon {
-    width: 18px !important;
-    height: 18px !important;
+    width: 17px !important;
+    height: 17px !important;
     color: inherit !important;
     fill: currentColor !important;
-    transition: transform 0.15s ease !important;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-/* Time Display - Clean Monospaced Text without bubbly box border */
+.streamPlayer .art-control:hover svg,
+.streamPlayer .art-control:hover .art-icon {
+    transform: scale(1.08) !important;
+}
+
+/* Time Display - Frosted Pill Badge */
 .streamPlayer .art-control-time {
     width: auto !important;
     min-width: unset !important;
-    height: 34px !important;
-    padding: 0 8px !important;
-    margin: 0 !important;
-    border-radius: 6px !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
+    height: 36px !important;
+    padding: 0 14px !important;
+    margin: 0 2px !important;
+    border-radius: 18px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     font-size: 11.5px !important;
     font-weight: 500 !important;
@@ -13375,62 +13391,68 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     justify-content: center !important;
     user-select: none !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
 }
 
 .streamPlayer .art-control-time .art-time-current {
     color: #ffffff !important;
-    font-weight: 600 !important;
-    margin-right: 2px !important;
+    font-weight: 700 !important;
+    margin-right: 3px !important;
 }
 
-/* Volume Slider */
+/* Volume Slider in Frosted Glass Capsule */
 .streamPlayer .art-control-volume {
     position: relative !important;
 }
 
 .streamPlayer .art-volume-slider {
-    background: #0d0e14 !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    border-radius: 6px !important;
+    background: rgba(13, 14, 20, 0.94) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 14px !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75) !important;
-    padding: 8px 6px !important;
+    padding: 10px 8px !important;
 }
 
 .streamPlayer .art-volume-slider-inner {
-    background: rgba(255, 255, 255, 0.15) !important;
-    border-radius: 2px !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-radius: 3px !important;
 }
 
 .streamPlayer .art-volume-slider-handle {
     background: #ffffff !important;
     border: 1px solid #08090d !important;
-    border-radius: 2px !important;
+    border-radius: 3px !important;
 }
 
 .streamPlayer .art-volume-indicator {
     display: none !important;
 }
 
-/* Next Episode Architectural Button */
+/* Next Episode Frosted Pill Button */
 .streamPlayer .art-control-next_ep_btn,
 .streamPlayer .art-control-next-ep {
     width: auto !important;
     min-width: unset !important;
-    height: 28px !important;
-    padding: 0 10px !important;
+    height: 36px !important;
+    padding: 0 14px !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 5px !important;
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 5px !important;
-    color: rgba(255, 255, 255, 0.85) !important;
+    gap: 6px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 18px !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    color: rgba(255, 255, 255, 0.9) !important;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    font-size: 10.5px !important;
-    font-weight: 600 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
     letter-spacing: 0.08em !important;
     cursor: pointer !important;
-    transition: all 0.15s ease !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .streamPlayer .art-control-next_ep_btn:hover,
@@ -13438,28 +13460,41 @@ body:has(:fullscreen) .HeaderNav {
     background: #ffffff !important;
     color: #08090d !important;
     border-color: #ffffff !important;
-    transform: translateY(-1px) !important;
+    transform: translateY(-2px) scale(1.04) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 16px rgba(255, 255, 255, 0.4) !important;
 }
 
 /* Responsive adjustments for mobile and tablet */
 @media (max-width: 768px) {
     .streamPlayer .art-bottom {
-        padding: 0 10px 10px !important;
+        padding: 0 12px 12px !important;
+    }
+    .streamPlayer .art-controls-left,
+    .streamPlayer .art-controls-right {
+        gap: 5px !important;
     }
     .streamPlayer .art-control {
         width: 32px !important;
         height: 32px !important;
         min-width: 32px !important;
     }
-    .streamPlayer .art-control svg {
+    .streamPlayer .art-control svg,
+    .streamPlayer .art-control .art-icon {
         width: 15px !important;
         height: 15px !important;
     }
     .streamPlayer .art-control-time {
         height: 32px !important;
-        padding: 0 8px !important;
+        padding: 0 10px !important;
         font-size: 10px !important;
-        margin: 0 2px !important;
+        border-radius: 16px !important;
+    }
+    .streamPlayer .art-control-next_ep_btn,
+    .streamPlayer .art-control-next-ep {
+        height: 32px !important;
+        padding: 0 10px !important;
+        font-size: 10px !important;
+        border-radius: 16px !important;
     }
     .playerPausedContent {
         margin-left: 20px;
