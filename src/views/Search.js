@@ -48,7 +48,7 @@ export default function Search() {
   const activeAbortControllerRef = useRef(null)
   const searchSeqRef = useRef(0)
 
-  // Smart search logic with cancellation & racing prevention (must be declared before useEffect hooks)
+  // Smart search logic with cancellation & racing prevention
   const performSearch = useCallback(async (searchTerm) => {
     const q = searchTerm.trim()
     if (!q) {
@@ -142,7 +142,6 @@ export default function Search() {
       return
     }
 
-    // Only update if the URL parameter actually changed externally to a non-empty query
     if (initialQ && initialQ !== query) {
       setQuery(initialQ)
       performSearch(initialQ)
@@ -185,7 +184,6 @@ export default function Search() {
         ]
         const cards = toCards(combined)
 
-        // Deduplicate
         const seen = new Set()
         const unique = cards.filter((item) => {
           const key = `${item.type}-${item.id}`
@@ -217,14 +215,12 @@ export default function Search() {
       setResults([])
       setIsSearching(false)
       setHasSearched(false)
-      // Update URL silently only if initial mount has settled and there was an active search
       if (initialMountRef.current && typeof window !== 'undefined' && window.location.search) {
         window.history.replaceState(null, '', '/search')
       }
       return
     }
 
-    // Update URL param
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `/search?q=${encodeURIComponent(trimmed)}`)
     }
@@ -256,7 +252,6 @@ export default function Search() {
     e?.preventDefault?.()
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
 
-    // Read live input text directly from DOM node to eliminate any React state latency
     const liveText = (inputRef.current?.value ?? query ?? '').trim()
     if (!liveText) {
       inputRef.current?.focus()
@@ -289,255 +284,282 @@ export default function Search() {
   return (
     <>
       <Header />
-      <main className="searchPage">
-        {/* Cinema Search Hero */}
-        <div className="searchHero">
-          <div className="searchHeroGlow" aria-hidden="true" />
-          <h1 className="searchHeroTitle">Find Any Movie or Series</h1>
-          <p className="searchHeroSubtitle">
-            Search across thousands of movies, TV series, anime, actors, and directors.
-          </p>
+      <main className="archSearchPage">
+        <div className="archSearchContainer">
+          {/* Top Breadcrumb & Live Indicator */}
+          <div className="archSearchTopRow">
+            <button
+              type="button"
+              className="archSearchBackBtn"
+              onClick={() => router.back()}
+              aria-label="Go Back"
+            >
+              <Icon name="chevron-left" />
+              <span>BACK</span>
+            </button>
+            <div className="archSearchLiveBadge">
+              <span className="archStatusPulseDot" />
+              <span>CATALOG READY</span>
+            </div>
+          </div>
 
+          {/* Architectural Header */}
+          <header className="archSearchHeader">
+            <span className="archSearchEyebrow">CATALOG // QUERY ENGINE</span>
+            <h1 className="archSearchTitle">SEARCH</h1>
+            <p className="archSearchSubtitle">
+              Search across thousands of movies, TV series, anime, actors, and directors.
+            </p>
+          </header>
+
+          {/* Search Input Box */}
           <form
-            className="searchBarContainer"
+            className="archSearchBarWrapper"
             action="javascript:void(0)"
             onSubmit={handleSubmit}
             role="search"
           >
-            <button
-              type="submit"
-              className="searchBarIconBtn"
-              aria-label="Submit search"
-              title="Search"
-              onClick={handleSubmit}
-            >
-              <Icon name="search" />
-            </button>
-            <input
-              ref={inputRef}
-              type="text"
-              name="q"
-              className="searchBarInput"
-              placeholder="Search movies, TV shows, anime, people..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  handleSubmit(e)
-                }
-              }}
-              autoComplete="off"
-              spellCheck="false"
-              aria-label="Search movies, TV shows, anime, people"
-            />
-            {isSearching && <span className="searchBarSpinner" aria-hidden="true" />}
-            {query && !isSearching && (
-              <button
-                type="button"
-                className="searchBarClearBtn"
-                onClick={clearSearch}
-                aria-label="Clear search text"
-              >
-                <Icon name="x" />
-              </button>
-            )}
-            {!query && (
-              <div className="searchKeyHint" aria-hidden="true">
-                <kbd>⌘K</kbd>
-              </div>
-            )}
+            <div className="archSearchBarInputBox">
+              <span className="archSearchInputIcon">
+                <Icon name="search" />
+              </span>
+              <input
+                ref={inputRef}
+                type="text"
+                name="q"
+                className="archSearchInputField"
+                placeholder="Type to search movies, series, cast..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleSubmit(e)
+                  }
+                }}
+                autoComplete="off"
+                spellCheck="false"
+                aria-label="Search movies, TV shows, anime, people"
+              />
+              {isSearching && <span className="archSearchSpinner" aria-hidden="true" />}
+              {query && !isSearching && (
+                <button
+                  type="button"
+                  className="archSearchClearBtn"
+                  onClick={clearSearch}
+                  aria-label="Clear search text"
+                  title="Clear"
+                >
+                  <Icon name="x" />
+                </button>
+              )}
+              {!query && (
+                <div className="archSearchKeyBadge" aria-hidden="true">
+                  <span>/</span>
+                </div>
+              )}
+            </div>
           </form>
 
-          {/* Quick Trending Suggestions when query is empty */}
+          {/* Quick Trending Suggestions (When Query is Empty) */}
           {!query && (
-            <div className="searchQuickSuggestions">
-              <span className="searchSuggestionsLabel">Trending searches:</span>
-              <div className="searchSuggestionsList">
+            <div className="archSearchSuggestionsRow">
+              <span className="archSuggestionsLabel">TRENDING QUERIES:</span>
+              <div className="archSuggestionsList">
                 {POPULAR_SEARCHES.map((term) => (
                   <button
                     key={term}
                     type="button"
-                    className="searchSuggestionChip"
+                    className="archSuggestionTag"
                     onClick={() => {
                       setQuery(term)
                       performSearch(term)
                     }}
                   >
-                    <span>{term}</span>
+                    <span># {term.toUpperCase()}</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Filter Pills when query is active */}
+          {/* Filter Tabs (When Query is Active) */}
           {query.trim().length > 0 && (results.length > 0 || people.length > 0) && (
-            <div className="searchFilterPills" role="tablist" aria-label="Filter results">
+            <nav className="archSearchFilterTabs" aria-label="Filter results">
               <button
                 type="button"
-                className={`searchFilterPill ${filterType === 'all' ? 'is-active' : ''}`}
+                className={`archSearchFilterBtn ${filterType === 'all' ? 'is-active' : ''}`}
                 onClick={() => setFilterType('all')}
               >
-                <span>All</span>
-                <span className="pillBadge">{totalCount}</span>
+                <span>ALL</span>
+                <span className="archFilterCount">{totalCount}</span>
               </button>
               {movieCount > 0 && (
                 <button
                   type="button"
-                  className={`searchFilterPill ${filterType === 'movie' ? 'is-active' : ''}`}
+                  className={`archSearchFilterBtn ${filterType === 'movie' ? 'is-active' : ''}`}
                   onClick={() => setFilterType('movie')}
                 >
                   <Icon name="film" />
-                  <span>Movies</span>
-                  <span className="pillBadge">{movieCount}</span>
+                  <span>MOVIES</span>
+                  <span className="archFilterCount">{movieCount}</span>
                 </button>
               )}
               {tvCount > 0 && (
                 <button
                   type="button"
-                  className={`searchFilterPill ${filterType === 'tv' ? 'is-active' : ''}`}
+                  className={`archSearchFilterBtn ${filterType === 'tv' ? 'is-active' : ''}`}
                   onClick={() => setFilterType('tv')}
                 >
                   <Icon name="tv" />
-                  <span>TV Series</span>
-                  <span className="pillBadge">{tvCount}</span>
+                  <span>SERIES</span>
+                  <span className="archFilterCount">{tvCount}</span>
                 </button>
               )}
               {peopleCount > 0 && (
                 <button
                   type="button"
-                  className={`searchFilterPill ${filterType === 'people' ? 'is-active' : ''}`}
+                  className={`archSearchFilterBtn ${filterType === 'people' ? 'is-active' : ''}`}
                   onClick={() => setFilterType('people')}
                 >
                   <Icon name="user" />
-                  <span>People</span>
-                  <span className="pillBadge">{peopleCount}</span>
+                  <span>PEOPLE</span>
+                  <span className="archFilterCount">{peopleCount}</span>
                 </button>
               )}
-            </div>
+            </nav>
           )}
-        </div>
 
-        {/* Query Results View */}
-        {query.trim().length > 0 && (
-          <div className="searchSection">
-            <div className="searchSectionHeader">
-              <h2 className="searchSectionTitle">
-                {isSearching && results.length === 0 && people.length === 0
-                  ? `Searching for “${query}”...`
-                  : (filteredResults.length > 0 || (filterType === 'people' && people.length > 0))
-                    ? `Results for “${query}”`
-                    : `No results for “${query}”`}
-              </h2>
-              {(filteredResults.length > 0 || people.length > 0) && !isSearching && (
-                <span className="searchSectionCount">
-                  {filterType === 'people'
-                    ? `${people.length} ${people.length === 1 ? 'person' : 'people'}`
-                    : `${filteredResults.length} ${filteredResults.length === 1 ? 'title' : 'titles'}`}
-                </span>
-              )}
-            </div>
+          {/* Query Results Section */}
+          {query.trim().length > 0 && (
+            <section className="archResultsSection">
+              <div className="archResultsHeader">
+                <div className="archResultsMeta">
+                  <span className="archResultsTag">QUERY RESULT</span>
+                  <h2 className="archResultsQuery">
+                    {isSearching && results.length === 0 && people.length === 0
+                      ? `Searching for "${query}"...`
+                      : (filteredResults.length > 0 || (filterType === 'people' && people.length > 0))
+                        ? `"${query}"`
+                        : `No matches for "${query}"`}
+                  </h2>
+                </div>
+                {(filteredResults.length > 0 || people.length > 0) && !isSearching && (
+                  <span className="archResultsTotalBadge">
+                    {filterType === 'people'
+                      ? `${people.length} ${people.length === 1 ? 'PERSON' : 'PEOPLE'}`
+                      : `${filteredResults.length} ${filteredResults.length === 1 ? 'RECORD' : 'RECORDS'}`}
+                  </span>
+                )}
+              </div>
 
-            {/* People & Cast Row if found */}
-            {people.length > 0 && (filterType === 'all' || filterType === 'people') && (
-              <div className="searchPeopleSection">
-                <h3 className="searchPeopleTitle">People &amp; Cast</h3>
-                <div className="searchPeopleRow">
-                  {people.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="searchPersonCard"
-                      onClick={() => setSelectedPersonId(p.id)}
-                    >
-                      {p.profile_path ? (
-                        <img
-                          src={`https://image.tmdb.org/t/p/w185${p.profile_path}`}
-                          alt={p.name}
-                          className="searchPersonImg"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="searchPersonImg searchPersonPlaceholder">
-                          <Icon name="user" />
+              {/* People & Cast Row */}
+              {people.length > 0 && (filterType === 'all' || filterType === 'people') && (
+                <div className="archPeoplePanel">
+                  <span className="archPeopleEyebrow">CAST &amp; CREW MATCHES</span>
+                  <div className="archPeopleScroll">
+                    {people.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="archPersonCard"
+                        onClick={() => setSelectedPersonId(p.id)}
+                      >
+                        {p.profile_path ? (
+                          <img
+                            src={`https://image.tmdb.org/t/p/w185${p.profile_path}`}
+                            alt={p.name}
+                            className="archPersonAvatar"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="archPersonAvatar archPersonPlaceholder">
+                            <Icon name="user" />
+                          </div>
+                        )}
+                        <div className="archPersonMeta">
+                          <span className="archPersonName">{p.name}</span>
+                          <span className="archPersonRole">{p.department || 'Cast'}</span>
                         </div>
-                      )}
-                      <div className="searchPersonInfo">
-                        <span className="searchPersonName">{p.name}</span>
-                        <span className="searchPersonRole">{p.department}</span>
-                      </div>
-                    </button>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Loading Skeletons */}
+              {isSearching && results.length === 0 && people.length === 0 ? (
+                <div className="archMediaGrid" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <span key={i} className="archSkel" />
                   ))}
                 </div>
-              </div>
-            )}
+              ) : filteredResults.length > 0 ? (
+                <div className="archMediaGrid">
+                  {filteredResults.map((item) => (
+                    <MovieCard
+                      key={`${item.type}-${item.id}`}
+                      id={item.id}
+                      img={item.img}
+                      title={item.title}
+                      vote={item.vote}
+                      show={item.type === 'tv' ? 'true' : 'false'}
+                    />
+                  ))}
+                </div>
+              ) : hasSearched && !isSearching && filterType !== 'people' && people.length === 0 ? (
+                <div className="archEmptyCard">
+                  <Icon name="film" />
+                  <h3 className="archEmptyTitle">NO MATCHING RECORDS</h3>
+                  <p className="archEmptyDesc">
+                    We couldn't locate any movies or series matching “{query}”. Verify spelling or try broader terms.
+                  </p>
+                  <button type="button" className="archResetQueryBtn" onClick={clearSearch}>
+                    CLEAR SEARCH
+                  </button>
+                </div>
+              ) : null}
+            </section>
+          )}
 
-            {isSearching && results.length === 0 && people.length === 0 ? (
-              <div className="searchGrid" aria-hidden="true">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <span key={i} className="searchSkel" />
-                ))}
+          {/* Empty Query: Trending Section */}
+          {!query.trim() && (
+            <section className="archTrendingSection">
+              <div className="archTrendingHeader">
+                <div>
+                  <span className="archTrendingEyebrow">LIVE INDEX // POPULAR</span>
+                  <h2 className="archTrendingTitle">TRENDING NOW</h2>
+                  <p className="archTrendingSubtitle">Most streamed movies and series across the network today.</p>
+                </div>
+                <div className="archTrendingCountBadge">
+                  <span className="archStatusPulseDot" />
+                  <span>TOP {trending.length || 60}</span>
+                </div>
               </div>
-            ) : filteredResults.length > 0 ? (
-              <div className="searchGrid">
-                {filteredResults.map((item) => (
-                  <MovieCard
-                    key={`${item.type}-${item.id}`}
-                    id={item.id}
-                    img={item.img}
-                    title={item.title}
-                    vote={item.vote}
-                    show={item.type === 'tv' ? 'true' : 'false'}
-                  />
-                ))}
-              </div>
-            ) : hasSearched && !isSearching && filterType !== 'people' && people.length === 0 ? (
-              <div className="searchEmptyState">
-                <Icon name="film" />
-                <h3>No matching titles found</h3>
-                <p>We couldn't find any titles matching “{query}”. Try checking for typos or searching for a different keyword.</p>
-                <button type="button" className="searchResetBtn" onClick={clearSearch}>
-                  Clear search
-                </button>
-              </div>
-            ) : null}
-          </div>
-        )}
 
-        {/* Empty Query: Trending Now View */}
-        {!query.trim() && (
-          <div className="searchSection">
-            <div className="searchSectionHeader">
-              <div className="searchTrendingTitleGroup">
-                <span className="countPulseDot" aria-hidden="true" />
-                <h2 className="searchSectionTitle">Trending Right Now</h2>
-              </div>
-              <span className="searchTrendingSubtitle">Most watched today on 4Movie</span>
-            </div>
-
-            {loadingTrending && trending.length === 0 ? (
-              <div className="searchGrid" aria-hidden="true">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <span key={i} className="searchSkel" />
-                ))}
-              </div>
-            ) : (
-              <div className="searchGrid">
-                {trending.map((item) => (
-                  <MovieCard
-                    key={`${item.type}-${item.id}`}
-                    id={item.id}
-                    img={item.img}
-                    title={item.title}
-                    vote={item.vote}
-                    show={item.type === 'tv' ? 'true' : 'false'}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+              {loadingTrending && trending.length === 0 ? (
+                <div className="archMediaGrid" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <span key={i} className="archSkel" />
+                  ))}
+                </div>
+              ) : (
+                <div className="archMediaGrid">
+                  {trending.map((item) => (
+                    <MovieCard
+                      key={`${item.type}-${item.id}`}
+                      id={item.id}
+                      img={item.img}
+                      title={item.title}
+                      vote={item.vote}
+                      show={item.type === 'tv' ? 'true' : 'false'}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
       </main>
 
       {/* Person Bio & Credits Modal */}

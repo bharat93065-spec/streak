@@ -43,6 +43,7 @@ div[style*="z-index: 2147483647"] {
 .listPage,
 .settingsPage,
 .archSettingsPage,
+.archSearchPage,
 .titlePage {
     animation: pageFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -4264,6 +4265,7 @@ body:has(:fullscreen) .HeaderNav {
 .settingsPage,
 .archSettingsPage,
 .searchPage,
+.archSearchPage,
 .moviesPage,
 .homeWrap,
 .titlePage {
@@ -10501,600 +10503,689 @@ body:has(:fullscreen) .HeaderNav {
     position: relative;
 }
 
-/* Hero Section */
-.searchHero {
-    position: relative;
-    text-align: center;
-    margin-bottom: 38px;
+/* ==========================================================================
+   MINIMALIST ARCHITECTURAL / LINEAR SEARCH
+   ========================================================================== */
+.archSearchPage {
+    padding: 84px 0 64px;
+    min-height: 100vh;
+    background: #08090d;
+    color: #f1f3f9;
+}
+
+.archSearchContainer {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+}
+
+.archSearchTopRow {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    padding: 16px 0 10px 0;
+    justify-content: space-between;
+    margin-bottom: 24px;
 }
 
-.searchHeroGlow {
-    position: absolute;
-    top: -40px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 480px;
-    height: 240px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-    filter: blur(50px);
-}
-
-.searchBadge {
+.archSearchBackBtn {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 14px;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #ffffff;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archSearchBackBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+}
+
+.archSearchBackBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateX(-2px);
+}
+
+.archSearchLiveBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
     letter-spacing: 0.12em;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-    position: relative;
-    z-index: 1;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
 }
 
-.searchBadgeDot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    animation: discoverPulse 2s infinite ease-in-out;
+.archSearchHeader {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.searchHeroTitle {
-    font-size: clamp(28px, 3.8vw, 44px);
+.archSearchEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 6px;
+}
+
+.archSearchTitle {
+    font-size: 26px;
     font-weight: 800;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 6px;
     line-height: 1.15;
-    margin: 0 0 8px 0;
-    background: linear-gradient(180deg, #ffffff 40%, #cbd5e1 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    position: relative;
-    z-index: 1;
 }
 
-.searchHeroSubtitle {
-    font-size: clamp(13px, 1.3vw, 14.5px);
-    color: #94a3b8;
+.archSearchSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 0;
     line-height: 1.5;
-    max-width: 620px;
-    margin: 0 auto 26px auto;
-    position: relative;
-    z-index: 1;
 }
 
-/* Search Bar Input Container */
-.searchBarContainer {
-    position: relative;
+/* Architectural Search Bar */
+.archSearchBarWrapper {
     width: 100%;
-    max-width: 660px;
-    margin: 0 auto;
-    z-index: 2;
+    margin-bottom: 20px;
 }
 
-.searchBarInput {
+.archSearchBarInputBox {
+    position: relative;
     width: 100%;
-    height: 54px;
-    background: rgba(18, 19, 26, 0.85);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    padding: 0 80px 0 52px;
-    font-size: 15.5px;
+    display: flex;
+    align-items: center;
+}
+
+.archSearchInputIcon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255, 255, 255, 0.5);
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+}
+
+.archSearchInputIcon svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.9;
+}
+
+.archSearchInputField {
+    width: 100%;
+    height: 48px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 0 74px 0 46px;
+    font-size: 14.5px;
     color: #ffffff;
     outline: none;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    box-sizing: border-box;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.searchBarInput::placeholder {
-    color: #64748b;
-    font-size: 14.5px;
+.archSearchInputField::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 13.5px;
 }
 
-.searchBarInput:hover {
-    background: rgba(22, 23, 32, 0.9);
-    border-color: rgba(255, 255, 255, 0.22);
+.archSearchInputField:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.18);
 }
 
-.searchBarInput:focus {
-    background: rgba(24, 25, 36, 0.98);
-    border-color: rgba(255, 255, 255, 0.55);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 255, 255, 0.18);
+.archSearchInputField:focus {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.06);
 }
 
-.searchBarIcon,
-.searchBarIconBtn {
-    position: absolute;
-    left: 18px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #ffffff;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    border-radius: 50%;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-    z-index: 3;
-    pointer-events: auto;
-}
-
-.searchBarIconBtn:hover {
-    transform: translateY(-50%) scale(1.15);
-}
-
-.searchBarIcon svg,
-.searchBarIconBtn svg {
-    width: 18px;
-    height: 18px;
-}
-
-.searchKeyHint {
-    position: absolute;
-    right: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-    z-index: 3;
-}
-
-.searchKeyHint kbd {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    color: #64748b;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 6px;
-    padding: 2px 7px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.searchBarSpinner {
-    position: absolute;
-    right: 18px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 18px;
-    height: 18px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    border-top-color: #ffffff;
-    border-radius: 50%;
-    animation: searchSpin 0.7s linear infinite;
-    pointer-events: none;
-    z-index: 3;
-}
-
-@keyframes searchSpin {
-    to { transform: translateY(-50%) rotate(360deg); }
-}
-
-.searchBarClearBtn {
+.archSearchKeyBadge {
     position: absolute;
     right: 14px;
     top: 50%;
     transform: translateY(-50%);
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    color: #cbd5e1;
+    pointer-events: none;
+}
+
+.archSearchKeyBadge span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    padding: 2px 7px;
+}
+
+.archSearchSpinner {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: archSpin 0.7s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes archSpin {
+    to { transform: translateY(-50%) rotate(360deg); }
+}
+
+.archSearchClearBtn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.7);
     width: 24px;
     height: 24px;
-    border-radius: 50%;
+    border-radius: 5px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s, transform 0.15s;
-    z-index: 3;
-    pointer-events: auto;
+    transition: all 0.15s ease;
 }
 
-.searchBarClearBtn:hover {
-    background: rgba(255, 255, 255, 0.22);
+.archSearchClearBtn:hover {
+    background: rgba(255, 255, 255, 0.18);
     color: #ffffff;
-    transform: translateY(-50%) scale(1.1);
 }
 
-.searchBarClearBtn svg {
+.archSearchClearBtn svg {
     width: 12px;
     height: 12px;
 }
 
-/* Quick Trending Suggestions */
-.searchQuickSuggestions {
+/* Quick Trending Suggestions (When Query is Empty) */
+.archSearchSuggestionsRow {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-top: 18px;
-    z-index: 1;
+    margin-bottom: 28px;
 }
 
-.searchSuggestionsLabel {
-    font-size: 12px;
+.archSuggestionsLabel {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
     font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.45);
 }
 
-.searchSuggestionsList {
+.archSuggestionsList {
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    justify-content: center;
 }
 
-.searchSuggestionChip {
+.archSuggestionTag {
+    background: rgba(255, 255, 255, 0.02);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.04);
-    color: #cbd5e1;
-    font-size: 12px;
+    color: rgba(255, 255, 255, 0.65);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
     font-weight: 500;
-    padding: 4px 12px;
-    border-radius: 9999px;
+    letter-spacing: 0.06em;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.archSuggestionTag:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Filter Tabs (When Query is Active) */
+.archSearchFilterTabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.archSearchFilterTabs::-webkit-scrollbar {
+    display: none;
+}
+
+.archSearchFilterBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.55);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     cursor: pointer;
     transition: all 0.18s ease;
     white-space: nowrap;
 }
 
-.searchSuggestionChip:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.35);
-    color: #ffffff;
-    transform: translateY(-1px);
+.archSearchFilterBtn svg {
+    width: 13px;
+    height: 13px;
 }
 
-/* Filter tabs when searching */
-.searchFilterPills {
-    display: inline-flex;
-    align-items: center;
-    background: rgba(18, 19, 26, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 4px;
-    gap: 4px;
-    margin-top: 22px;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-    z-index: 1;
-}
-
-.searchFilterPill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: #94a3b8;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 7px 16px;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    white-space: nowrap;
-}
-
-.searchFilterPill .ic {
-    width: 14px;
-    height: 14px;
-    opacity: 0.8;
-}
-
-.searchFilterPill:hover {
+.archSearchFilterBtn:hover {
     color: #ffffff;
     background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
 }
 
-.searchFilterPill.is-active {
+.archSearchFilterBtn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.24);
+    font-weight: 600;
+}
+
+.archFilterCount {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.archSearchFilterBtn.is-active .archFilterCount {
     background: #ffffff;
-    color: #0b0c10;
-    border-color: #ffffff;
-    box-shadow: 0 3px 14px rgba(255, 255, 255, 0.25);
-}
-
-.searchFilterPill.is-active .ic {
-    opacity: 1;
-}
-
-.searchFilterPill.is-active .pillBadge {
-    background: rgba(0, 0, 0, 0.14);
-    color: #0b0c10;
-}
-
-.searchFilterPill .pillBadge {
-    font-size: 11px;
+    color: #090a0f;
     font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.16);
-    color: inherit;
 }
 
-/* Results & Trending Sections */
-.searchSection {
+/* Results Section */
+.archResultsSection {
     margin-top: 10px;
 }
 
-.searchSectionHeader {
+.archResultsHeader {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     flex-wrap: wrap;
     gap: 10px;
 }
 
-.searchSectionTitle {
-    font-size: 20px;
+.archResultsMeta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.archResultsTag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.archResultsQuery {
+    font-size: 18px;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.01em;
     margin: 0;
 }
 
-.searchSectionCount {
-    font-size: 13.5px;
-    color: #94a3b8;
-    font-weight: 500;
+.archResultsTotalBadge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 3px 8px;
+    border-radius: 4px;
 }
 
-.searchTrendingTitleGroup {
+/* People Section */
+.archPeoplePanel {
+    background: rgba(13, 14, 18, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+}
+
+.archPeopleEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 10px;
+}
+
+.archPeopleScroll {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.archPeopleScroll::-webkit-scrollbar {
+    display: none;
+}
+
+.archPersonCard {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 6px 12px 6px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
 }
 
-.searchTrendingSubtitle {
-    font-size: 13px;
-    color: #64748b;
-    font-weight: 500;
+.archPersonCard:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
 }
 
-/* 6-Column Grid */
-.searchGrid {
+.archPersonAvatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+    object-fit: cover;
+    background: #14141c;
+    flex-shrink: 0;
+}
+
+.archPersonPlaceholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.archPersonMeta {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.archPersonName {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.archPersonRole {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+}
+
+/* Media Grid */
+.archMediaGrid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 16px;
-    margin-bottom: 30px;
+    margin-bottom: 32px;
 }
 
-.searchGrid .movieCard {
+.archMediaGrid .movieCard {
     margin: 0;
     width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: 12px;
+    border-radius: 8px;
     overflow: hidden;
-    background: #14141c;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+    background: #121319;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
     position: relative;
 }
 
-.searchGrid .movieCard:hover,
-.searchGrid .movieCard:focus-visible {
-    transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7), 0 0 16px rgba(255, 255, 255, 0.16);
+.archMediaGrid .movieCard:hover,
+.archMediaGrid .movieCard:focus-visible {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
 }
 
-.searchGrid .movieCard img {
+.archMediaGrid .movieCard img {
     width: 100%;
     height: 100%;
     aspect-ratio: 2 / 3;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: 7px;
     display: block;
 }
 
-.searchGrid .cardMatchBadge {
-    display: none !important;
-}
-
-.searchGrid .cardPlay {
-    opacity: 0;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.searchGrid .movieCard:hover .cardPlay {
-    opacity: 1;
-    transform: scale(1.05);
-}
-
 /* Skeletons */
-.searchSkel {
+.archSkel {
     width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: 12px;
-    background: linear-gradient(90deg, #181922 25%, #242533 50%, #181922 75%);
+    border-radius: 8px;
+    background: linear-gradient(90deg, #12131a 25%, #1d1e28 50%, #12131a 75%);
     background-size: 200% 100%;
-    animation: searchSkelShimmer 1.4s infinite;
+    animation: archSkelShimmer 1.4s infinite;
 }
 
-@keyframes searchSkelShimmer {
+@keyframes archSkelShimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
 }
 
-/* Empty State */
-.searchEmptyState {
+/* Empty State Card */
+.archEmptyCard {
     text-align: center;
-    padding: 70px 20px;
-    color: #94a3b8;
+    padding: 60px 24px;
+    background: rgba(13, 14, 18, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 20px 0;
 }
 
-.searchEmptyState .ic {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 16px;
-    opacity: 0.5;
+.archEmptyCard svg {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 14px;
+    opacity: 0.4;
 }
 
-.searchEmptyState h3 {
-    font-size: 19px;
-    color: #ffffff;
+.archEmptyTitle {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
     font-weight: 700;
-    margin-bottom: 8px;
+    letter-spacing: 0.1em;
+    color: #ffffff;
+    margin: 0 0 8px;
 }
 
-.searchEmptyState p {
-    font-size: 14.5px;
-    color: #94a3b8;
+.archEmptyDesc {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
     max-width: 440px;
-    margin: 0 auto 20px auto;
+    margin: 0 auto 20px;
     line-height: 1.5;
 }
 
-.searchResetBtn {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 9999px;
-    padding: 8px 22px;
+.archResetQueryBtn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     color: #ffffff;
-    font-size: 13.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 7px 16px;
+    border-radius: 6px;
     cursor: pointer;
-    transition: background 0.2s ease;
+    transition: all 0.18s ease;
 }
 
-.searchResetBtn:hover {
-    background: rgba(255, 255, 255, 0.22);
+.archResetQueryBtn:hover {
+    background: #ffffff;
+    color: #090a0f;
+    border-color: #ffffff;
 }
 
-/* Responsive Grid Breakpoints */
+/* Trending Section */
+.archTrendingSection {
+    margin-top: 10px;
+}
+
+.archTrendingHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.archTrendingEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 4px;
+}
+
+.archTrendingTitle {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 4px;
+}
+
+.archTrendingSubtitle {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+}
+
+.archTrendingCountBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+/* Responsive Media Grid */
 @media (max-width: 1440px) {
-    .searchGrid {
+    .archMediaGrid {
         grid-template-columns: repeat(6, 1fr);
         gap: 14px;
     }
 }
 
 @media (max-width: 1200px) {
-    .searchGrid {
+    .archMediaGrid {
         grid-template-columns: repeat(5, 1fr);
         gap: 14px;
     }
 }
 
 @media (max-width: 960px) {
-    .searchGrid {
+    .archMediaGrid {
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
     }
 }
 
 @media (max-width: 768px) {
-    .searchPage {
-        padding-top: calc(var(--header-h, 72px) + 10px) !important;
-        padding-left: 14px !important;
-        padding-right: 14px !important;
-        padding-bottom: 60px;
+    .archSearchPage {
+        padding: 70px 0 90px;
     }
-
-    .searchHero {
-        margin-bottom: 22px;
-        padding: 8px 0;
+    .archSearchTitle {
+        font-size: 22px;
     }
-
-    .searchHeroTitle {
-        font-size: 24px;
+    .archMediaGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px;
     }
-
-    .searchHeroSubtitle {
-        font-size: 12.5px;
-        margin-bottom: 18px;
+    .archMediaGrid .movieCard {
+        border-radius: 6px;
     }
-
-    .searchBarInput {
-        height: 48px;
-        font-size: 14px;
-        border-radius: 12px;
-        padding: 0 46px 0 46px;
+    .archMediaGrid .movieCard img {
+        border-radius: 5px;
     }
-
-    .searchKeyHint {
-        display: none !important;
-    }
-
-    .searchQuickSuggestions {
-        justify-content: flex-start;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        padding-bottom: 4px;
-        margin-top: 12px;
-        width: 100%;
-    }
-
-    .searchQuickSuggestions::-webkit-scrollbar {
+    .archSearchKeyBadge {
         display: none;
     }
+}
 
-    .searchFilterPills {
-        max-width: 100%;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        margin-top: 14px;
-        padding: 3px;
-    }
-
-    .searchFilterPills::-webkit-scrollbar {
-        display: none;
-    }
-
-    .searchFilterPill {
-        padding: 5px 12px;
-        font-size: 12px;
-        flex-shrink: 0;
-    }
-
-    .searchGrid {
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 9px !important;
-    }
-
-    .searchGrid .movieCard {
-        border-radius: 9px !important;
-    }
-
-    .searchGrid .movieCard img {
-        border-radius: 9px !important;
-    }
-
-    .searchSectionTitle {
-        font-size: 18px;
-    }
-
-    .searchTrendingSubtitle {
-        display: none;
+@media (max-width: 480px) {
+    .archMediaGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
     }
 }
 
