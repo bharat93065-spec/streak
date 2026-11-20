@@ -13169,18 +13169,18 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
-    padding: 0 20px 16px !important;
-    background: linear-gradient(0deg, rgba(8, 9, 13, 0.98) 0%, rgba(8, 9, 13, 0.72) 65%, transparent 100%) !important;
+    padding: 0 20px 12px !important;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.5) 60%, transparent 100%) !important;
     transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 /* ==========================================================================
-   FULL-WIDTH LINEAR SCRUBBER TIMELINE - NO BUBBLE, CRISP LINEAR TRACK
+   SEAMLESS EDGE-TO-EDGE SCRUBBER TIMELINE (NETFLIX / YOUTUBE STYLE)
    ========================================================================== */
 .streamPlayer .art-bottom .art-progress {
     position: relative !important;
-    height: 18px !important;
-    margin-bottom: 10px !important;
+    height: 16px !important;
+    margin-bottom: 4px !important;
     padding: 0 !important;
     cursor: pointer !important;
     display: flex !important;
@@ -13196,7 +13196,7 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
-    height: 18px !important;
+    height: 16px !important;
     background: transparent !important;
     cursor: pointer !important;
 }
@@ -13207,16 +13207,16 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     position: relative !important;
     width: 100% !important;
-    height: 3.5px !important;
-    background-color: rgba(255, 255, 255, 0.2) !important;
-    border-radius: 3px !important;
-    transition: height 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    height: 3px !important;
+    background-color: rgba(255, 255, 255, 0.28) !important;
+    border-radius: 2px !important;
+    transition: height 0.15s ease !important;
     overflow: hidden !important;
 }
 
 /* Smooth expansion on hover */
 .streamPlayer .art-bottom .art-progress:hover .art-control-progress .art-control-progress-inner {
-    height: 6px !important;
+    height: 5px !important;
 }
 
 /* Hover buffer preview */
@@ -13225,8 +13225,8 @@ body:has(:fullscreen) .HeaderNav {
     inset: 0 !important;
     z-index: 10 !important;
     height: 100% !important;
-    background-color: rgba(255, 255, 255, 0.35) !important;
-    border-radius: 3px !important;
+    background-color: rgba(255, 255, 255, 0.38) !important;
+    border-radius: 2px !important;
     pointer-events: none !important;
 }
 
@@ -13236,8 +13236,8 @@ body:has(:fullscreen) .HeaderNav {
     inset: 0 !important;
     z-index: 15 !important;
     height: 100% !important;
-    background-color: rgba(255, 255, 255, 0.32) !important;
-    border-radius: 3px !important;
+    background-color: rgba(255, 255, 255, 0.45) !important;
+    border-radius: 2px !important;
     pointer-events: none !important;
 }
 
@@ -13248,8 +13248,8 @@ body:has(:fullscreen) .HeaderNav {
     z-index: 20 !important;
     height: 100% !important;
     background-color: #ffffff !important;
-    border-radius: 3px !important;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.6) !important;
+    border-radius: 2px !important;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.6) !important;
     pointer-events: none !important;
 }
 
@@ -13285,183 +13285,171 @@ body:has(:fullscreen) .HeaderNav {
     transform: scale(0) !important;
 }
 
-/* Scrubber Time Tip - Frosted Glass Pill */
+/* Scrubber Time Tip */
 .streamPlayer .art-progress-tip {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    font-size: 11px !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    font-size: 11.5px !important;
     font-weight: 600 !important;
-    letter-spacing: 0.06em !important;
-    background: rgba(13, 14, 20, 0.95) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    border-radius: 10px !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    letter-spacing: 0.02em !important;
+    background: rgba(15, 15, 15, 0.95) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 4px !important;
     color: #ffffff !important;
-    padding: 4px 10px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7) !important;
-    top: -30px !important;
+    padding: 3px 8px !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7) !important;
+    top: -28px !important;
 }
 
 /* ==========================================================================
-   BOTTOM CONTROLS - ROUND 36PX FROSTED CIRCULAR MICRO-BUTTONS
+   SEAMLESS CONTROLS - PURE WHITE ICONS (NO BACKGROUND BOXES OR CIRCLES)
    ========================================================================== */
 .streamPlayer .art-controls {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    height: 42px !important;
+    height: 40px !important;
 }
 
 .streamPlayer .art-controls-left,
 .streamPlayer .art-controls-right {
     display: flex !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 6px !important;
 }
 
-/* Round 36px Frosted Circular Micro-Buttons with Soft Glow */
+/* Pure Clean White Icons with NO background boxes or circles, expanding on hover */
 .streamPlayer .art-control {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
     padding: 0 !important;
     margin: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 50% !important;
-    border: 1px solid rgba(255, 255, 255, 0.15) !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
+    border-radius: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: rgba(255, 255, 255, 0.88) !important;
     cursor: pointer !important;
     box-sizing: border-box !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: transform 0.15s ease, color 0.15s ease, filter 0.15s ease !important;
 }
 
 .streamPlayer .art-control:hover {
-    background: rgba(255, 255, 255, 0.18) !important;
-    border-color: rgba(255, 255, 255, 0.35) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     color: #ffffff !important;
-    transform: translateY(-2px) scale(1.06) !important;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 255, 255, 0.22) !important;
+    transform: scale(1.18) !important;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6)) !important;
 }
 
 .streamPlayer .art-control:active {
-    background: rgba(255, 255, 255, 0.24) !important;
-    transform: translateY(0) scale(0.95) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+    background: transparent !important;
+    transform: scale(0.95) !important;
+    filter: none !important;
 }
 
 .streamPlayer .art-control svg,
 .streamPlayer .art-control .art-icon {
-    width: 17px !important;
-    height: 17px !important;
+    width: 20px !important;
+    height: 20px !important;
     color: inherit !important;
     fill: currentColor !important;
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: transform 0.15s ease !important;
 }
 
-.streamPlayer .art-control:hover svg,
-.streamPlayer .art-control:hover .art-icon {
-    transform: scale(1.08) !important;
-}
-
-/* Time Display - Frosted Pill Badge */
+/* Time Display - Pure Clean Text (NO background box, NO border) */
 .streamPlayer .art-control-time {
     width: auto !important;
     min-width: unset !important;
-    height: 36px !important;
-    padding: 0 14px !important;
-    margin: 0 2px !important;
-    border-radius: 18px !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    font-size: 11.5px !important;
+    height: 40px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    font-size: 13px !important;
     font-weight: 500 !important;
-    letter-spacing: 0.06em !important;
-    color: rgba(255, 255, 255, 0.6) !important;
+    letter-spacing: 0.02em !important;
+    color: rgba(255, 255, 255, 0.65) !important;
     cursor: default !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     user-select: none !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
 }
 
 .streamPlayer .art-control-time .art-time-current {
     color: #ffffff !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
     margin-right: 3px !important;
 }
 
-/* Volume Slider in Frosted Glass Capsule */
+/* Volume Slider */
 .streamPlayer .art-control-volume {
     position: relative !important;
 }
 
 .streamPlayer .art-volume-slider {
-    background: rgba(13, 14, 20, 0.94) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    border-radius: 14px !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75) !important;
+    background: rgba(18, 18, 18, 0.95) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 6px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7) !important;
     padding: 10px 8px !important;
 }
 
 .streamPlayer .art-volume-slider-inner {
-    background: rgba(255, 255, 255, 0.16) !important;
-    border-radius: 3px !important;
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-radius: 2px !important;
 }
 
 .streamPlayer .art-volume-slider-handle {
     background: #ffffff !important;
-    border: 1px solid #08090d !important;
-    border-radius: 3px !important;
+    border: 1px solid #000000 !important;
+    border-radius: 2px !important;
 }
 
 .streamPlayer .art-volume-indicator {
     display: none !important;
 }
 
-/* Next Episode Frosted Pill Button */
+/* Next Episode Seamless Button */
 .streamPlayer .art-control-next_ep_btn,
 .streamPlayer .art-control-next-ep {
     width: auto !important;
     min-width: unset !important;
-    height: 36px !important;
-    padding: 0 14px !important;
+    height: 28px !important;
+    padding: 0 10px !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 6px !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    border-radius: 18px !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
+    gap: 5px !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    border-radius: 4px !important;
     color: rgba(255, 255, 255, 0.9) !important;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
     cursor: pointer !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: all 0.15s ease !important;
 }
 
 .streamPlayer .art-control-next_ep_btn:hover,
 .streamPlayer .art-control-next-ep:hover {
     background: #ffffff !important;
-    color: #08090d !important;
+    color: #000000 !important;
     border-color: #ffffff !important;
-    transform: translateY(-2px) scale(1.04) !important;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 16px rgba(255, 255, 255, 0.4) !important;
+    transform: scale(1.05) !important;
 }
 
 /* Responsive adjustments for mobile and tablet */
