@@ -42,6 +42,7 @@ div[style*="z-index: 2147483647"] {
 .browsePage,
 .listPage,
 .settingsPage,
+.archSettingsPage,
 .titlePage {
     animation: pageFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -4261,6 +4262,7 @@ body:has(:fullscreen) .HeaderNav {
 
 .listPage,
 .settingsPage,
+.archSettingsPage,
 .searchPage,
 .moviesPage,
 .homeWrap,
@@ -4717,615 +4719,761 @@ body:has(:fullscreen) .HeaderNav {
     border-radius: 8px;
 }
 /* ==========================================================================
-   WARM & HUMAN MINIMALIST SETTINGS (Frosted Obsidian Glass)
+   MINIMALIST ARCHITECTURAL / LINEAR SETTINGS
    ========================================================================== */
-.settingsPage {
-    padding: 96px 0 64px;
+.archSettingsPage {
+    padding: 84px 0 64px;
     min-height: 100vh;
-    background: radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.06) 0%, rgba(10, 11, 16, 0.98) 40%, #07080b 100%) !important;
+    background: #08090d;
     color: #f1f3f9;
 }
-.settingsTopBar {
-    max-width: 720px;
-    margin: 0 auto 16px;
-    padding: 0 var(--gutter);
-}
-.settingsBackBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #d1d5db;
-    padding: 7px 16px;
-    border-radius: 9999px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.settingsBackBtn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.25);
-    color: #ffffff;
-    transform: translateX(-3px);
-}
-.settingsContainer {
-    max-width: 720px;
+
+.archSettingsContainer {
+    max-width: 860px;
     margin: 0 auto;
     padding: 0 var(--gutter);
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
 }
-.settingsHeroCard {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 24px 28px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(14, 16, 23, 0.75);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
-    box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.15);
-}
-.settingsHeroAvatar {
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    border-radius: 16px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-}
-.settingsHeroAvatar svg {
-    width: 24px;
-    height: 24px;
-}
-.settingsHeroDetails {
-    flex: 1;
-    min-width: 0;
-}
-.settingsHeroBadge {
-    display: inline-block;
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #a1a1aa;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 3px 10px;
-    border-radius: 9999px;
-    margin-bottom: 6px;
-}
-.settingsHeroTitle {
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: #ffffff;
-    margin: 0 0 4px;
-    line-height: 1.2;
-}
-.settingsHeroSubtitle {
-    font-size: 0.88rem;
-    color: #94a3b8;
-    line-height: 1.5;
-    margin: 0;
-}
-.settingsCard {
-    position: relative;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%), rgba(13, 14, 20, 0.72);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
-    padding: 24px;
-    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0.5px rgba(255, 255, 255, 0.12);
-}
-.settingsCardHeader {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-.settingsCardIconWrap {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-}
-.settingsCardIconWrap svg {
-    width: 18px;
-    height: 18px;
-}
-.settingsCardHeader h2 {
-    font-size: 1.12rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: #ffffff;
-    margin: 0 0 3px;
-}
-.settingsCardHeader p {
-    font-size: 0.82rem;
-    color: #94a3b8;
-    margin: 0;
-    line-height: 1.45;
-}
-.settingsFilterRow {
-    margin-bottom: 16px;
-}
-.settingsPillGroup {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba(0, 0, 0, 0.45);
-    padding: 4px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
-}
-.settingsPillBtn {
-    border: none;
-    background: transparent;
-    color: #94a3b8;
-    padding: 7px 14px;
-    border-radius: 9px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-    user-select: none;
-    white-space: nowrap;
-}
-.settingsPillBtn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.04);
-}
-.settingsPillBtn.is-active {
-    background: #ffffff;
-    color: #090a0f;
-    font-weight: 700;
-    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-.settingsServerList {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.settingsServerItem {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 14px 16px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.settingsServerItem:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.14);
-    transform: translateY(-1px);
-}
-.settingsServerItem.is-selected {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%), rgba(20, 22, 32, 0.6);
-    border-color: rgba(255, 255, 255, 0.28);
-    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-.settingsServerRadio {
-    padding-top: 2px;
-}
-.settingsRadioCircle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(255, 255, 255, 0.3);
-    transition: all 0.2s ease;
-}
-.settingsServerItem.is-selected .settingsRadioCircle {
-    border-color: #ffffff;
-    background: #ffffff;
-}
-.settingsRadioDot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #090a0f;
-}
-.settingsServerContent {
-    flex: 1;
-    min-width: 0;
-}
-.settingsServerTop {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 4px;
-}
-.settingsServerName {
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: #ffffff;
-    letter-spacing: -0.01em;
-}
-.settingsServerBadge {
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #d4d4d8;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-}
-.settingsServerBadge.zero-ads {
-    background: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.28);
-}
-.settingsServerBadge.recommended {
-    background: rgba(255, 255, 255, 0.18);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.32);
-}
-.settingsServerBadge.hd-mirror {
-    background: rgba(255, 255, 255, 0.08);
-    color: #e2e8f0;
-    border-color: rgba(255, 255, 255, 0.14);
-}
-.settingsServerBadge.mirror {
-    background: rgba(255, 255, 255, 0.06);
-    color: #cbd5e1;
-    border-color: rgba(255, 255, 255, 0.1);
-}
-.settingsServerSpeed {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #94a3b8;
-    margin-left: auto;
-}
-.settingsServerSpeed svg {
-    width: 12px;
-    height: 12px;
-}
-.settingsServerDesc {
-    font-size: 0.8rem;
-    color: #94a3b8;
-    margin: 0;
-    line-height: 1.45;
-}
-.settingsRowList {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-.settingsRow {
+
+.archSettingsTopRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 14px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    margin-bottom: 24px;
 }
-.settingsRow:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
+
+.archSettingsBackBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.settingsRowText {
-    flex: 1;
-    min-width: 0;
+
+.archSettingsBackBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
 }
-.settingsRowText h3 {
-    font-size: 0.95rem;
+
+.archSettingsBackBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateX(-2px);
+}
+
+.archSettingsLiveBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
     font-weight: 600;
-    color: #f1f3f9;
-    margin: 0 0 3px;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
 }
-.settingsRowText p {
-    font-size: 0.8rem;
-    color: #94a3b8;
+
+.archStatusPulseDot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    animation: archDotBlink 2s infinite ease-in-out;
+}
+
+@keyframes archDotBlink {
+    0%, 100% { opacity: 0.7; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 12px rgba(34, 197, 94, 1); }
+}
+
+.archSettingsHeader {
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.archSettingsEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 6px;
+}
+
+.archSettingsTitle {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 6px;
+    line-height: 1.15;
+}
+
+.archSettingsSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Categorized Tabs Navigation */
+.archSettingsTabsNav {
+    margin-bottom: 24px;
+}
+
+.archSettingsTabsScroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.archSettingsTabsScroll::-webkit-scrollbar {
+    display: none;
+}
+
+.archSettingsTabBtn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.55);
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archSettingsTabBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.8;
+}
+
+.archSettingsTabBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.archSettingsTabBtn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    font-weight: 600;
+}
+
+/* Panel Layout */
+.archSettingsPanel {
+    background: rgba(13, 14, 18, 0.7);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 24px;
+    animation: archPanelFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes archPanelFade {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.archPanelHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+}
+
+.archPanelTitle {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin: 0 0 4px;
+}
+
+.archPanelSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
     margin: 0;
     line-height: 1.45;
 }
-.settingsToggle {
-    position: relative;
-    width: 48px;
-    height: 28px;
-    border-radius: 9999px;
+
+/* Filter Pills */
+.archFilterPills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 3px;
+    border-radius: 6px;
+}
+
+.archFilterPill {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 5px 11px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.archFilterPill:hover {
+    color: #ffffff;
+}
+
+.archFilterPill.is-active {
     background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Server Cards Grid */
+.archServerGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.archServerCard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archServerCard:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.archServerCard.is-selected {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+.archServerCardHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.archServerRadio {
+    display: flex;
+    align-items: center;
+}
+
+.archRadioBox {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    transition: all 0.16s ease;
+}
+
+.archServerCard.is-selected .archRadioBox {
+    background: #ffffff;
+    border-color: #ffffff;
+}
+
+.archRadioCheck {
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: #090a0f;
+}
+
+.archServerName {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.archServerBadge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.archServerBadge.zero-ads {
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: #4ade80;
+}
+
+.archServerBadge.recommended {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.archServerSpeed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.45);
+    margin-left: auto;
+}
+
+.archServerSpeed svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archServerDesc {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.48);
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* Rows & Controls */
+.archSettingsRows {
+    display: flex;
+    flex-direction: column;
+}
+
+.archRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.archRow:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.archRow:first-child {
+    padding-top: 0;
+}
+
+.archRowInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.archRowTitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.archRowDesc {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.5);
+    line-height: 1.45;
+}
+
+/* Custom Toggle Switch */
+.archToggleSwitch {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.12);
     cursor: pointer;
     padding: 2px;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     flex-shrink: 0;
 }
-.settingsToggle:hover {
-    background: rgba(255, 255, 255, 0.18);
+
+.archToggleSwitch:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.12);
 }
-.settingsToggle.is-active {
+
+.archToggleSwitch.is-active {
     background: #ffffff;
     border-color: #ffffff;
-    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3);
 }
-.settingsToggleThumb {
+
+.archToggleKnob {
     display: block;
-    width: 22px;
-    height: 22px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: #ffffff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
     transform: translateX(0);
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
 }
-.settingsToggle.is-active .settingsToggleThumb {
+
+.archToggleSwitch.is-active .archToggleKnob {
     transform: translateX(20px);
     background: #090a0f;
 }
-.settingsSelectWrap {
-    position: relative;
-}
-.settingsSelect {
-    appearance: none;
-    -webkit-appearance: none;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-    padding: 8px 34px 8px 14px;
-    border-radius: 11px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    outline: none;
-    transition: all 0.2s ease;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-}
-.settingsSelect:hover,
-.settingsSelect:focus {
-    background-color: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.25);
-}
-.settingsSelect option {
-    background: #0e1017;
-    color: #ffffff;
-}
-.settingsActionBtn {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    padding: 8px 16px;
-    border-radius: 11px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    white-space: nowrap;
+
+/* Segmented Buttons */
+.archSegmentedGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 3px;
+    border-radius: 6px;
     flex-shrink: 0;
 }
-.settingsActionBtn:hover:not(:disabled) {
-    background: #ffffff;
-    color: #090a0f;
-    border-color: #ffffff;
-    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.2);
+
+.archSegmentedBtn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    user-select: none;
 }
-.settingsActionBtn.is-primary {
+
+.archSegmentedBtn:hover {
+    color: #ffffff;
+}
+
+.archSegmentedBtn.is-active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Select Dropdown */
+.archSelectContainer {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.archSelect {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    padding: 7px 32px 7px 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.18s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+.archSelect:hover,
+.archSelect:focus {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.archSelect option {
+    background: #0d0e12;
+    color: #ffffff;
+}
+
+/* Action Buttons */
+.archBtn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    flex-shrink: 0;
+}
+
+.archBtn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.archBtn.is-primary {
     background: #ffffff;
     color: #090a0f;
     border-color: #ffffff;
     font-weight: 700;
 }
-.settingsActionBtn.is-primary:hover:not(:disabled) {
+
+.archBtn.is-primary:hover:not(:disabled) {
     background: #e4e4e7;
+    border-color: #e4e4e7;
 }
-.settingsActionBtn.danger {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #e4e4e7;
+
+.archBtn.is-danger {
+    background: rgba(239, 68, 68, 0.06);
+    border-color: rgba(239, 68, 68, 0.25);
+    color: #f87171;
 }
-.settingsActionBtn.danger:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #ffffff;
+
+.archBtn.is-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
 }
-.settingsActionBtn:disabled {
+
+.archBtn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
 }
-.settingsSyncBox {
-    background: rgba(0, 0, 0, 0.4);
+
+/* Sync Data UI */
+.archSyncCard {
+    background: rgba(0, 0, 0, 0.35);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    border-radius: 7px;
     padding: 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    margin: 8px 0;
 }
-.settingsSyncBoxTop {
+
+.archSyncCardTop {
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
-.settingsSyncBoxLabel {
-    font-size: 0.72rem;
+
+.archSyncCardLabel {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
     font-weight: 600;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.5);
 }
-.settingsSyncCopyLink {
+
+.archSyncCopyBtn {
     background: transparent;
     border: none;
     color: #ffffff;
-    font-size: 0.76rem;
-    font-weight: 600;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
     cursor: pointer;
     text-decoration: underline;
     padding: 0;
 }
-.settingsSyncCopyLink:hover {
-    color: #93c5fd;
-}
-.settingsSyncCodeInput {
+
+.archSyncInput {
     width: 100%;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #d1d5db;
+    color: rgba(255, 255, 255, 0.85);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.75rem;
-    padding: 8px 10px;
-    border-radius: 8px;
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 5px;
     outline: none;
+    box-sizing: border-box;
 }
-.settingsSyncInputRow {
+
+.archImportRow {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-top: 10px;
     width: 100%;
 }
-.settingsInput {
+
+.archTextInput {
     flex: 1;
     background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     color: #ffffff;
-    font-size: 0.82rem;
-    padding: 8px 12px;
-    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 6px;
     outline: none;
-    transition: all 0.2s ease;
+    box-sizing: border-box;
+    transition: border-color 0.18s ease;
 }
-.settingsInput:focus {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.25);
+
+.archTextInput:focus {
+    border-color: rgba(255, 255, 255, 0.3);
 }
-.settingsInput::placeholder {
-    color: #64748b;
+
+.archTextInput::placeholder {
+    color: rgba(255, 255, 255, 0.35);
 }
-.settingsAboutGrid {
+
+/* System Spec Grid */
+.archSpecGrid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    gap: 10px;
+    margin-bottom: 18px;
 }
-.settingsAboutItem {
+
+.archSpecCard {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     padding: 12px 14px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 7px;
 }
-.settingsAboutLabel {
-    font-size: 0.68rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #94a3b8;
+
+.archSpecKey {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.45);
 }
-.settingsAboutValue {
-    font-size: 0.85rem;
+
+.archSpecVal {
+    font-size: 13px;
     font-weight: 600;
     color: #ffffff;
 }
-.settingsAboutValue.green {
-    display: flex;
+
+.archSpecVal.is-online {
+    display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: #ffffff;
+    color: #4ade80;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
 }
-.statusDot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
-    animation: statusPulse 2s ease-in-out infinite;
-}
-@keyframes statusPulse {
-    0%, 100% { opacity: 0.8; transform: scale(1); }
-    50% { opacity: 1; transform: scale(1.2); }
-}
-.settingsDisclaimer {
+
+.archLegalNotice {
     padding-top: 14px;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
-    margin-top: 14px;
 }
-.settingsDisclaimer p {
+
+.archLegalNotice p {
     margin: 0;
-    font-size: 0.74rem;
-    color: #64748b;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.4);
     line-height: 1.5;
 }
-@media (max-width: 600px) {
-    .settingsHeroCard {
-        padding: 18px 20px;
-        gap: 14px;
+
+/* Mobile Responsive */
+@media (max-width: 680px) {
+    .archSettingsPage {
+        padding: 70px 0 90px;
     }
-    .settingsHeroAvatar {
-        width: 44px;
-        height: 44px;
-    }
-    .settingsHeroTitle {
-        font-size: 1.25rem;
-    }
-    .settingsCard {
-        padding: 18px 16px;
-    }
-    .settingsAboutGrid {
+    .archServerGrid {
         grid-template-columns: 1fr;
     }
-    .settingsRow {
+    .archSpecGrid {
+        grid-template-columns: 1fr;
+    }
+    .archSettingsPanel {
+        padding: 18px 16px;
+    }
+    .archRow {
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
     }
-    .settingsSelect {
-        max-width: 100%;
+    .archSelect {
         width: 100%;
     }
-    .settingsPillGroup {
+    .archSelectContainer {
+        width: 100%;
+    }
+    .archSegmentedGroup {
         width: 100%;
         display: flex;
         overflow-x: auto;
     }
-    .settingsPillBtn {
+    .archSegmentedBtn {
         flex: 1;
         text-align: center;
-        padding: 7px 10px;
     }
-    .settingsSyncInputRow {
+    .archImportRow {
         flex-direction: column;
         align-items: stretch;
+    }
+    .archFilterPills {
+        width: 100%;
+    }
+    .archFilterPill {
+        flex: 1;
+        text-align: center;
     }
 }
 .webappDetails {
