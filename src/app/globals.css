@@ -13169,8 +13169,14 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
-    padding: 0 20px 12px !important;
-    background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.5) 60%, transparent 100%) !important;
+    padding: 0 28px 18px !important;
+    background: linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.94) 0%,
+        rgba(0, 0, 0, 0.76) 42%,
+        rgba(0, 0, 0, 0.38) 78%,
+        transparent 100%
+    ) !important;
     transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
@@ -13179,8 +13185,8 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .streamPlayer .art-bottom .art-progress {
     position: relative !important;
-    height: 16px !important;
-    margin-bottom: 4px !important;
+    height: 18px !important;
+    margin-bottom: 8px !important;
     padding: 0 !important;
     cursor: pointer !important;
     display: flex !important;
@@ -13196,7 +13202,7 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
-    height: 16px !important;
+    height: 18px !important;
     background: transparent !important;
     cursor: pointer !important;
 }
@@ -13207,8 +13213,8 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center !important;
     position: relative !important;
     width: 100% !important;
-    height: 3px !important;
-    background-color: rgba(255, 255, 255, 0.28) !important;
+    height: 3.5px !important;
+    background-color: rgba(255, 255, 255, 0.25) !important;
     border-radius: 2px !important;
     transition: height 0.15s ease !important;
     overflow: hidden !important;
@@ -13216,7 +13222,7 @@ body:has(:fullscreen) .HeaderNav {
 
 /* Smooth expansion on hover */
 .streamPlayer .art-bottom .art-progress:hover .art-control-progress .art-control-progress-inner {
-    height: 5px !important;
+    height: 6px !important;
 }
 
 /* Hover buffer preview */
@@ -13236,7 +13242,7 @@ body:has(:fullscreen) .HeaderNav {
     inset: 0 !important;
     z-index: 15 !important;
     height: 100% !important;
-    background-color: rgba(255, 255, 255, 0.45) !important;
+    background-color: rgba(255, 255, 255, 0.42) !important;
     border-radius: 2px !important;
     pointer-events: none !important;
 }
@@ -13249,7 +13255,7 @@ body:has(:fullscreen) .HeaderNav {
     height: 100% !important;
     background-color: #ffffff !important;
     border-radius: 2px !important;
-    box-shadow: 0 0 6px rgba(255, 255, 255, 0.6) !important;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.7) !important;
     pointer-events: none !important;
 }
 
@@ -13295,33 +13301,38 @@ body:has(:fullscreen) .HeaderNav {
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
     border-radius: 4px !important;
     color: #ffffff !important;
-    padding: 3px 8px !important;
+    padding: 4px 9px !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7) !important;
-    top: -28px !important;
+    top: -30px !important;
 }
 
 /* ==========================================================================
-   SEAMLESS CONTROLS - PURE WHITE ICONS (NO BACKGROUND BOXES OR CIRCLES)
+   SEAMLESS CONTROLS - SLEEK MODERN LUCIDE/LINEAR ICONS (NO BOXES OR CIRCLES)
    ========================================================================== */
 .streamPlayer .art-controls {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    height: 40px !important;
+    height: 42px !important;
 }
 
-.streamPlayer .art-controls-left,
+.streamPlayer .art-controls-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
 .streamPlayer .art-controls-right {
     display: flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 12px !important;
 }
 
-/* Pure Clean White Icons with NO background boxes or circles, expanding on hover */
+/* Pure Clean White Vector Icons, expanding on hover with soft glow */
 .streamPlayer .art-control {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
     padding: 0 !important;
     margin: 0 !important;
     display: inline-flex !important;
@@ -13333,10 +13344,10 @@ body:has(:fullscreen) .HeaderNav {
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    color: rgba(255, 255, 255, 0.88) !important;
+    color: rgba(255, 255, 255, 0.9) !important;
     cursor: pointer !important;
     box-sizing: border-box !important;
-    transition: transform 0.15s ease, color 0.15s ease, filter 0.15s ease !important;
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease, filter 0.15s ease !important;
 }
 
 .streamPlayer .art-control:hover {
@@ -13344,8 +13355,8 @@ body:has(:fullscreen) .HeaderNav {
     border: none !important;
     box-shadow: none !important;
     color: #ffffff !important;
-    transform: scale(1.18) !important;
-    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6)) !important;
+    transform: scale(1.15) !important;
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.75)) !important;
 }
 
 .streamPlayer .art-control:active {
@@ -13356,19 +13367,19 @@ body:has(:fullscreen) .HeaderNav {
 
 .streamPlayer .art-control svg,
 .streamPlayer .art-control .art-icon {
-    width: 20px !important;
-    height: 20px !important;
+    width: 22px !important;
+    height: 22px !important;
     color: inherit !important;
-    fill: currentColor !important;
+    display: block !important;
     transition: transform 0.15s ease !important;
 }
 
-/* Time Display - Pure Clean Text (NO background box, NO border) */
+/* Time Display - Pure Clean Text */
 .streamPlayer .art-control-time {
     width: auto !important;
     min-width: unset !important;
-    height: 40px !important;
-    padding: 0 8px !important;
+    height: 42px !important;
+    padding: 0 6px !important;
     margin: 0 !important;
     border-radius: 0 !important;
     border: none !important;
@@ -13377,10 +13388,10 @@ body:has(:fullscreen) .HeaderNav {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-    font-size: 13px !important;
+    font-size: 13.5px !important;
     font-weight: 500 !important;
-    letter-spacing: 0.02em !important;
-    color: rgba(255, 255, 255, 0.65) !important;
+    letter-spacing: 0.03em !important;
+    color: rgba(255, 255, 255, 0.6) !important;
     cursor: default !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -13391,7 +13402,7 @@ body:has(:fullscreen) .HeaderNav {
 .streamPlayer .art-control-time .art-time-current {
     color: #ffffff !important;
     font-weight: 600 !important;
-    margin-right: 3px !important;
+    margin-right: 4px !important;
 }
 
 /* Volume Slider */
@@ -13401,9 +13412,9 @@ body:has(:fullscreen) .HeaderNav {
 
 .streamPlayer .art-volume-slider {
     background: rgba(18, 18, 18, 0.95) !important;
-    border: 1px solid rgba(255, 255, 255, 0.15) !important;
-    border-radius: 6px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75) !important;
     padding: 10px 8px !important;
 }
 
@@ -13427,21 +13438,21 @@ body:has(:fullscreen) .HeaderNav {
 .streamPlayer .art-control-next-ep {
     width: auto !important;
     min-width: unset !important;
-    height: 28px !important;
-    padding: 0 10px !important;
+    height: 30px !important;
+    padding: 0 12px !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 5px !important;
+    gap: 6px !important;
     background: rgba(255, 255, 255, 0.1) !important;
     border: 1px solid rgba(255, 255, 255, 0.25) !important;
-    border-radius: 4px !important;
-    color: rgba(255, 255, 255, 0.9) !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    font-size: 11.5px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.04em !important;
+    border-radius: 5px !important;
+    color: rgba(255, 255, 255, 0.95) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
     cursor: pointer !important;
-    transition: all 0.15s ease !important;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .streamPlayer .art-control-next_ep_btn:hover,
@@ -13450,6 +13461,7 @@ body:has(:fullscreen) .HeaderNav {
     color: #000000 !important;
     border-color: #ffffff !important;
     transform: scale(1.05) !important;
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3) !important;
 }
 
 /* Responsive adjustments for mobile and tablet */
