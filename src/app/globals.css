@@ -44,6 +44,8 @@ div[style*="z-index: 2147483647"] {
 .settingsPage,
 .archSettingsPage,
 .archSearchPage,
+.archListPage,
+.archDiscoverPage,
 .titlePage {
     animation: pageFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -4266,6 +4268,8 @@ body:has(:fullscreen) .HeaderNav {
 .archSettingsPage,
 .searchPage,
 .archSearchPage,
+.archListPage,
+.archDiscoverPage,
 .moviesPage,
 .homeWrap,
 .titlePage {
@@ -7828,434 +7832,702 @@ body:has(:fullscreen) .HeaderNav {
 }
 
 /* ==========================================================================
-   S-TIER WATCHLIST / MY LIST SUITE
+   MINIMALIST ARCHITECTURAL / LINEAR MY LIST
    ========================================================================== */
-.listPage {
-    padding: 104px var(--gutter) 80px;
+.archListPage {
+    padding: 84px 0 64px;
+    min-height: 100vh;
+    background: #08090d;
+    color: #f1f3f9;
+}
+
+.archListContainer {
     max-width: 1400px;
     margin: 0 auto;
+    padding: 0 var(--gutter);
 }
-.listHeadContainer {
-    margin-bottom: 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-.listHeadTop {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-}
-.listHeadTitles h1 {
-    font-size: 2rem;
-    font-weight: 900;
-    color: #fff;
-    margin: 0 0 4px;
-    letter-spacing: -0.02em;
-}
-.listSubtitle {
-    color: #94a3b8;
-    font-size: 0.85rem;
-    margin: 0;
-}
-.listActionButtons {
+
+.archListTopRow {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    margin-bottom: 24px;
 }
-.listShareBtn,
-.listExportBtn {
+
+.archListBackBtn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border-radius: 9999px;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archListBackBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+}
+
+.archListBackBtn:hover {
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #cbd5e1;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateX(-2px);
 }
-.listShareBtn:hover,
-.listExportBtn:hover {
-    color: #fff;
-    background: rgba(229, 9, 20, 0.2);
-    border-color: rgba(229, 9, 20, 0.45);
-    box-shadow: 0 0 14px rgba(229, 9, 20, 0.25);
-    transform: translateY(-1px);
-}
-.listControlsBar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    background: rgba(20, 20, 28, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(16px);
-    border-radius: 16px;
-    padding: 10px 14px;
-}
-.listFilterTabs {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-.listTabChip {
+
+.archListLiveBadge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
-    border-radius: 9999px;
-    background: transparent;
-    border: 1px solid transparent;
-    color: #94a3b8;
-    font-size: 0.78rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-.listTabChip:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06);
-}
-.listTabChip.is-active {
-    color: #fff;
-    background: linear-gradient(135deg, rgba(229, 9, 20, 0.3) 0%, rgba(160, 5, 15, 0.18) 100%);
-    border-color: rgba(229, 9, 20, 0.5);
-    box-shadow: 0 0 12px rgba(229, 9, 20, 0.3);
-}
-.listTabChip.is-fav.is-active {
-    background: linear-gradient(135deg, rgba(251, 191, 36, 0.25) 0%, rgba(217, 119, 6, 0.15) 100%);
-    border-color: rgba(251, 191, 36, 0.5);
-    box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
-}
-.listTabBadge {
-    font-size: 0.65rem;
-    background: rgba(255, 255, 255, 0.12);
-    padding: 1px 5px;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
     border-radius: 9999px;
-    line-height: 1;
 }
-.listFilterInputs {
+
+.archListHeader {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     flex-wrap: wrap;
+    gap: 16px;
 }
-.listSearchInputWrap {
+
+.archListHeaderContent {
+    flex: 1;
+    min-width: 260px;
+}
+
+.archListEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 6px;
+}
+
+.archListTitle {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 6px;
+    line-height: 1.15;
+}
+
+.archListSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.archListActionButtons {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
+}
+
+.archListShareBtn,
+.archListExportBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archListShareBtn svg,
+.archListExportBtn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.archListShareBtn:hover,
+.archListExportBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Controls Bar */
+.archListControlsBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    background: rgba(13, 14, 18, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+.archListFilterTabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.archListTabBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: rgba(255, 255, 255, 0.55);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.archListTabBtn svg {
+    width: 12px;
+    height: 12px;
+}
+
+.archListTabBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.archListTabBtn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    font-weight: 600;
+}
+
+.archListTabBtn.is-fav.is-active {
+    border-color: rgba(234, 179, 8, 0.4);
+    color: #facc15;
+}
+
+.archListFilterInputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.archListSearchInputWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
     padding: 6px 10px;
     width: 180px;
     transition: width 0.2s ease, border-color 0.2s ease;
 }
-.listSearchInputWrap:focus-within {
+
+.archListSearchInputWrap:focus-within {
     width: 220px;
-    border-color: rgba(229, 9, 20, 0.5);
-    box-shadow: 0 0 12px rgba(229, 9, 20, 0.25);
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.05);
 }
-.listSearchInputWrap svg {
-    color: #64748b;
-    font-size: 0.85rem;
+
+.archListSearchInputWrap svg {
+    width: 13px;
+    height: 13px;
+    color: rgba(255, 255, 255, 0.45);
     flex-shrink: 0;
 }
-.listSearchInputWrap input {
+
+.archListSearchInputWrap input {
     background: transparent;
     border: none;
     outline: none;
-    color: #fff;
-    font-size: 0.78rem;
+    color: #ffffff;
+    font-size: 12px;
     width: 100%;
 }
-.listSearchClear {
+
+.archListSearchInputWrap input::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 11px;
+}
+
+.archListSearchClear {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: rgba(255, 255, 255, 0.6);
     cursor: pointer;
     padding: 0;
     display: flex;
-    font-size: 0.8rem;
 }
-.listSortSelectWrap select {
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 6px 12px;
-    color: #cbd5e1;
-    font-size: 0.78rem;
-    font-weight: 600;
+
+.archListSearchClear svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archListSortSelectWrap select {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: rgba(255, 255, 255, 0.7);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
     outline: none;
     cursor: pointer;
+    transition: border-color 0.2s ease;
 }
-.listSortSelectWrap select:focus {
-    border-color: rgba(229, 9, 20, 0.5);
+
+.archListSortSelectWrap select:focus,
+.archListSortSelectWrap select:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
 }
-.listEmptyState {
-    text-align: center;
-    padding: 64px 20px;
-    max-width: 480px;
-    margin: 40px auto;
-}
-.listEmptyIcon {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: rgba(229, 9, 20, 0.15);
-    border: 1px solid rgba(229, 9, 20, 0.35);
-    color: #ff4d5a;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.8rem;
-    margin: 0 auto 20px;
-    box-shadow: 0 0 24px rgba(229, 9, 20, 0.2);
-}
-.listEmptyState h2 {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: #fff;
-    margin: 0 0 8px;
-}
-.listEmptyState p {
-    color: #94a3b8;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    margin: 0 0 24px;
-}
-.listEmptyActions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-}
-.listExploreBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 18px;
-    border-radius: 9999px;
-    background: #e50914;
-    color: #fff;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: all 0.2s ease;
-}
-.listExploreBtn:hover {
-    background: #b20710;
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.4);
-    transform: translateY(-2px);
-}
-.listExploreBtn.is-secondary {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-}
-.listExploreBtn.is-secondary:hover {
-    background: rgba(255, 255, 255, 0.14);
-}
-.listGrid {
+
+/* My List Cards Grid */
+.archListGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 20px 16px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
 }
-.listCard {
+
+.archListCard {
     display: flex;
     flex-direction: column;
-    background: rgba(20, 20, 28, 0.7);
+    background: #121319;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
+    border-radius: 8px;
     overflow: hidden;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.listCard:hover {
+
+.archListCard:hover {
     transform: translateY(-4px);
-    border-color: rgba(229, 9, 20, 0.45);
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.7), 0 0 16px rgba(229, 9, 20, 0.2);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
 }
-.listPosterWrap {
+
+.archListPosterWrap {
     position: relative;
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    background: #14141c;
+    background: #0d0e14;
 }
-.listPosterWrap img {
+
+.archListPosterLink {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.archListPosterWrap img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.3s ease;
+    display: block;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.listCard:hover .listPosterWrap img {
+
+.archListCard:hover .archListPosterWrap img {
     transform: scale(1.04);
 }
-.listQuickBadges {
+
+.archListQuickBadges {
     position: absolute;
-    top: 8px;
-    left: 8px;
-    right: 8px;
+    top: 6px;
+    left: 6px;
+    right: 6px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     pointer-events: none;
 }
-.listFavStarBtn {
+
+.archListFavStarBtn {
     pointer-events: auto;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.7);
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    background: rgba(8, 9, 13, 0.85);
     backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #94a3b8;
+    color: rgba(255, 255, 255, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s ease;
 }
-.listFavStarBtn:hover,
-.listFavStarBtn.is-fav {
-    color: #fbbf24;
-    background: rgba(0, 0, 0, 0.85);
-    border-color: rgba(251, 191, 36, 0.6);
-    box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+
+.archListFavStarBtn svg {
+    width: 12px;
+    height: 12px;
 }
-.listTypeTag {
-    font-size: 0.62rem;
+
+.archListFavStarBtn:hover,
+.archListFavStarBtn.is-fav {
+    color: #facc15;
+    background: rgba(8, 9, 13, 0.95);
+    border-color: rgba(250, 204, 21, 0.5);
+}
+
+.archListTypeTag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: rgba(0, 0, 0, 0.75);
+    letter-spacing: 0.08em;
+    background: rgba(8, 9, 13, 0.85);
     backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #e2e8f0;
+    color: rgba(255, 255, 255, 0.85);
     padding: 2px 6px;
     border-radius: 4px;
 }
-.listCardMeta {
-    padding: 10px 12px 6px;
+
+.archListCardMeta {
+    padding: 8px 10px 4px;
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 3px;
+    min-width: 0;
 }
-.listCardTitleLink {
+
+.archListCardTitleLink {
     text-decoration: none;
 }
-.listCardTitle {
-    color: #fff;
-    font-size: 0.85rem;
+
+.archListCardTitle {
+    color: #ffffff;
+    font-size: 12.5px;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.25;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-.listCardSubMeta {
+
+.archListCardSubMeta {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.72rem;
-    color: #94a3b8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.5);
 }
-.listVoteScore {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    color: #fbbf24;
+
+.archListVoteScore {
+    color: #eab308;
     font-weight: 700;
 }
-.listCardActions {
+
+.archListCardActions {
     display: flex;
     align-items: center;
-    padding: 8px 12px 10px;
-    gap: 8px;
+    padding: 6px 10px 8px;
+    gap: 6px;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
-.listPlayAction {
+
+.archListPlayAction {
     flex: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: rgba(229, 9, 20, 0.2);
-    border: 1px solid rgba(229, 9, 20, 0.4);
-    color: #ff4d5a;
-    font-size: 0.75rem;
-    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-decoration: none;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
-.listPlayAction:hover {
-    background: #e50914;
-    color: #fff;
-    box-shadow: 0 0 12px rgba(229, 9, 20, 0.4);
+
+.archListPlayAction svg {
+    width: 11px;
+    height: 11px;
 }
-.listRemoveAction {
+
+.archListPlayAction:hover {
+    background: #ffffff;
+    color: #08090d;
+    border-color: #ffffff;
+}
+
+.archListRemoveAction {
     background: transparent;
-    border: none;
-    color: #64748b;
-    padding: 6px;
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.45);
+    padding: 5px 7px;
+    border-radius: 5px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
-.listRemoveAction:hover {
+
+.archListRemoveAction svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archListRemoveAction:hover {
     color: #ef4444;
-    background: rgba(239, 68, 68, 0.15);
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
 }
-.listFilterEmpty {
+
+/* Empty Card in List */
+.archListEmptyCard {
     text-align: center;
-    padding: 40px 20px;
-    color: #94a3b8;
-    font-size: 0.9rem;
+    padding: 60px 24px;
+    background: rgba(13, 14, 18, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 20px 0;
 }
-.listResetFilterBtn {
-    margin-top: 12px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #fff;
-    padding: 8px 16px;
-    border-radius: 9999px;
-    font-size: 0.8rem;
+
+.archListEmptyCard svg {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 14px;
+    opacity: 0.4;
+}
+
+.archListEmptyActions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+/* Share Modal */
+.archShareModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: archModalFade 0.2s ease;
+}
+
+@keyframes archModalFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.archShareModalCard {
+    background: #0d0e14;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 20px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.archShareModalHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.archShareModalBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
     font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 4px;
+}
+
+.archShareModalBadge svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archShareModalTitleGroup h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+}
+
+.archShareModalClose {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.6);
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
 }
-.listResetFilterBtn:hover {
-    background: rgba(229, 9, 20, 0.25);
-    border-color: rgba(229, 9, 20, 0.5);
+
+.archShareModalClose:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
 }
-@media (max-width: 768px) {
-    .listGrid {
-        grid-template-columns: repeat(2, 1fr);
+
+.archShareModalClose svg {
+    width: 12px;
+    height: 12px;
+}
+
+.archShareModalDesc {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.6);
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.archShareInputRow {
+    display: flex;
+    gap: 8px;
+}
+
+.archShareUrlInput {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: rgba(255, 255, 255, 0.85);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    outline: none;
+}
+
+.archShareCopyBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #08090d;
+    border: none;
+    border-radius: 6px;
+    padding: 0 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.archShareCopyBtn:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.archShareCopyBtn svg {
+    width: 12px;
+    height: 12px;
+}
+
+@media (max-width: 1440px) {
+    .archListGrid {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .archListGrid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+    }
+}
+
+@media (max-width: 960px) {
+    .archListGrid {
+        grid-template-columns: repeat(4, 1fr);
         gap: 12px;
     }
-    .listControlsBar {
+}
+
+@media (max-width: 768px) {
+    .archListPage {
+        padding: 70px 0 90px;
+    }
+    .archListTitle {
+        font-size: 22px;
+    }
+    .archListGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+    .archListControlsBar {
         flex-direction: column;
         align-items: stretch;
     }
-    .listFilterInputs {
+    .archListFilterInputs {
         justify-content: space-between;
     }
-    .listSearchInputWrap {
+    .archListSearchInputWrap {
         flex: 1;
-        width: auto !important;
+        width: auto;
     }
 }
 
@@ -10501,6 +10773,738 @@ body:has(:fullscreen) .HeaderNav {
     max-width: 1720px;
     margin: 0 auto;
     position: relative;
+}
+
+/* =====================================================================
+   MINIMALIST ARCHITECTURAL / LINEAR DISCOVER & EXPLORE
+   ===================================================================== */
+.archDiscoverPage {
+    padding: 84px 0 64px;
+    min-height: 100vh;
+    background: #08090d;
+    color: #f1f3f9;
+}
+
+.archDiscoverContainer {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+}
+
+.archDiscoverTopRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.archDiscoverBackBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archDiscoverBackBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+}
+
+.archDiscoverBackBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateX(-2px);
+}
+
+.archDiscoverLiveBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+/* Header */
+.archDiscoverHeader {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.archDiscoverEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 6px;
+}
+
+.archDiscoverTitle {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 6px;
+    line-height: 1.15;
+}
+
+.archDiscoverSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Toolbar */
+.archDiscoverToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.archDiscoverSegment {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(13, 14, 18, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.archDiscoverSegmentBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.55);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+}
+
+.archDiscoverSegmentBtn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.archDiscoverSegmentBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.archDiscoverSegmentBtn.is-active {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.archDiscoverToolbarRight {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.archDiscoverPickBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+}
+
+.archDiscoverPickBtn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.archDiscoverPickBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.archDiscoverSortWrapper {
+    position: relative;
+}
+
+/* Filter Row */
+.archDiscoverFilterRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+}
+
+.archDiscoverFilterScroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+/* Filter Pill Dropdowns */
+.archFilterDropdown {
+    position: relative;
+}
+
+.archFilterPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.65);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.archFilterPill:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.archFilterPill.is-active {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.archPillPrefixIcon {
+    width: 12px;
+    height: 12px;
+    opacity: 0.7;
+}
+
+.archPillChevron {
+    width: 11px;
+    height: 11px;
+    opacity: 0.5;
+    transition: transform 0.2s ease;
+}
+
+.archFilterPill.is-open .archPillChevron {
+    transform: rotate(180deg);
+}
+
+.archPillClearBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    margin-left: 2px;
+    cursor: pointer;
+}
+
+.archPillClearBtn svg {
+    width: 9px;
+    height: 9px;
+}
+
+.archPillClearBtn:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.archDiscoverResetFilterBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.55);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.archDiscoverResetFilterBtn svg {
+    width: 10px;
+    height: 10px;
+}
+
+.archDiscoverResetFilterBtn:hover {
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.archDiscoverTitleCount {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+/* Dropdown Menu */
+.archDropdownMenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1000;
+    background: #0d0e14;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    min-width: 180px;
+    max-height: 280px;
+    overflow-y: auto;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+    padding: 6px;
+    animation: archDropdownIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archDropdownMenu.align-right {
+    left: auto;
+    right: 0;
+}
+
+@keyframes archDropdownIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.archDrawerHeader {
+    display: none;
+}
+
+.archDrawerList {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.archDropdownItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 7px 10px;
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 12px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.archDropdownItem:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+.archDropdownItem.is-selected {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.archDropdownItem .checkIcon {
+    width: 12px;
+    height: 12px;
+    color: #ffffff;
+}
+
+/* Active Search Banner */
+.archDiscoverSearchBanner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 8px 14px;
+    margin-bottom: 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.archDiscoverSearchClearBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.6);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.archDiscoverSearchClearBtn:hover {
+    color: #ffffff;
+}
+
+/* Pagination & Load More */
+.archDiscoverPaginationSection {
+    margin-top: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.archDiscoverLoadMoreWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.archDiscoverLoadMoreBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 10px 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archDiscoverLoadMoreBtn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.archDiscoverLoadMoreBtn:hover:not(:disabled) {
+    background: #ffffff;
+    color: #08090d;
+    border-color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.archDiscoverLoadMoreBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.archDiscoverLoadMoreCount {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.archDiscoverEndOfResults {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.archDiscoverEndBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 6px 14px;
+    border-radius: 9999px;
+}
+
+.archDiscoverEndBadge svg {
+    width: 12px;
+    height: 12px;
+    color: #22c55e;
+}
+
+.archDiscoverBackToTopBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.6);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 5px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.archDiscoverBackToTopBtn svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archDiscoverBackToTopBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+/* Numbered Pagination Row */
+.archDiscoverPaginationNav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    max-width: 680px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+}
+
+.archDiscoverPaginationInfo {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 0.06em;
+}
+
+.archDiscoverPaginationInfo strong {
+    color: #ffffff;
+}
+
+.archDiscoverPaginationPills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.archPageBtn {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 5px;
+    color: rgba(255, 255, 255, 0.6);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.archPageBtn:hover:not(:disabled):not(.is-active) {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.archPageBtn.is-active {
+    background: #ffffff;
+    color: #08090d;
+    border-color: #ffffff;
+    font-weight: 700;
+}
+
+.archPageBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.archPageNavBtn {
+    gap: 4px;
+    padding: 0 8px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.archPageNavBtn svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archPageEllipsis {
+    color: rgba(255, 255, 255, 0.35);
+    padding: 0 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+}
+
+/* Mobile Responsiveness for Discover */
+@media (max-width: 768px) {
+    .archDiscoverPage {
+        padding: 70px 0 90px;
+    }
+
+    .archDiscoverTitle {
+        font-size: 22px;
+    }
+
+    .archDiscoverToolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .archDiscoverToolbarRight {
+        gap: 6px;
+    }
+
+    .archDiscoverFilterRow {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .archDiscoverFilterScroll {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+        flex-wrap: nowrap;
+    }
+
+    .archDiscoverFilterScroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .archDrawerBackdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(4px);
+        z-index: 9998;
+    }
+
+    .archDropdownMenu {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        top: auto;
+        border-radius: 12px 12px 0 0;
+        max-height: 60vh;
+        z-index: 9999;
+        padding: 16px;
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .archDrawerHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .archDrawerTitle {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #ffffff;
+    }
+
+    .archDrawerClose {
+        background: transparent;
+        border: none;
+        color: rgba(255, 255, 255, 0.6);
+        cursor: pointer;
+        padding: 4px;
+        display: flex;
+    }
+
+    .archDrawerClose svg {
+        width: 16px;
+        height: 16px;
+    }
 }
 
 /* ==========================================================================

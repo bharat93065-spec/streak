@@ -144,21 +144,21 @@ function DropdownPill({
   const displayLabel = isSelected ? (activeLabel || label) : label
 
   return (
-    <div className="discoverFilterDropdown">
+    <div className="archFilterDropdown">
       <button
         type="button"
-        className={`discoverFilterPill ${isSelected ? 'is-active' : ''} ${isOpen ? 'is-open' : ''}`}
+        className={`archFilterPill ${isSelected ? 'is-active' : ''} ${isOpen ? 'is-open' : ''}`}
         onClick={(e) => {
           e.stopPropagation()
           onToggle()
         }}
         aria-expanded={isOpen}
       >
-        {icon && <Icon name={icon} className="pillPrefixIcon" />}
-        <span className="pillLabel">{displayLabel}</span>
+        {icon && <Icon name={icon} className="archPillPrefixIcon" />}
+        <span className="archPillLabel">{displayLabel}</span>
         {isSelected && allowClear && (
           <span
-            className="pillClearBtn"
+            className="archPillClearBtn"
             role="button"
             tabIndex={0}
             title={`Clear ${label}`}
@@ -170,14 +170,14 @@ function DropdownPill({
             <Icon name="x" />
           </span>
         )}
-        <Icon name="chevron-down" className="pillChevron" />
+        <Icon name="chevron-down" className="archPillChevron" />
       </button>
 
       {isOpen && (
         <>
           {/* Mobile backdrop */}
           <div
-            className="discoverDrawerBackdrop"
+            className="archDrawerBackdrop"
             onClick={(e) => {
               e.stopPropagation()
               onToggle()
@@ -186,15 +186,15 @@ function DropdownPill({
           />
 
           <div
-            className={`discoverDropdownMenu ${align === 'right' ? 'align-right' : ''}`}
+            className={`archDropdownMenu ${align === 'right' ? 'align-right' : ''}`}
             role="menu"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="discoverDrawerHeader">
-              <span className="discoverDrawerTitle">{label}</span>
+            <div className="archDrawerHeader">
+              <span className="archDrawerTitle">{label.toUpperCase()}</span>
               <button
                 type="button"
-                className="discoverDrawerClose"
+                className="archDrawerClose"
                 onClick={(e) => {
                   e.stopPropagation()
                   onToggle()
@@ -205,7 +205,7 @@ function DropdownPill({
               </button>
             </div>
 
-            <div className="discoverDrawerList">
+            <div className="archDrawerList">
               {options.map((opt) => {
                 const optVal = opt.value !== undefined ? opt.value : opt.id
                 const isOptActive = String(optVal) === String(value || '')
@@ -213,7 +213,7 @@ function DropdownPill({
                   <button
                     type="button"
                     key={optVal || 'all'}
-                    className={`discoverDropdownItem ${isOptActive ? 'is-selected' : ''}`}
+                    className={`archDropdownItem ${isOptActive ? 'is-selected' : ''}`}
                     onClick={() => {
                       onChange(optVal)
                       onToggle()
@@ -298,82 +298,52 @@ export default function Explore() {
     const pathname = typeof window !== 'undefined' && window.location.pathname.includes('/discover') ? '/discover' : '/browse'
     const queryStr = next.toString()
     const href = queryStr ? `${pathname}?${queryStr}` : pathname
-    if (replace) router.replace(href, { scroll: false })
-    else router.push(href, { scroll: false })
+    if (replace) {
+      router.replace(href, { scroll: false })
+    } else {
+      router.push(href, { scroll: false })
+    }
   }
 
-  function handleLoadMore() {
-    if (status === 'more' || !hasMore || status === 'loading') return
-    isAppendRef.current = true
-    const nextPage = page + 1
-    setPage(nextPage)
-
+  function goToPage(newPage) {
+    if (newPage < 1 || newPage > totalPages || newPage === page) return
+    isAppendRef.current = false
+    setPage(newPage)
     const next = new URLSearchParams(sp.toString())
-    if (nextPage > 1) {
-      next.set('page', String(nextPage))
-    } else {
+    if (newPage === 1) {
       next.delete('page')
+    } else {
+      next.set('page', String(newPage))
     }
     const pathname = typeof window !== 'undefined' && window.location.pathname.includes('/discover') ? '/discover' : '/browse'
     const queryStr = next.toString()
-    const newUrl = queryStr ? `${pathname}?${queryStr}` : pathname
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      window.history.replaceState(null, '', newUrl)
-    }
+    router.push(queryStr ? `${pathname}?${queryStr}` : pathname, { scroll: false })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function goToPage(targetPage) {
-    if (
-      targetPage < 1 ||
-      targetPage > totalPages ||
-      (targetPage === page && items.length > 0 && !isAppendRef.current) ||
-      status === 'more'
-    ) {
-      return
-    }
-    isAppendRef.current = false
-    setPage(targetPage)
-    setItems([])
-    setStatus('loading')
-    setFilters({ page: targetPage > 1 ? String(targetPage) : '' })
-
-    if (typeof window !== 'undefined') {
-      const gridEl = document.getElementById('discoverResults')
-      if (gridEl) {
-        const topOffset = gridEl.getBoundingClientRect().top + window.scrollY - 80
-        window.scrollTo({ top: Math.max(0, topOffset), behavior: 'smooth' })
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-    }
+  function handleLoadMore() {
+    if (!hasMore || status === 'more') return
+    isAppendRef.current = true
+    setPage((prev) => prev + 1)
   }
 
-  // Close dropdown on outside click or escape
+  // Close dropdown on outside click
   useEffect(() => {
-    function handleGlobalClick(e) {
-      if (!e.target.closest('.discoverFilterDropdown')) {
-        setActiveDropdown(null)
-      }
+    const handleGlobalClick = () => setActiveDropdown(null)
+    if (activeDropdown) {
+      window.addEventListener('click', handleGlobalClick)
+      return () => window.removeEventListener('click', handleGlobalClick)
     }
-    function handleKeyDown(e) {
-      if (e.key === 'Escape') setActiveDropdown(null)
-    }
-    document.addEventListener('click', handleGlobalClick)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('click', handleGlobalClick)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [])
+  }, [activeDropdown])
 
-  // Fetch dynamic TMDB genres
+  // Fetch dynamic genre list from TMDB
   useEffect(() => {
     let cancelled = false
     fetch(`${API}/genre/${type}/list`)
       .then((r) => r.json())
       .then((data) => {
-        if (!cancelled && data.genres && data.genres.length > 0) {
-          setDynamicGenres(data.genres)
+        if (!cancelled && data?.genres) {
+          setDynamicGenres([{ id: '', name: 'All Genres' }, ...data.genres])
         }
       })
       .catch(() => {})
@@ -382,124 +352,76 @@ export default function Explore() {
     }
   }, [type])
 
-  const currentGenres = useMemo(() => {
-    if (dynamicGenres.length > 0) {
-      return [{ id: '', label: 'All Genres' }, ...dynamicGenres]
-    }
-    return type === 'tv' ? TV_GENRES : MOVIE_GENRES
-  }, [dynamicGenres, type])
+  const staticGenres = type === 'tv' ? TV_GENRES : MOVIE_GENRES
+  const currentGenres = dynamicGenres.length > 0 ? dynamicGenres : staticGenres
 
-  // Reset pagination on query changes
+  // Handle queryKey reset vs page load
   useEffect(() => {
     if (prevQueryKeyRef.current !== queryKey) {
       prevQueryKeyRef.current = queryKey
-      isAppendRef.current = false
       setPage(1)
-      setItems([])
-      setHasMore(true)
-    }
-  }, [queryKey])
-
-  // Sync with browser back/forward buttons (URL popstate/sp changes)
-  useEffect(() => {
-    const rawP = parseInt(sp.get('page') || '1', 10)
-    const validP = isNaN(rawP) || rawP < 1 ? 1 : rawP
-    if (!isAppendRef.current && validP !== page) {
-      setPage(validP)
       setItems([])
       setStatus('loading')
     }
-  }, [sp, page])
+  }, [queryKey])
 
-  // Catalog loading
+  // Fetch catalog titles
   useEffect(() => {
     let cancelled = false
 
     async function loadCatalog() {
-      if (prevQueryKeyRef.current !== queryKey) {
-        prevQueryKeyRef.current = queryKey
-        if (page !== 1) {
-          isAppendRef.current = false
-          setPage(1)
-          return
-        }
+      if (!isAppendRef.current) {
+        setStatus('loading')
+      } else {
+        setStatus('more')
       }
-
-      setStatus(isAppendRef.current ? 'more' : 'loading')
 
       try {
         const buildUrl = (p) => {
-          const params = new URLSearchParams({
-            include_adult: 'false',
-            page: String(p),
-          })
-
-          if (q.trim()) {
-            const terms = parseSearchTerms(q.trim())
-            params.set('query', terms.clean || q.trim())
-            if (terms.year && type !== 'tv') {
-              params.set('primary_release_year', terms.year)
-            } else if (terms.year && type === 'tv') {
-              params.set('first_air_date_year', terms.year)
-            }
+          if (q) {
+            const params = new URLSearchParams({
+              query: q,
+              page: String(p),
+              include_adult: 'false',
+            })
             return `${API}/search/${type}?${params}`
           }
 
-          // Discover mode:
-          // Sort
-          if (sort === 'release_date.desc') {
-            params.set('sort_by', type === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc')
-          } else if (sort === 'release_date.asc') {
-            params.set('sort_by', type === 'tv' ? 'first_air_date.asc' : 'primary_release_date.asc')
+          const params = new URLSearchParams({
+            page: String(p),
+            include_adult: 'false',
+            sort_by: sort,
+          })
+
+          if (type === 'movie') {
+            params.set('include_video', 'false')
+            params.set('vote_count.gte', '10')
           } else {
-            params.set('sort_by', sort || 'popularity.desc')
+            params.set('vote_count.gte', '5')
           }
 
-          // Genre
-          if (genre) {
-            params.set('with_genres', genre)
-          }
+          if (genre) params.set('with_genres', genre)
 
-          // Year
           if (year) {
             if (year === '2010s') {
-              const gteKey = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'
-              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
-              params.set(gteKey, '2010-01-01')
-              params.set(lteKey, '2019-12-31')
+              params.set(type === 'movie' ? 'primary_release_date.gte' : 'first_air_date.gte', '2010-01-01')
+              params.set(type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte', '2019-12-31')
             } else if (year === '2000s') {
-              const gteKey = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'
-              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
-              params.set(gteKey, '2000-01-01')
-              params.set(lteKey, '2009-12-31')
+              params.set(type === 'movie' ? 'primary_release_date.gte' : 'first_air_date.gte', '2000-01-01')
+              params.set(type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte', '2009-12-31')
             } else if (year === '1990s') {
-              const gteKey = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'
-              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
-              params.set(gteKey, '1990-01-01')
-              params.set(lteKey, '1999-12-31')
+              params.set(type === 'movie' ? 'primary_release_date.gte' : 'first_air_date.gte', '1990-01-01')
+              params.set(type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte', '1999-12-31')
             } else if (year === 'older') {
-              const lteKey = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'
-              params.set(lteKey, '1989-12-31')
+              params.set(type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte', '1989-12-31')
             } else {
-              const yrKey = type === 'tv' ? 'first_air_date_year' : 'primary_release_year'
-              params.set(yrKey, year)
+              params.set(type === 'movie' ? 'primary_release_year' : 'first_air_date_year', year)
             }
           }
 
-          // Rating
-          if (rating) {
-            params.set('vote_average.gte', rating)
-            params.set('vote_count.gte', Number(rating) >= 7 ? '50' : '20')
-          } else if (sort.includes('vote')) {
-            params.set('vote_count.gte', '80')
-          }
+          if (rating) params.set('vote_average.gte', rating)
+          if (language) params.set('with_original_language', language)
 
-          // Language
-          if (language) {
-            params.set('with_original_language', language)
-          }
-
-          // Length (Runtime)
           if (length) {
             if (length === 'short') {
               params.set('with_runtime.lte', '90')
@@ -514,13 +436,11 @@ export default function Explore() {
             }
           }
 
-          // Service (Watch provider)
           if (service) {
             params.set('with_watch_providers', service)
             params.set('watch_region', 'US')
           }
 
-          // TV talk/reality exclusions
           if (type === 'tv' && !genre) {
             params.set('without_genres', '10763,10767,10766')
           }
@@ -528,7 +448,6 @@ export default function Explore() {
           return `${API}/discover/${type}?${params}`
         }
 
-        // Fetch 3 pages (60 items) per load to cleanly fill 6, 5, 4, 3, or 2-column grids with zero empty slots
         const p1 = (page - 1) * 3 + 1
         const p2 = p1 + 1
         const p3 = p1 + 2
@@ -614,344 +533,356 @@ export default function Explore() {
   return (
     <>
       <Header />
-      <main className="discoverPage">
-        {/* Modern Clean Cinema Hero */}
-        <header className="discoverHero">
-          <div className="discoverHeroGlow" aria-hidden="true" />
-          <div className="discoverHeroContent">
-            <h1 className="discoverHeroTitle">Explore &amp; Discover</h1>
-            <p className="discoverHeroSubtitle">
-              Browse movies and TV series across genres, release years, ratings, and streaming platforms.
-            </p>
-          </div>
-        </header>
-
-        {/* Control Toolbar: Media Segment + Actions (Pick One + Sort) */}
-        <div className="discoverToolbar">
-          {/* Media Segment: [ 🎬 Movies | 📺 TV Series ] */}
-          <div className="discoverMediaSegment" role="tablist" aria-label="Media type">
+      <main className="archDiscoverPage">
+        <div className="archDiscoverContainer">
+          {/* Top Row: Back button & Live Catalog Indicator */}
+          <div className="archDiscoverTopRow">
             <button
               type="button"
-              className={`discoverSegmentBtn ${type === 'movie' ? 'is-active' : ''}`}
-              onClick={() => setFilters({ type: 'movie' })}
-              role="tab"
-              aria-selected={type === 'movie'}
+              className="archDiscoverBackBtn"
+              onClick={() => window.history.back()}
+              aria-label="Go Back"
             >
-              <Icon name="film" />
-              <span>Movies</span>
+              <Icon name="chevron-left" />
+              <span>BACK</span>
             </button>
-            <button
-              type="button"
-              className={`discoverSegmentBtn ${type === 'tv' ? 'is-active' : ''}`}
-              onClick={() => setFilters({ type: 'tv' })}
-              role="tab"
-              aria-selected={type === 'tv'}
-            >
-              <Icon name="tv" />
-              <span>TV Series</span>
-            </button>
-          </div>
-
-          <div className="discoverToolbarRight">
-            <button
-              type="button"
-              className="discoverPickBtn"
-              onClick={() => setSurpriseOpen(true)}
-              aria-label="Pick one for me"
-              title="Surprise me with a random title"
-            >
-              <span className="diceIconWrap">
-                <Icon name="dice" />
-              </span>
-              <span>Pick One For Me</span>
-            </button>
-
-            {/* Sort Dropdown */}
-            <div className="discoverSortWrapper">
-              <span className="discoverSortLabel">Sort by:</span>
-              <DropdownPill
-                label="Sort"
-                icon="sliders"
-                activeLabel={activeSortLabel}
-                options={SORTS}
-                value={sort}
-                onChange={(val) => setFilters({ sort: val })}
-                isOpen={activeDropdown === 'sort'}
-                onToggle={() => toggleDropdown('sort')}
-                align="right"
-                allowClear={false}
-              />
+            <div className="archDiscoverLiveBadge">
+              <span className="archStatusPulseDot" />
+              <span>CATALOG INDEX // LIVE</span>
             </div>
           </div>
-        </div>
 
-        {/* Filter Pills Bar + Live Count Row */}
-        <div className="discoverFilterRow">
-          <div className="discoverFilterScroll">
-            <DropdownPill
-              label="Genre"
-              icon="film"
-              activeLabel={activeGenreLabel}
-              options={currentGenres}
-              value={genre}
-              onChange={(val) => setFilters({ genre: val })}
-              isOpen={activeDropdown === 'genre'}
-              onToggle={() => toggleDropdown('genre')}
-            />
+          {/* Header */}
+          <div className="archDiscoverHeader">
+            <span className="archDiscoverEyebrow">CATALOG // EXPLORATION ENGINE</span>
+            <h1 className="archDiscoverTitle">DISCOVER</h1>
+            <p className="archDiscoverSubtitle">
+              Filter global titles across genres, release years, community ratings, and platforms.
+            </p>
+          </div>
 
-            <DropdownPill
-              label="Year"
-              icon="calendar"
-              activeLabel={activeYearLabel}
-              options={YEARS}
-              value={year}
-              onChange={(val) => setFilters({ year: val })}
-              isOpen={activeDropdown === 'year'}
-              onToggle={() => toggleDropdown('year')}
-            />
-
-            <DropdownPill
-              label="Rating"
-              icon="star"
-              activeLabel={activeRatingLabel}
-              options={RATINGS}
-              value={rating}
-              onChange={(val) => setFilters({ rating: val })}
-              isOpen={activeDropdown === 'rating'}
-              onToggle={() => toggleDropdown('rating')}
-            />
-
-            <DropdownPill
-              label="Language"
-              icon="globe"
-              activeLabel={activeLangLabel}
-              options={LANGUAGES}
-              value={language}
-              onChange={(val) => setFilters({ language: val })}
-              isOpen={activeDropdown === 'language'}
-              onToggle={() => toggleDropdown('language')}
-            />
-
-            <DropdownPill
-              label="Length"
-              icon="clock"
-              activeLabel={activeLengthLabel}
-              options={LENGTHS}
-              value={length}
-              onChange={(val) => setFilters({ length: val })}
-              isOpen={activeDropdown === 'length'}
-              onToggle={() => toggleDropdown('length')}
-            />
-
-            <DropdownPill
-              label="Platform"
-              icon="tv"
-              activeLabel={activeServiceLabel}
-              options={SERVICES}
-              value={service}
-              onChange={(val) => setFilters({ service: val })}
-              isOpen={activeDropdown === 'service'}
-              onToggle={() => toggleDropdown('service')}
-            />
-
-            {hasActiveFilters && (
+          {/* Control Toolbar: Media Segment + Actions */}
+          <div className="archDiscoverToolbar">
+            {/* Media Segment Tabs */}
+            <div className="archDiscoverSegment" role="tablist" aria-label="Media type">
               <button
                 type="button"
-                className="discoverResetFilterBtn"
-                onClick={() => setFilters({ genre: '', year: '', rating: '', language: '', length: '', service: '' })}
-                title="Reset all filters"
+                className={`archDiscoverSegmentBtn ${type === 'movie' ? 'is-active' : ''}`}
+                onClick={() => setFilters({ type: 'movie' })}
+                role="tab"
+                aria-selected={type === 'movie'}
               >
-                <Icon name="x" />
-                <span>Reset all</span>
+                <Icon name="film" />
+                <span>MOVIES</span>
               </button>
-            )}
+              <button
+                type="button"
+                className={`archDiscoverSegmentBtn ${type === 'tv' ? 'is-active' : ''}`}
+                onClick={() => setFilters({ type: 'tv' })}
+                role="tab"
+                aria-selected={type === 'tv'}
+              >
+                <Icon name="tv" />
+                <span>SERIES</span>
+              </button>
+            </div>
+
+            <div className="archDiscoverToolbarRight">
+              <button
+                type="button"
+                className="archDiscoverPickBtn"
+                onClick={() => setSurpriseOpen(true)}
+                aria-label="Pick one for me"
+                title="Surprise me with a random title"
+              >
+                <Icon name="dice" />
+                <span>SURPRISE ME</span>
+              </button>
+
+              {/* Sort Dropdown */}
+              <div className="archDiscoverSortWrapper">
+                <DropdownPill
+                  label="Sort"
+                  icon="sliders"
+                  activeLabel={activeSortLabel}
+                  options={SORTS}
+                  value={sort}
+                  onChange={(val) => setFilters({ sort: val })}
+                  isOpen={activeDropdown === 'sort'}
+                  onToggle={() => toggleDropdown('sort')}
+                  align="right"
+                  allowClear={false}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="discoverTitleCount">
-            <span className="countPulseDot" aria-hidden="true" />
-            <span className="countNumber">
-              {total >= 10000 ? '10,000+ titles available' : `${total.toLocaleString()} titles available`}
-            </span>
-          </div>
-        </div>
-
-        {/* Search query banner if active search */}
-        {q && (
-          <div className="discoverSearchBanner">
-            <span>Results for “{q}”</span>
-            <button
-              type="button"
-              className="discoverSearchClearBtn"
-              onClick={() => setFilters({ q: '' })}
-            >
-              <Icon name="x" /> Clear search
-            </button>
-          </div>
-        )}
-
-        {/* Loading state for page 1 */}
-        {status === 'loading' && items.length === 0 && (
-          <section className="discoverGrid" aria-hidden="true">
-            {Array.from({ length: 18 }, (_, i) => (
-              <span key={i} className="discoverSkel" />
-            ))}
-          </section>
-        )}
-
-        {/* Empty & Error states */}
-        {status === 'empty' && (
-          <div className="discoverEmptyState">
-            <Icon name="film" />
-            <p>No titles matched your filters. Try adjusting your filter selection.</p>
-            <button
-              type="button"
-              className="discoverResetBtn"
-              onClick={() => setFilters({ genre: '', year: '', rating: '', language: '', length: '', service: '', q: '' })}
-            >
-              Reset all filters
-            </button>
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div className="discoverEmptyState">
-            <p>Could not load titles right now. Please try again.</p>
-          </div>
-        )}
-
-        {/* Media Grid */}
-        <section className="discoverGrid" id="discoverResults">
-          {items.map((m) => {
-            const isShow = m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'
-            return (
-              <MovieCard
-                key={`${isShow === 'true' ? 'tv' : 'movie'}-${m.id}`}
-                img={m.img}
-                id={m.id}
-                show={isShow}
-                title={m.title}
-                vote={m.vote}
+          {/* Filter Pills Bar + Live Count Row */}
+          <div className="archDiscoverFilterRow">
+            <div className="archDiscoverFilterScroll">
+              <DropdownPill
+                label="Genre"
+                icon="film"
+                activeLabel={activeGenreLabel}
+                options={currentGenres}
+                value={genre}
+                onChange={(val) => setFilters({ genre: val })}
+                isOpen={activeDropdown === 'genre'}
+                onToggle={() => toggleDropdown('genre')}
               />
-            )
-          })}
-        </section>
 
-        {/* Loading more skeleton */}
-        {status === 'more' && (
-          <section className="discoverGrid discoverGrid--loadingMore" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, i) => (
-              <span key={`more-skel-${i}`} className="discoverSkel" />
-            ))}
-          </section>
-        )}
+              <DropdownPill
+                label="Year"
+                icon="calendar"
+                activeLabel={activeYearLabel}
+                options={YEARS}
+                value={year}
+                onChange={(val) => setFilters({ year: val })}
+                isOpen={activeDropdown === 'year'}
+                onToggle={() => toggleDropdown('year')}
+              />
 
-        {/* Pagination & Load More Controls */}
-        {status !== 'empty' && status !== 'error' && items.length > 0 && (
-          <div className="discoverPaginationSection" id="discoverPagination">
-            {/* Load More Button */}
-            {hasMore ? (
-              <div className="discoverLoadMoreWrap">
+              <DropdownPill
+                label="Rating"
+                icon="star"
+                activeLabel={activeRatingLabel}
+                options={RATINGS}
+                value={rating}
+                onChange={(val) => setFilters({ rating: val })}
+                isOpen={activeDropdown === 'rating'}
+                onToggle={() => toggleDropdown('rating')}
+              />
+
+              <DropdownPill
+                label="Language"
+                icon="globe"
+                activeLabel={activeLangLabel}
+                options={LANGUAGES}
+                value={language}
+                onChange={(val) => setFilters({ language: val })}
+                isOpen={activeDropdown === 'language'}
+                onToggle={() => toggleDropdown('language')}
+              />
+
+              <DropdownPill
+                label="Length"
+                icon="clock"
+                activeLabel={activeLengthLabel}
+                options={LENGTHS}
+                value={length}
+                onChange={(val) => setFilters({ length: val })}
+                isOpen={activeDropdown === 'length'}
+                onToggle={() => toggleDropdown('length')}
+              />
+
+              <DropdownPill
+                label="Platform"
+                icon="tv"
+                activeLabel={activeServiceLabel}
+                options={SERVICES}
+                value={service}
+                onChange={(val) => setFilters({ service: val })}
+                isOpen={activeDropdown === 'service'}
+                onToggle={() => toggleDropdown('service')}
+              />
+
+              {hasActiveFilters && (
                 <button
                   type="button"
-                  className="discoverLoadMoreBtn"
-                  onClick={handleLoadMore}
-                  disabled={status === 'more'}
-                  aria-label="Load more titles"
+                  className="archDiscoverResetFilterBtn"
+                  onClick={() => setFilters({ genre: '', year: '', rating: '', language: '', length: '', service: '' })}
+                  title="Reset all filters"
                 >
-                  {status === 'more' ? (
-                    <>
-                      <span className="discoverLoadMoreSpinner" aria-hidden="true" />
-                      <span>Loading more titles…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="chevron-down" className="discoverLoadMoreIcon" />
-                      <span>Load More Titles</span>
-                    </>
-                  )}
+                  <Icon name="x" />
+                  <span>RESET ALL</span>
                 </button>
-                <span className="discoverLoadMoreCount">
-                  Showing {items.length} of {total >= 10000 ? '10,000+' : total.toLocaleString()} titles
-                </span>
-              </div>
-            ) : (
-              <div className="discoverEndOfResults">
-                <div className="discoverEndBadge">
-                  <Icon name="check" />
-                  <span>You&apos;ve reached the end of the catalog ({items.length.toLocaleString()} titles)</span>
-                </div>
-                <button
-                  type="button"
-                  className="discoverBackToTopBtn"
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                >
-                  <Icon name="chevron-up" />
-                  <span>Back to top</span>
-                </button>
-              </div>
-            )}
+              )}
+            </div>
 
-            {/* Numbered Pagination Row */}
-            {totalPages > 1 && (
-              <nav className="discoverPaginationNav" aria-label="Catalog pages">
-                <div className="discoverPaginationInfo">
-                  <span>Page <strong>{page}</strong> of <strong>{totalPages}</strong></span>
-                </div>
-
-                <div className="discoverPaginationPills">
-                  {/* Previous Page Button */}
-                  <button
-                    type="button"
-                    className="discoverPageBtn discoverPageNavBtn"
-                    onClick={() => goToPage(page - 1)}
-                    disabled={page <= 1 || status === 'more'}
-                    aria-label="Previous page"
-                  >
-                    <Icon name="chevron-left" />
-                    <span>Prev</span>
-                  </button>
-
-                  {/* Page Numbers */}
-                  {getPaginationRange(page, totalPages).map((pItem, idx) => {
-                    if (pItem === '...') {
-                      return (
-                        <span key={`ellipsis-${idx}`} className="discoverPageEllipsis" aria-hidden="true">
-                          &hellip;
-                        </span>
-                      )
-                    }
-                    const isCurrent = pItem === page
-                    return (
-                      <button
-                        type="button"
-                        key={`page-${pItem}`}
-                        className={`discoverPageBtn ${isCurrent ? 'is-active' : ''}`}
-                        onClick={() => goToPage(pItem)}
-                        disabled={status === 'more'}
-                        aria-current={isCurrent ? 'page' : undefined}
-                        aria-label={`Page ${pItem}`}
-                      >
-                        {pItem}
-                      </button>
-                    )
-                  })}
-
-                  {/* Next Page Button */}
-                  <button
-                    type="button"
-                    className="discoverPageBtn discoverPageNavBtn"
-                    onClick={() => goToPage(page + 1)}
-                    disabled={page >= totalPages || status === 'more'}
-                    aria-label="Next page"
-                  >
-                    <span>Next</span>
-                    <Icon name="chevron-right" />
-                  </button>
-                </div>
-              </nav>
-            )}
+            <div className="archDiscoverTitleCount">
+              <span className="archStatusPulseDot" aria-hidden="true" />
+              <span className="archCountNumber">
+                {total >= 10000 ? '10,000+ TITLES' : `${total.toLocaleString()} TITLES`}
+              </span>
+            </div>
           </div>
-        )}
+
+          {/* Search query banner if active search */}
+          {q && (
+            <div className="archDiscoverSearchBanner">
+              <span>Results for “{q}”</span>
+              <button
+                type="button"
+                className="archDiscoverSearchClearBtn"
+                onClick={() => setFilters({ q: '' })}
+              >
+                <Icon name="x" /> Clear search
+              </button>
+            </div>
+          )}
+
+          {/* Loading state for page 1 */}
+          {status === 'loading' && items.length === 0 && (
+            <div className="archMediaGrid" aria-hidden="true">
+              {Array.from({ length: 18 }, (_, i) => (
+                <span key={i} className="archSkel" />
+              ))}
+            </div>
+          )}
+
+          {/* Empty & Error states */}
+          {status === 'empty' && (
+            <div className="archEmptyCard">
+              <Icon name="film" />
+              <h3 className="archEmptyTitle">NO MATCHING TITLES</h3>
+              <p className="archEmptyDesc">No titles matched your filters. Try adjusting your filter selection.</p>
+              <button
+                type="button"
+                className="archResetQueryBtn"
+                onClick={() => setFilters({ genre: '', year: '', rating: '', language: '', length: '', service: '', q: '' })}
+              >
+                RESET ALL FILTERS
+              </button>
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="archEmptyCard">
+              <p className="archEmptyDesc">Could not load titles right now. Please try again.</p>
+            </div>
+          )}
+
+          {/* Media Grid */}
+          <section className="archMediaGrid" id="discoverResults">
+            {items.map((m) => {
+              const isShow = m.show !== undefined ? m.show : type === 'tv' ? 'true' : 'false'
+              return (
+                <MovieCard
+                  key={`${isShow === 'true' ? 'tv' : 'movie'}-${m.id}`}
+                  img={m.img}
+                  id={m.id}
+                  show={isShow}
+                  title={m.title}
+                  vote={m.vote}
+                />
+              )
+            })}
+          </section>
+
+          {/* Loading more skeleton */}
+          {status === 'more' && (
+            <div className="archMediaGrid archMediaGrid--loadingMore" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={`more-skel-${i}`} className="archSkel" />
+              ))}
+            </div>
+          )}
+
+          {/* Pagination & Load More Controls */}
+          {status !== 'empty' && status !== 'error' && items.length > 0 && (
+            <div className="archDiscoverPaginationSection" id="discoverPagination">
+              {/* Load More Button */}
+              {hasMore ? (
+                <div className="archDiscoverLoadMoreWrap">
+                  <button
+                    type="button"
+                    className="archDiscoverLoadMoreBtn"
+                    onClick={handleLoadMore}
+                    disabled={status === 'more'}
+                    aria-label="Load more titles"
+                  >
+                    {status === 'more' ? (
+                      <>
+                        <span className="archSearchSpinner" style={{ position: 'static', transform: 'none' }} aria-hidden="true" />
+                        <span>LOADING MORE...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="chevron-down" />
+                        <span>LOAD MORE TITLES</span>
+                      </>
+                    )}
+                  </button>
+                  <span className="archDiscoverLoadMoreCount">
+                    SHOWING {items.length} OF {total >= 10000 ? '10,000+' : total.toLocaleString()} TITLES
+                  </span>
+                </div>
+              ) : (
+                <div className="archDiscoverEndOfResults">
+                  <div className="archDiscoverEndBadge">
+                    <Icon name="check" />
+                    <span>END OF CATALOG ({items.length.toLocaleString()} TITLES)</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="archDiscoverBackToTopBtn"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  >
+                    <Icon name="chevron-up" />
+                    <span>BACK TO TOP</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Numbered Pagination Row */}
+              {totalPages > 1 && (
+                <nav className="archDiscoverPaginationNav" aria-label="Catalog pages">
+                  <div className="archDiscoverPaginationInfo">
+                    <span>PAGE <strong>{page}</strong> / <strong>{totalPages}</strong></span>
+                  </div>
+
+                  <div className="archDiscoverPaginationPills">
+                    <button
+                      type="button"
+                      className="archPageBtn archPageNavBtn"
+                      onClick={() => goToPage(page - 1)}
+                      disabled={page <= 1 || status === 'more'}
+                      aria-label="Previous page"
+                    >
+                      <Icon name="chevron-left" />
+                      <span>PREV</span>
+                    </button>
+
+                    {getPaginationRange(page, totalPages).map((pItem, idx) => {
+                      if (pItem === '...') {
+                        return (
+                          <span key={`ellipsis-${idx}`} className="archPageEllipsis" aria-hidden="true">
+                            &hellip;
+                          </span>
+                        )
+                      }
+                      const isCurrent = pItem === page
+                      return (
+                        <button
+                          type="button"
+                          key={`page-${pItem}`}
+                          className={`archPageBtn ${isCurrent ? 'is-active' : ''}`}
+                          onClick={() => goToPage(pItem)}
+                          disabled={status === 'more'}
+                          aria-current={isCurrent ? 'page' : undefined}
+                          aria-label={`Page ${pItem}`}
+                        >
+                          {pItem}
+                        </button>
+                      )
+                    })}
+
+                    <button
+                      type="button"
+                      className="archPageBtn archPageNavBtn"
+                      onClick={() => goToPage(page + 1)}
+                      disabled={page >= totalPages || status === 'more'}
+                      aria-label="Next page"
+                    >
+                      <span>NEXT</span>
+                      <Icon name="chevron-right" />
+                    </button>
+                  </div>
+                </nav>
+              )}
+            </div>
+          )}
+        </div>
       </main>
 
       {/* Surprise / Random Title Modal */}
