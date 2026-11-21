@@ -402,6 +402,8 @@ export default function StreamPlayer({
     let dead = false
     const blobs = []
 
+    const getArt = () => art || artRef.current
+
     const decodedTarget = (() => {
       try {
         const u = new URL(url, window.location.origin)
@@ -415,10 +417,26 @@ export default function StreamPlayer({
       currentTrack?.format === 'video' ||
       /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
     const isHls = !isDirectVideoFile && (/\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/hls-proxy'))
-    const isMkvStream = isDirectVideoFile && (decodedTarget.includes('.mkv') || currentTrack?.quality === '4K' || (currentTrack?.name && currentTrack.name.includes('4K')) || currentTrack?.rawUrl?.includes('.mkv'))
-    const browserLacksMkv = typeof document !== 'undefined' && document.createElement('video').canPlayType('video/x-matroska') === ''
+    const isHubCloudStream =
+      currentServer === 'hubcloud' ||
+      currentTrack?.server === 'MOON' ||
+      currentTrack?.id?.startsWith('hubcloud') ||
+      decodedTarget.includes('googleusercontent.com') ||
+      decodedTarget.includes('hubcloud') ||
+      currentTrack?.rawUrl?.includes('googleusercontent.com')
+    const isMkvStream =
+      isDirectVideoFile &&
+      (isHubCloudStream ||
+        decodedTarget.includes('.mkv') ||
+        currentTrack?.quality === '4K' ||
+        (currentTrack?.name && currentTrack.name.includes('4K')) ||
+        currentTrack?.rawUrl?.includes('.mkv'))
+    const browserLacksMkv =
+      typeof document !== 'undefined' &&
+      (document.createElement('video').canPlayType('video/x-matroska') === '' ||
+        (navigator.userAgent.includes('Safari') && !navigator.userAgent.includes('Chrome')))
 
-    if (isMkvStream && browserLacksMkv) {
+    if ((isMkvStream || isHubCloudStream) && browserLacksMkv) {
       console.warn('[StreamPlayer] Browser lacks Matroska (.mkv) container support, showing external player options')
       setMkvAppNotice(true)
     } else {
@@ -1155,7 +1173,6 @@ export default function StreamPlayer({
         m3u8(video, src, artInstance) {
           if (artInstance) art = artInstance
           if (!art && this && typeof this.on === 'function') art = this
-          const getArt = () => art || artInstance || (this && typeof this.on === 'function' ? this : null) || artRef.current
 
           if (hls) {
             try {
@@ -1582,10 +1599,11 @@ export default function StreamPlayer({
         },
         mkv(video, src, artInstance) {
           if (artInstance) art = artInstance
+          if (!art && this && typeof this.on === 'function') art = this
           video.src = src
           const resumeTime = lastTimeRef.current || initialTime || 0
           if (resumeTime > 2) {
-            video.currentTime = resumeTime
+            try { video.currentTime = resumeTime } catch {}
             const nInst = getArt()
             if (nInst?.notice) nInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
           }
@@ -1604,10 +1622,11 @@ export default function StreamPlayer({
         },
         mp4(video, src, artInstance) {
           if (artInstance) art = artInstance
+          if (!art && this && typeof this.on === 'function') art = this
           video.src = src
           const resumeTime = lastTimeRef.current || initialTime || 0
           if (resumeTime > 2) {
-            video.currentTime = resumeTime
+            try { video.currentTime = resumeTime } catch {}
             const nInst = getArt()
             if (nInst?.notice) nInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
           }
@@ -1644,6 +1663,9 @@ export default function StreamPlayer({
       art.hls = hls
     }
     setArtPlayerEl(art.template?.$player || art.template?.$container || el.current)
+    if ((isMkvStream || isHubCloudStream) && browserLacksMkv && art?.loading) {
+      art.loading.show = false
+    }
 
     // Black-screen startup watchdog: if no video frame decodes within 14s, auto-shift to next server
     let hasRenderedFrame = false
@@ -1673,7 +1695,8 @@ export default function StreamPlayer({
         return
       }
       console.warn('[StreamPlayer] Startup black-screen timeout (6s)')
-      if (isMkvStream || currentTrack?.quality === '4K') {
+      if (isMkvStream || isHubCloudStream || currentTrack?.quality === '4K') {
+        if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
       }
@@ -1722,7 +1745,8 @@ export default function StreamPlayer({
     art.on('error', (err) => {
       if (dead) return
       console.warn('[StreamPlayer] Artplayer error event:', err)
-      if (isMkvStream || currentTrack?.quality === '4K') {
+      if (isMkvStream || isHubCloudStream || currentTrack?.quality === '4K') {
+        if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
       }
@@ -1734,7 +1758,8 @@ export default function StreamPlayer({
 
       // If MKV container or 4K HEVC fails in browser, show the 4K external player overlay
       const is4K = currentTrack?.quality === '4K' || (currentTrack?.name && currentTrack.name.includes('4K'))
-      if (is4K || isMkvStream) {
+      if (is4K || isMkvStream || isHubCloudStream) {
+        if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
       }
@@ -2540,6 +2565,30 @@ export default function StreamPlayer({
             fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           }}
         >
+          <button
+            type="button"
+            onClick={() => setMkvAppNotice(false)}
+            style={{
+              position: 'absolute',
+              top: '18px',
+              right: '18px',
+              background: 'rgba(255, 255, 255, 0.1)',
+              border: 'none',
+              color: '#94a3b8',
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '18px',
+            }}
+            aria-label="Close notice"
+          >
+            ✕
+          </button>
+
           <div
             style={{
               display: 'inline-flex',
