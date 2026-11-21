@@ -406,7 +406,10 @@ export default function StreamPlayer({
         return String(url).toLowerCase()
       }
     })()
-    const isDirectVideoFile = /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
+    const isDirectVideoFile =
+      currentTrack?.type === 'video' ||
+      currentTrack?.format === 'video' ||
+      /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
     const isHls = !isDirectVideoFile && (/\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/hls-proxy'))
     const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
     const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
@@ -725,12 +728,46 @@ export default function StreamPlayer({
       initialPrefQuality = localStorage.getItem('streak_preferred_quality') || 'Auto'
     } catch {}
 
-    const standardQualityTiers = ['Auto', '1080p', '720p', '480p', '360p', '240p']
+    const standardQualityTiers = ['Auto', '4K (2160p)', '1080p', '720p', '480p', '360p', '240p']
 
     const applyQuality = (targetQ, playerInstance) => {
       const artPlayer = playerInstance || art
       const hlsInstance = artPlayer?.hls
       try { localStorage.setItem('streak_preferred_quality', targetQ) } catch {}
+
+      const is4K = targetQ.includes('4K') || targetQ.includes('2160')
+      const targetHeight = is4K ? 2160 : (parseInt(targetQ, 10) || 720)
+
+      // 1. Handle switching to/from 4K UHD streams across available tracks & servers
+      if (is4K) {
+        const fourKTrack = tracks?.find?.((t) => t.quality === '4K' || (t.name && (t.name.includes('4K') || t.name.includes('2160p'))))
+        if (fourKTrack && currentTrack?.id !== fourKTrack.id && onSelectTrack) {
+          if (artPlayer?.notice) artPlayer.notice.show = 'Switched to 4K UHD stream'
+          onSelectTrack(fourKTrack)
+          const qSetting = artPlayer?.setting?.find?.('quality')
+          if (qSetting) qSetting.tooltip = targetQ
+          return targetQ
+        }
+        if (currentServer !== 'hubcloud') {
+          const altServer = servers?.find?.((s) => s.id === 'hubcloud')
+          if (altServer && onSelectServer) {
+            if (artPlayer?.notice) artPlayer.notice.show = 'Switching to 4K UHD stream on MOON…'
+            onSelectServer('hubcloud')
+            const qSetting = artPlayer?.setting?.find?.('quality')
+            if (qSetting) qSetting.tooltip = targetQ
+            return targetQ
+          }
+        }
+      } else if (targetHeight === 1080) {
+        const tenEightyTrack = tracks?.find?.((t) => t.quality === '1080p' || (t.name && !t.name.includes('4K') && !t.name.includes('2160p')))
+        if (tenEightyTrack && currentTrack?.id !== tenEightyTrack.id && (currentTrack?.quality === '4K' || currentTrack?.name?.includes('4K')) && onSelectTrack) {
+          if (artPlayer?.notice) artPlayer.notice.show = 'Switched to 1080p stream'
+          onSelectTrack(tenEightyTrack)
+          const qSetting = artPlayer?.setting?.find?.('quality')
+          if (qSetting) qSetting.tooltip = targetQ
+          return targetQ
+        }
+      }
 
       if (!hlsInstance) {
         if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ}`
@@ -747,18 +784,18 @@ export default function StreamPlayer({
           hlsInstance.config.maxBufferLength = 30
         }
         const activeLvl = hlsInstance.currentLevel >= 0 ? hlsInstance.levels?.[hlsInstance.currentLevel] : null
-        const activeHeight = activeLvl?.height || artPlayer?.video?.videoHeight || (currentTrack?.quality ? parseInt(currentTrack.quality, 10) : 720)
-        const label = `Auto (${activeHeight}p)`
+        const is4kTrack = currentTrack?.quality === '4K' || (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p')))
+        const activeHeight = is4kTrack ? 2160 : (activeLvl?.height || artPlayer?.video?.videoHeight || (currentTrack?.quality ? parseInt(currentTrack.quality, 10) : 720))
+        const label = activeHeight >= 2000 ? 'Auto (4K)' : `Auto (${activeHeight}p)`
         if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${label}`
         const qSetting = artPlayer?.setting?.find?.('quality')
         if (qSetting) qSetting.tooltip = label
         return label
       }
 
-      const targetHeight = parseInt(targetQ, 10) || 720
       const levels = hlsInstance.levels || []
 
-      // 1. Try to find matching native level in HLS stream
+      // 2. Try to find matching native level in HLS stream
       let bestIdx = -1
       let minDiff = Infinity
       levels.forEach((lvl, idx) => {
@@ -790,7 +827,7 @@ export default function StreamPlayer({
         return targetQ
       }
 
-      // 2. If target is 1080p and current server is castle (720p max), check if other direct servers (JUPITER/MARS/MOON) provide 1080p
+      // 3. If target is 1080p and current server is castle (720p max), check if other direct servers (JUPITER/MARS/MOON) provide 1080p
       if (targetHeight >= 1080 && currentServer === 'castle') {
         const altServer = servers?.find?.((s) => s.id === 'jupiter' || s.id === 'mars' || s.id === 'hubcloud')
         if (altServer && onSelectServer) {
@@ -802,8 +839,7 @@ export default function StreamPlayer({
         }
       }
 
-      // 3. For single-level streams or where native level isn't in manifest:
-      // If user chose lower quality (360p or 240p) to save mobile data or stop buffering:
+      // 4. For single-level streams or where native level isn't in manifest:
       if (targetHeight <= 360) {
         if (hlsInstance.config) {
           hlsInstance.config.maxBufferSize = 1048576 // 1MB buffer cap
@@ -840,6 +876,57 @@ export default function StreamPlayer({
         return applyQuality(targetQ, art)
       },
     })
+
+    const syncQualityMenu = () => {
+      const artPlayer = art || artRef.current
+      if (dead || !artPlayer) return
+      const levels = hls?.levels || []
+      const is4kTrack = currentTrack?.quality === '4K' || (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p')))
+      const vidHeight = is4kTrack ? 2160 : (artPlayer.video?.videoHeight || (currentTrack?.quality ? parseInt(currentTrack.quality, 10) : 0) || (url.match(/(\d{3,4})p?/i)?.[1] ? parseInt(url.match(/(\d{3,4})p?/i)[1], 10) : 720))
+
+      let currentPref = 'Auto'
+      try {
+        currentPref = localStorage.getItem('streak_preferred_quality') || 'Auto'
+      } catch {}
+
+      const activeH = is4kTrack
+        ? 2160
+        : (hls && hls.currentLevel >= 0 && levels[hls.currentLevel]?.height)
+        ? levels[hls.currentLevel].height
+        : vidHeight
+
+      const rootTooltip = currentPref === 'Auto'
+        ? (activeH >= 2000 || is4kTrack ? 'Auto (4K)' : `Auto (${activeH}p)`)
+        : currentPref
+
+      const settingObj = {
+        name: 'quality',
+        html: 'Quality',
+        tooltip: rootTooltip,
+        width: 280,
+        selector: standardQualityTiers.map((q) => ({
+          html: q,
+          quality: q,
+          default: q === currentPref,
+        })),
+        onSelect(item) {
+          const targetQ = item.quality || item.html
+          return applyQuality(targetQ, artPlayer)
+        },
+      }
+
+      if (artPlayer?.setting) {
+        if (artPlayer.setting.find?.('quality')) {
+          artPlayer.setting.update(settingObj)
+        } else {
+          artPlayer.setting.add(settingObj)
+        }
+      }
+
+      if (currentPref !== 'Auto') {
+        applyQuality(currentPref, artPlayer)
+      }
+    }
 
     // In-Player Playback Speed Selector (Nested inside Settings)
     const speedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
@@ -1229,52 +1316,6 @@ export default function StreamPlayer({
             }
             video.addEventListener('loadedmetadata', enforceSingleAudioTrack)
 
-            const syncQualityMenu = () => {
-              if (dead || !art || !hls) return
-              const levels = hls.levels || []
-              const vidHeight = video.videoHeight || (currentTrack?.quality ? parseInt(currentTrack.quality, 10) : 0) || (url.match(/(\d{3,4})p?/i)?.[1] ? parseInt(url.match(/(\d{3,4})p?/i)[1], 10) : 720)
-
-              let currentPref = 'Auto'
-              try {
-                currentPref = localStorage.getItem('streak_preferred_quality') || 'Auto'
-              } catch {}
-
-              const activeH = (hls.currentLevel >= 0 && levels[hls.currentLevel]?.height)
-                ? levels[hls.currentLevel].height
-                : vidHeight
-
-              const rootTooltip = currentPref === 'Auto' ? `Auto (${activeH}p)` : currentPref
-
-              const settingObj = {
-                name: 'quality',
-                html: 'Quality',
-                tooltip: rootTooltip,
-                width: 280,
-                selector: standardQualityTiers.map((q) => ({
-                  html: q,
-                  quality: q,
-                  default: q === currentPref,
-                })),
-                onSelect(item) {
-                  const targetQ = item.quality || item.html
-                  return applyQuality(targetQ, getArt())
-                },
-              }
-
-              const qInst = getArt()
-              if (qInst?.setting) {
-                if (qInst.setting.find?.('quality')) {
-                  qInst.setting.update(settingObj)
-                } else {
-                  qInst.setting.add(settingObj)
-                }
-              }
-
-              if (currentPref !== 'Auto') {
-                applyQuality(currentPref, getArt())
-              }
-            }
-
             hls.on(Ctor.Events.MANIFEST_PARSED, () => {
               if (dead) return
               syncAudioTracks()
@@ -1451,10 +1492,38 @@ export default function StreamPlayer({
         mkv(video, src, artInstance) {
           if (artInstance) art = artInstance
           video.src = src
+          const resumeTime = lastTimeRef.current || initialTime || 0
+          if (resumeTime > 2) {
+            video.currentTime = resumeTime
+            const nInst = getArt()
+            if (nInst?.notice) nInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
+          }
+          video.addEventListener('loadedmetadata', () => {
+            syncQualityMenu()
+          }, { once: true })
+          video.addEventListener('error', (e) => {
+            if (dead) return
+            console.warn('[StreamPlayer] MKV video error:', e)
+            onError?.(e)
+          })
         },
         mp4(video, src, artInstance) {
           if (artInstance) art = artInstance
           video.src = src
+          const resumeTime = lastTimeRef.current || initialTime || 0
+          if (resumeTime > 2) {
+            video.currentTime = resumeTime
+            const nInst = getArt()
+            if (nInst?.notice) nInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
+          }
+          video.addEventListener('loadedmetadata', () => {
+            syncQualityMenu()
+          }, { once: true })
+          video.addEventListener('error', (e) => {
+            if (dead) return
+            console.warn('[StreamPlayer] MP4 video error:', e)
+            onError?.(e)
+          })
         },
       },
     }

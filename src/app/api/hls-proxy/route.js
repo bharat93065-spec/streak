@@ -214,7 +214,12 @@ function rewritePlaylist(text, sourceUrl, audio, referer, audioIndex) {
 
 async function fetchUpstream(url, extra = {}) {
   const origin = new URL(url).origin;
-  const isNoRefererTarget = url.includes("hitv") || url.includes("akm-cdn") || url.includes("devcorp");
+  const isNoRefererTarget =
+    url.includes("hitv") ||
+    url.includes("akm-cdn") ||
+    url.includes("devcorp") ||
+    url.includes("googleusercontent.com") ||
+    url.includes("cryptonewz.online");
   const referers = isNoRefererTarget
     ? ["", extra.referer].filter((r) => r !== undefined)
     : [
@@ -361,7 +366,11 @@ export async function GET(request) {
     targetLower.includes("generate.php") ||
     targetLower.includes("wasm.php") ||
     targetLower.includes("/pl/") ||
-    targetLower.includes("/content/");
+    targetLower.includes("/content/") ||
+    targetLower.includes("googleusercontent.com") ||
+    targetLower.includes("cryptonewz") ||
+    targetLower.includes("pixeldrain") ||
+    targetLower.includes("hubcloud");
 
   // Optional: proxy to multiple backends / external workers with load balancing & failover
   const backendsRaw = process.env.BACKEND_URL || process.env.WORKER_STREAM_PROXY_URL || "";
@@ -464,11 +473,14 @@ export async function GET(request) {
 
   // Media segment: stream directly to player with edge caching
   const isMp4 = parsed.pathname.endsWith(".mp4") || target.includes(".mp4");
-  headers["Content-Type"] = isMp4 ? "video/mp4" : "video/mp2t";
+  const isMkv = parsed.pathname.endsWith(".mkv") || target.includes(".mkv") || target.includes("googleusercontent.com");
+  const isWebm = parsed.pathname.endsWith(".webm") || target.includes(".webm");
+  const isDirectVideo = isMp4 || isMkv || isWebm;
+  headers["Content-Type"] = upstream.headers.get("content-type") || (isMp4 ? "video/mp4" : (isWebm ? "video/webm" : (isMkv ? "video/x-matroska" : "video/mp2t")));
   headers["Cache-Control"] = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
   // If a specific audio track language or audioIndex is requested and segment is MPEG-TS, prioritize it in the PMT table
-  if ((audio || audioIndex != null) && !isMp4) {
+  if ((audio || audioIndex != null) && !isDirectVideo) {
     const arrBuf = await upstream.arrayBuffer();
     const u8 = new Uint8Array(arrBuf);
     selectAudioTrackInTs(u8, audio, audioIndex);
@@ -482,13 +494,16 @@ export async function GET(request) {
     return new Response(u8, { headers });
   }
 
+  const cr = upstream.headers.get("content-range");
+  if (cr) headers["Content-Range"] = cr;
+  const cl = upstream.headers.get("content-length");
+  if (cl) headers["Content-Length"] = cl;
+  const cd = upstream.headers.get("content-disposition");
+  if (cd) headers["Content-Disposition"] = cd;
+
   if (upstream.status === 206) {
-    const cr = upstream.headers.get("content-range");
-    if (cr) headers["Content-Range"] = cr;
-    const cl = upstream.headers.get("content-length");
-    if (cl) headers["Content-Length"] = cl;
     return new Response(upstream.body, { status: 206, headers });
   }
 
-  return new Response(upstream.body, { headers });
+  return new Response(upstream.body, { status: upstream.status, headers });
 }

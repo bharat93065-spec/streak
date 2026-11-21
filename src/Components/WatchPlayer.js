@@ -78,7 +78,7 @@ const EMBED_SERVERS = [
 
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
-  { id: 'hubcloud', name: 'MOON (NO ADS)', isDirect: true },
+  { id: 'hubcloud', name: 'MOON [4K UHD] (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
@@ -671,8 +671,9 @@ export default function WatchPlayer({
       const audioIdx = typeof track.audioIndex === 'number' ? track.audioIndex : 0
       trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
     }
+    const isDirectVid = track.format === 'video' || track.type === 'video' || (!trackUrl.includes('.m3u8') && !track.rawUrl?.includes('.m3u8'))
     setSource((prev) => ({
-      type: trackUrl.includes('.m3u8') || trackUrl.includes('/hls-proxy') ? 'hls' : (track.format || 'video'),
+      type: isDirectVid ? 'video' : 'hls',
       url: trackUrl,
       subtitles: track.subtitles || prev?.subtitles || [],
       module: { name: track.name },
@@ -935,7 +936,21 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
 
-        // 1. Try healthy dedicated Cloudflare Workers that support /hubcloud JSON
+        // 1. Try local Edge API route (/api/hubcloud) with native 4K UHD scraper
+        try {
+          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(6000) })
+          if (res.ok) {
+            const ct = res.headers.get('content-type') || ''
+            if (ct.includes('json')) {
+              const data = await res.json().catch(() => null)
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
+            }
+          }
+        } catch {}
+
+        // 2. Try healthy dedicated Cloudflare Workers that support /hubcloud JSON
         const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
         for (const workerOrigin of getActiveWorkers()) {
           try {
@@ -960,20 +975,6 @@ export default function WatchPlayer({
             pool?.markDead?.(workerOrigin)
           }
         }
-
-        // 2. Fallback to local Edge API route (/api/hubcloud)
-        try {
-          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
-          if (res.ok) {
-            const ct = res.headers.get('content-type') || ''
-            if (ct.includes('json')) {
-              const data = await res.json().catch(() => null)
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                return data.streams
-              }
-            }
-          }
-        } catch {}
 
         return []
       }
@@ -1154,11 +1155,26 @@ export default function WatchPlayer({
             url: trackUrl,
           }
         })
-        const primary = normalized[0]
+        let prefQ = 'Auto'
+        try {
+          prefQ = localStorage.getItem('streak_preferred_quality') || localStorage.getItem('4movie.quality') || 'Auto'
+        } catch {}
+
+        let primary = normalized[0]
+        if (prefQ === '1080p') {
+          const match1080 = normalized.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p')))
+          if (match1080) primary = match1080
+        } else if (prefQ.includes('4K') || prefQ.includes('2160')) {
+          const match4k = normalized.find((s) => s.quality === '4K' || (s.name && s.name.includes('4K')))
+          if (match4k) primary = match4k
+        }
+
+        const isDirectVid = primary.format === 'video' || primary.type === 'video' || (!primary.url?.includes('.m3u8') && !primary.rawUrl?.includes('.m3u8'))
+
         setAvailableTracks(normalized)
         setSelectedTrack(primary)
         setSource({
-          type: primary.url?.includes('.m3u8') || primary.url?.includes('/hls-proxy') ? 'hls' : (primary.format || 'video'),
+          type: isDirectVid ? 'video' : 'hls',
           url: primary.url,
           subtitles: primary.subtitles || [],
           module: { name: primary.name },

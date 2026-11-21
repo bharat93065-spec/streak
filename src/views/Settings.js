@@ -20,9 +20,9 @@ const SERVERS = [
     id: 'hubcloud',
     name: 'Moon (Direct)',
     type: 'direct',
-    badge: 'Zero Ads',
+    badge: '4K UHD',
     speed: 'Ultra Fast',
-    desc: 'Multi-audio direct stream with built-in multi-language subtitles.',
+    desc: 'Multi-audio direct stream with true 4K UHD and multi-language subtitles.',
   },
   {
     id: 'mars',
@@ -264,6 +264,11 @@ export default function Settings() {
     setQuality(q)
     try {
       localStorage.setItem('4movie.quality', q)
+      if (q === '4K') {
+        localStorage.setItem('streak_preferred_quality', '4K (2160p)')
+      } else {
+        localStorage.setItem('streak_preferred_quality', q)
+      }
       toast.success(`Default quality: ${q}`)
     } catch {
       /* ignore */
@@ -560,7 +565,7 @@ export default function Settings() {
                     <span className="archRowDesc">Target quality tier to request from host streams.</span>
                   </div>
                   <div className="archSegmentedGroup">
-                    {['1080p', '720p', 'Auto'].map((q) => (
+                    {['4K', '1080p', '720p', 'Auto'].map((q) => (
                       <button
                         key={q}
                         type="button"
