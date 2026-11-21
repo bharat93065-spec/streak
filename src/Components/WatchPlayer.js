@@ -1024,26 +1024,30 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
 
-        const apiPromise = fetch(`/api/jupiter?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => (data?.ok && Array.isArray(data.streams) && data.streams.length > 0 ? data.streams : null))
-          .catch(() => null)
-
-        const clientPromise = fetchJupiterDirect({
-          tmdbId: id,
-          type: kind,
-          season: curSeason,
-          episode: curEpisode,
-          title,
-          year,
-        }).catch(() => null)
-
-        const results = await Promise.allSettled([apiPromise, clientPromise])
-        for (const r of results) {
-          if (r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length > 0) {
-            return r.value
+        try {
+          const res = await fetch(`/api/jupiter?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
+          if (res.ok) {
+            const data = await res.json().catch(() => null)
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              return data.streams
+            }
           }
-        }
+        } catch {}
+
+        try {
+          const clientStreams = await fetchJupiterDirect({
+            tmdbId: id,
+            type: kind,
+            season: curSeason,
+            episode: curEpisode,
+            title,
+            year,
+          })
+          if (Array.isArray(clientStreams) && clientStreams.length > 0) {
+            return clientStreams
+          }
+        } catch {}
+
         return []
       }
 
