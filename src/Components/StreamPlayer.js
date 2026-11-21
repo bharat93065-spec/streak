@@ -15,6 +15,7 @@ function srtToVtt(raw) {
   if (!text) return ''
   if (text.startsWith('WEBVTT')) return text
   text = text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
+  text = text.replace(/(\d{2}:\d{2}),(\d{3})/g, '00:$1.$2')
   return `WEBVTT\n\n${text}\n`
 }
 
@@ -247,6 +248,7 @@ export default function StreamPlayer({
   const artRef = useRef(null)
   const lastTimeRef = useRef(initialTime || 0)
   const lastTitleRef = useRef(title)
+  const uploadedSubsRef = useRef([])
   const currentTrackRef = useRef(currentTrack)
   useEffect(() => {
     currentTrackRef.current = currentTrack
@@ -452,27 +454,136 @@ export default function StreamPlayer({
       })
     }
 
-    // In-Player Subtitles Selector
-    if (rawSubs.length) {
-      settingsList.push({
-        name: 'subtitles',
-        width: 280,
-        html: 'Subtitles',
-        tooltip: englishSub ? (englishSub.label || 'English') : 'Off',
-        selector: [
-          { html: 'Off', url: '' },
-          ...rawSubs.map((t, idx) => ({
-            html: trackLabel(t, idx),
+    // In-Player Subtitles & External Subtitle Upload System
+    const activeCustomSub = uploadedSubsRef.current?.[0]
+    let activeSubTooltip = activeCustomSub ? activeCustomSub.name : (englishSub ? (englishSub.label || 'English') : 'Off')
+    let currentSelectedSubUrl = activeCustomSub ? activeCustomSub.url : (englishSub?.url || '')
+
+    const subFileInput = typeof document !== 'undefined' ? document.createElement('input') : null
+    if (subFileInput) {
+      subFileInput.type = 'file'
+      subFileInput.accept = '.srt,.vtt,.ass,.sub,.txt'
+      subFileInput.style.display = 'none'
+      if (el.current) el.current.appendChild(subFileInput)
+    }
+
+    const triggerSubUpload = () => {
+      if (subFileInput) {
+        subFileInput.value = ''
+        subFileInput.click()
+      }
+    }
+
+    const processSubtitleFile = async (file) => {
+      if (!file) return
+      try {
+        let text = await file.text()
+        if (text.includes('\uFFFD')) {
+          try {
+            const buf = await file.arrayBuffer()
+            const dec = new TextDecoder('windows-1252')
+            const decText = dec.decode(buf)
+            if (!decText.includes('\uFFFD')) text = decText
+          } catch {}
+        }
+        if (!text || !text.trim()) {
+          if (art) art.notice.show = 'Subtitle file is empty'
+          return
+        }
+
+        const vtt = srtToVtt(text)
+        const blob = new Blob([vtt], { type: 'text/vtt' })
+        const blobUrl = URL.createObjectURL(blob)
+        blobs.push(blobUrl)
+
+        const rawName = file.name || 'External Subtitle'
+        const baseName = rawName.replace(/\.[^/.]+$/, '')
+        const shortName = baseName.length > 20 ? `${baseName.slice(0, 18)}…` : baseName
+
+        if (art) {
+          await art.subtitle.switch(blobUrl, { name: shortName, type: 'vtt' })
+          art.subtitle.show = true
+          art.notice.show = `Subtitle Loaded: ${shortName}`
+        }
+
+        activeSubTooltip = shortName
+        currentSelectedSubUrl = blobUrl
+
+        const newCustom = {
+          name: shortName,
+          html: `<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>${shortName} (Uploaded)</span>`,
+          url: blobUrl,
+          rawUrl: blobUrl,
+        }
+
+        uploadedSubsRef.current = [newCustom, ...(uploadedSubsRef.current || []).filter((c) => c.name !== shortName)]
+        updateSubtitlesSetting(blobUrl)
+      } catch (err) {
+        console.error('[StreamPlayer] Subtitle upload error:', err)
+        if (art) art.notice.show = 'Error parsing subtitle file'
+      }
+    }
+
+    if (subFileInput) {
+      subFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0]
+        if (file) processSubtitleFile(file)
+      })
+    }
+
+    const uploadOptionItem = {
+      html: '<span style="display:inline-flex;align-items:center;gap:8px;color:#38bdf8;font-weight:600;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload Subtitle (.srt, .vtt)</span>',
+      name: 'Upload Subtitle',
+      isUpload: true,
+    }
+
+    const buildSubSelector = (selectedUrl) => {
+      const customs = uploadedSubsRef.current || []
+      return [
+        {
+          html: 'Off',
+          url: '',
+          default: selectedUrl === '' || (!selectedUrl && !englishSub && !customs.length),
+        },
+        uploadOptionItem,
+        ...customs.map((c) => ({
+          html: c.html,
+          name: c.name,
+          url: c.url,
+          rawUrl: c.url,
+          default: c.url === selectedUrl,
+        })),
+        ...rawSubs.map((t, idx) => {
+          const lbl = trackLabel(t, idx)
+          return {
+            html: lbl,
+            name: lbl,
             rawUrl: t.url,
             url: t.url,
-            default: t === englishSub,
-          })),
-        ],
-        async onSelect(item) {
-          if (!item.url && !item.rawUrl) {
-            art.subtitle.show = false
-            return 'Off'
+            default: !selectedUrl && !customs.length ? t === englishSub : t.url === selectedUrl,
           }
+        }),
+      ]
+    }
+
+    const subSetting = {
+      name: 'subtitles',
+      width: 280,
+      html: 'Subtitles',
+      tooltip: activeSubTooltip,
+      selector: buildSubSelector(currentSelectedSubUrl),
+      async onSelect(item) {
+        if (item.isUpload) {
+          triggerSubUpload()
+          return activeSubTooltip
+        }
+        if (!item.url && !item.rawUrl) {
+          if (art) art.subtitle.show = false
+          currentSelectedSubUrl = ''
+          activeSubTooltip = 'Off'
+          return 'Off'
+        }
+        if (art) {
           art.subtitle.show = true
           let subUrl = item.url
           if (!subUrl || (!subUrl.startsWith('blob:') && !subUrl.startsWith('data:'))) {
@@ -481,11 +592,36 @@ export default function StreamPlayer({
             if (subUrl && subUrl.startsWith('blob:')) blobs.push(subUrl)
             item.url = subUrl
           }
-          art.subtitle.switch(subUrl, { name: item.html, type: 'vtt' })
-          return item.html
-        },
-      })
+          await art.subtitle.switch(subUrl, { name: item.name || item.html, type: 'vtt' })
+        }
+        currentSelectedSubUrl = item.url
+        activeSubTooltip = item.name || item.html
+        return activeSubTooltip
+      },
     }
+
+    const updateSubtitlesSetting = (selectedUrl) => {
+      subSetting.tooltip = activeSubTooltip
+      subSetting.selector = buildSubSelector(selectedUrl)
+      if (art?.setting) {
+        art.setting.update(subSetting)
+      }
+    }
+
+    settingsList.push(subSetting)
+
+    // Direct Upload Subtitle action in main Settings menu
+    settingsList.push({
+      name: 'upload_subtitle_direct',
+      width: 280,
+      html: 'Upload Subtitle',
+      tooltip: 'Choose .srt/.vtt',
+      icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      onClick() {
+        triggerSubUpload()
+        return 'Choose .srt/.vtt'
+      },
+    })
 
     // In-Player Auto-Skip Options (Organized in Clean Submenu for Minimal Symmetry)
     const autoSkipIntro = (() => {
@@ -1437,8 +1573,14 @@ export default function StreamPlayer({
       }
     }
 
-    // Load default subtitle asynchronously in background without delaying video
-    if (englishSub?.url) {
+    // Load subtitle asynchronously in background without delaying video
+    const activeCustom = uploadedSubsRef.current?.[0]
+    if (activeCustom?.url) {
+      if (art) {
+        art.subtitle.switch(activeCustom.url, { name: activeCustom.name, type: 'vtt' })
+        art.subtitle.show = true
+      }
+    } else if (englishSub?.url) {
       loadSub(englishSub.url).then((subUrl) => {
         if (!dead && art && subUrl) {
           art.subtitle.switch(subUrl, { name: englishSub.label || 'English', type: 'vtt' })
@@ -1600,10 +1742,86 @@ export default function StreamPlayer({
     })
     art.on('video:playing', resetStallWatchdog)
     art.on('video:seeking', resetStallWatchdog)
-    art.on('video:seeked', resetStallWatchdog)
+    // Drag & drop subtitle file directly onto player
+    let dragCounter = 0
+    let dropOverlay = null
+
+    const isSubFile = (fileName) => /\.(srt|vtt|ass|sub|txt)$/i.test(fileName || '')
+
+    const handleDragEnter = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      dragCounter++
+      if (dragCounter === 1 && el.current) {
+        if (!dropOverlay) {
+          dropOverlay = document.createElement('div')
+          dropOverlay.className = 'art-drop-sub-overlay'
+          dropOverlay.innerHTML = `
+            <div style="background:rgba(15,15,20,0.92);backdrop-filter:blur(12px);border:2px dashed #38bdf8;border-radius:18px;padding:26px 36px;text-align:center;color:#fff;pointer-events:none;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" style="margin:0 auto 12px;display:block;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <div style="font-weight:700;font-size:16px;letter-spacing:0.5px;">Drop Subtitle File to Load</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Supports .srt, .vtt, .ass, .sub</div>
+            </div>
+          `
+          dropOverlay.style.cssText = 'position:absolute;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.65);pointer-events:none;transition:opacity 0.2s;'
+          el.current.appendChild(dropOverlay)
+        }
+        dropOverlay.style.display = 'flex'
+      }
+    }
+
+    const handleDragLeave = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      dragCounter--
+      if (dragCounter <= 0) {
+        dragCounter = 0
+        if (dropOverlay) dropOverlay.style.display = 'none'
+      }
+    }
+
+    const handleDragOver = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+
+    const handleDrop = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      dragCounter = 0
+      if (dropOverlay) dropOverlay.style.display = 'none'
+      const file = e.dataTransfer?.files?.[0]
+      if (file) {
+        if (isSubFile(file.name)) {
+          processSubtitleFile(file)
+        } else if (art) {
+          art.notice.show = 'Please drop a .srt or .vtt subtitle file'
+        }
+      }
+    }
+
+    const playerContainer = el.current
+    if (playerContainer) {
+      playerContainer.addEventListener('dragenter', handleDragEnter)
+      playerContainer.addEventListener('dragleave', handleDragLeave)
+      playerContainer.addEventListener('dragover', handleDragOver)
+      playerContainer.addEventListener('drop', handleDrop)
+    }
 
     return () => {
       dead = true
+      if (playerContainer) {
+        playerContainer.removeEventListener('dragenter', handleDragEnter)
+        playerContainer.removeEventListener('dragleave', handleDragLeave)
+        playerContainer.removeEventListener('dragover', handleDragOver)
+        playerContainer.removeEventListener('drop', handleDrop)
+      }
+      if (subFileInput?.parentNode) {
+        subFileInput.parentNode.removeChild(subFileInput)
+      }
+      if (dropOverlay?.parentNode) {
+        dropOverlay.parentNode.removeChild(dropOverlay)
+      }
       if (startupWatchdog) clearTimeout(startupWatchdog)
       if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
       window.removeEventListener('resize', handleResize)
