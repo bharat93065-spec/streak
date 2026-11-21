@@ -331,8 +331,12 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
           debugLogs.push({ step: "external_resolver_hit", count: data.streams.length });
           return data.streams.map((s) => ({
             ...s,
-            url: `/api/hls-proxy?url=${encodeURIComponent(s.url || s.rawUrl)}`,
-            rawUrl: s.url || s.rawUrl,
+            url: (s.type === "fmp4" || s.format === "fmp4" || s.quality === "4K" || s.url?.includes("/stream?"))
+              ? s.url
+              : `/api/hls-proxy?url=${encodeURIComponent(s.url || s.rawUrl)}`,
+            rawUrl: s.rawUrl || s.url,
+            type: s.quality === "4K" || s.id === "hubcloud-4k" ? "fmp4" : s.type,
+            format: s.quality === "4K" || s.id === "hubcloud-4k" ? "fmp4" : s.format,
           }));
         }
       }
@@ -446,6 +450,9 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
         if (driveUrl) {
           const directUrl = await resolveDriveToDirect(driveUrl);
           if (directUrl) {
+            const streamUrl = externalResolver
+              ? `${externalResolver.replace(/\/+$/, "")}/stream?url=${encodeURIComponent(directUrl)}`
+              : `/api/hls-proxy?url=${encodeURIComponent(directUrl)}`;
             streams.push({
               id: "hubcloud-4k",
               name: "MOON [4K UHD] · Dual Audio Direct",
@@ -453,10 +460,10 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
               language: "hi",
               languageName: "Hindi + English Dual [4K UHD]",
               quality: "4K",
-              url: `/api/hls-proxy?url=${encodeURIComponent(directUrl)}`,
+              url: streamUrl,
               rawUrl: directUrl,
-              type: "video",
-              format: "video",
+              type: "fmp4",
+              format: "fmp4",
               subtitles: [],
             });
           }

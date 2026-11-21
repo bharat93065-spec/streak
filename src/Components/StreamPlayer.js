@@ -400,6 +400,7 @@ export default function StreamPlayer({
     let hls = null
     let art = null
     let dead = false
+    let mseAbort = null
     const blobs = []
 
     const getArt = () => art || artRef.current
@@ -412,7 +413,16 @@ export default function StreamPlayer({
         return String(url).toLowerCase()
       }
     })()
+
+    const is4KStream =
+      currentTrack?.quality === '4K' ||
+      (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p'))) ||
+      currentTrack?.type === 'fmp4' ||
+      currentTrack?.format === 'fmp4' ||
+      url.includes('/stream?')
+
     const isDirectVideoFile =
+      is4KStream ||
       currentTrack?.type === 'video' ||
       currentTrack?.format === 'video' ||
       /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
@@ -425,18 +435,17 @@ export default function StreamPlayer({
       decodedTarget.includes('hubcloud') ||
       currentTrack?.rawUrl?.includes('googleusercontent.com')
     const isMkvStream =
+      !is4KStream &&
       isDirectVideoFile &&
       (isHubCloudStream ||
         decodedTarget.includes('.mkv') ||
-        currentTrack?.quality === '4K' ||
-        (currentTrack?.name && currentTrack.name.includes('4K')) ||
         currentTrack?.rawUrl?.includes('.mkv'))
     const browserLacksMkv =
       typeof document !== 'undefined' &&
       (document.createElement('video').canPlayType('video/x-matroska') === '' ||
         (navigator.userAgent.includes('Safari') && !navigator.userAgent.includes('Chrome')))
 
-    if ((isMkvStream || isHubCloudStream) && browserLacksMkv) {
+    if (!is4KStream && (isMkvStream || isHubCloudStream) && browserLacksMkv) {
       console.warn('[StreamPlayer] Browser lacks Matroska (.mkv) container support, showing external player options')
       setMkvAppNotice(true)
     } else {
@@ -1142,7 +1151,7 @@ export default function StreamPlayer({
     const artOptions = {
       container: el.current,
       url,
-      type: isHls ? 'm3u8' : (isDirectVideoFile ? (decodedTarget.includes('.mkv') ? 'mkv' : 'mp4') : ''),
+      type: is4KStream ? 'fmp4' : (isHls ? 'm3u8' : (isDirectVideoFile ? (decodedTarget.includes('.mkv') ? 'mkv' : 'mp4') : '')),
       title: title || '',
       autoplay: true,
       autoSize: false,
@@ -1643,6 +1652,124 @@ export default function StreamPlayer({
             }
           })
         },
+        fmp4(video, src, artInstance) {
+          if (artInstance) art = artInstance
+          if (!art && this && typeof this.on === 'function') art = this
+
+          const hasMSE = typeof window !== 'undefined' && 'MediaSource' in window
+          const testMimes = [
+            'video/mp4; codecs="hvc1.1.6.L150.90, mp4a.40.2"',
+            'video/mp4; codecs="hvc1, mp4a.40.2"',
+            'video/mp4; codecs="hev1.1.6.L150.90, mp4a.40.2"',
+            'video/mp4; codecs="avc1.640028, mp4a.40.2"',
+            'video/mp4',
+          ]
+          const supportedMime = hasMSE ? testMimes.find((m) => MediaSource.isTypeSupported(m)) : null
+
+          if (!hasMSE || !supportedMime) {
+            console.warn('[StreamPlayer] MSE or 4K HEVC codec not supported by this browser, showing external player options')
+            setMkvAppNotice(true)
+            const a = getArt()
+            if (a?.loading) a.loading.show = false
+            return
+          }
+
+          setMkvAppNotice(false)
+          const aInst = getArt()
+          if (aInst?.notice) aInst.notice.show = 'Loading 4K UHD stream…'
+
+          const abortCtrl = new AbortController()
+          mseAbort = abortCtrl
+          const ms = new MediaSource()
+          const msUrl = URL.createObjectURL(ms)
+          blobs.push(msUrl)
+          video.src = msUrl
+
+          ms.addEventListener('sourceopen', async () => {
+            if (dead) return
+            try {
+              const sb = ms.addSourceBuffer(supportedMime)
+              sb.mode = 'segments'
+
+              const res = await fetch(src, { signal: abortCtrl.signal })
+              if (!res.ok) throw new Error(`HTTP ${res.status}`)
+              const reader = res.body.getReader()
+
+              const queue = []
+              let isAppending = false
+
+              const processQueue = () => {
+                if (dead || ms.readyState !== 'open' || sb.updating || queue.length === 0) return
+                isAppending = true
+                const nextChunk = queue.shift()
+                try {
+                  sb.appendBuffer(nextChunk)
+                } catch (appendErr) {
+                  console.warn('[StreamPlayer] MSE appendBuffer catch:', appendErr)
+                  isAppending = false
+                }
+              }
+
+              sb.addEventListener('updateend', () => {
+                isAppending = false
+                processQueue()
+              })
+
+              const pump = async () => {
+                if (dead || ms.readyState === 'closed') return
+                try {
+                  const { done, value } = await reader.read()
+                  if (done) {
+                    if (ms.readyState === 'open' && !sb.updating && queue.length === 0) {
+                      try { ms.endOfStream() } catch {}
+                    }
+                    return
+                  }
+                  if (value && value.length > 0) {
+                    queue.push(value)
+                    processQueue()
+                  }
+                  pump()
+                } catch (readErr) {
+                  if (readErr?.name !== 'AbortError') {
+                    console.warn('[StreamPlayer] MSE stream read error:', readErr)
+                  }
+                }
+              }
+              pump()
+            } catch (initErr) {
+              if (initErr?.name !== 'AbortError') {
+                console.warn('[StreamPlayer] MSE init failed:', initErr)
+                const curArt = getArt()
+                if (curArt?.notice) curArt.notice.show = '4K stream error, switching…'
+                onError?.(initErr)
+              }
+            }
+          })
+
+          video.addEventListener('loadeddata', () => {
+            syncQualityMenu()
+            const curArt = getArt()
+            if (curArt?.loading) curArt.loading.show = false
+            if (curArt?.notice) curArt.notice.show = '4K UHD (2160p)'
+          }, { once: true })
+
+          video.addEventListener('canplay', () => {
+            const curArt = getArt()
+            if (curArt?.loading) curArt.loading.show = false
+            video.play().catch(() => {})
+          }, { once: true })
+
+          video.addEventListener('error', (e) => {
+            if (dead) return
+            console.warn('[StreamPlayer] MSE video error:', e)
+            if (art) {
+              art.emit('video:error', e)
+            } else {
+              onError?.(e)
+            }
+          })
+        },
       },
     }
 
@@ -2045,6 +2172,9 @@ export default function StreamPlayer({
 
     return () => {
       dead = true
+      if (mseAbort) {
+        try { mseAbort.abort() } catch {}
+      }
       if (playerContainer) {
         playerContainer.removeEventListener('dragenter', handleDragEnter)
         playerContainer.removeEventListener('dragleave', handleDragLeave)
