@@ -643,7 +643,7 @@ export default function StreamPlayer({
 
       // 2. If target is 1080p and current server is castle (720p max), check if other direct servers (JUPITER/MARS/MOON) provide 1080p
       if (targetHeight >= 1080 && currentServer === 'castle') {
-        const altServer = servers.find((s) => s.id === 'jupiter' || s.id === 'mars' || s.id === 'hubcloud')
+        const altServer = servers?.find?.((s) => s.id === 'jupiter' || s.id === 'mars' || s.id === 'hubcloud')
         if (altServer && onSelectServer) {
           if (artPlayer?.notice) artPlayer.notice.show = `Switching to 1080p stream on ${altServer.name}…`
           onSelectServer(altServer.id)
@@ -825,7 +825,11 @@ export default function StreamPlayer({
       icons: modernIcons,
       highlight: [],
       customType: {
-        m3u8(video, src) {
+        m3u8(video, src, artInstance) {
+          if (artInstance) art = artInstance
+          if (!art && this && typeof this.on === 'function') art = this
+          const getArt = () => art || artInstance || (this && typeof this.on === 'function' ? this : null) || artRef.current
+
           if (hls) {
             try {
               hls.stopLoad()
@@ -945,7 +949,8 @@ export default function StreamPlayer({
               fragLoadingRetryDelay: 400,
               manifestLoadingMaxRetry: 3,
             })
-            art.hls = hls
+            const curArt = getArt()
+            if (curArt) curArt.hls = hls
             hls.loadSource(src)
             hls.attachMedia(video)
 
@@ -993,15 +998,19 @@ export default function StreamPlayer({
                   onSelect(item) {
                     if (hls && hls.audioTrack !== item.trackId) {
                       hls.audioTrack = item.trackId
-                      art.notice.show = `Audio: ${item.html}`
+                      const aInst = getArt()
+                      if (aInst?.notice) aInst.notice.show = `Audio: ${item.html}`
                     }
                     return item.html
                   },
                 }
-                if (art.setting.find?.('audio_lang')) {
-                  art.setting.update(audioObj)
-                } else {
-                  art.setting.add(audioObj)
+                const aInst = getArt()
+                if (aInst?.setting) {
+                  if (aInst.setting.find?.('audio_lang')) {
+                    aInst.setting.update(audioObj)
+                  } else {
+                    aInst.setting.add(audioObj)
+                  }
                 }
               }
             }
@@ -1011,8 +1020,9 @@ export default function StreamPlayer({
               if (dead || !hls) return
               const aTracks = hls.audioTracks || []
               const target = aTracks[data.id]
-              if (target && art?.setting?.find?.('audio_lang')) {
-                art.setting.update({
+              const aInst = getArt()
+              if (target && aInst?.setting?.find?.('audio_lang')) {
+                aInst.setting.update({
                   name: 'audio_lang',
                   tooltip: target.name || target.lang || `Track ${data.id + 1}`,
                 })
@@ -1075,18 +1085,21 @@ export default function StreamPlayer({
                 })),
                 onSelect(item) {
                   const targetQ = item.quality || item.html
-                  return applyQuality(targetQ, art)
+                  return applyQuality(targetQ, getArt())
                 },
               }
 
-              if (art.setting.find?.('quality')) {
-                art.setting.update(settingObj)
-              } else {
-                art.setting.add(settingObj)
+              const qInst = getArt()
+              if (qInst?.setting) {
+                if (qInst.setting.find?.('quality')) {
+                  qInst.setting.update(settingObj)
+                } else {
+                  qInst.setting.add(settingObj)
+                }
               }
 
               if (currentPref !== 'Auto') {
-                applyQuality(currentPref, art)
+                applyQuality(currentPref, getArt())
               }
             }
 
@@ -1099,7 +1112,8 @@ export default function StreamPlayer({
               const resumeTime = lastTimeRef.current || initialTime || 0
               if (resumeTime > 2 && Math.abs(video.currentTime - resumeTime) > 2) {
                 video.currentTime = resumeTime
-                art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
+                const qInst = getArt()
+                if (qInst?.notice) qInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
               }
             })
 
@@ -1109,13 +1123,15 @@ export default function StreamPlayer({
             })
 
             hls.on(Ctor.Events.LEVEL_SWITCHED, (evt, data) => {
-              if (dead || !art || !hls) return
+              if (dead || !hls) return
+              const qInst = getArt()
+              if (!qInst) return
               let currentPref = 'Auto'
               try { currentPref = localStorage.getItem('streak_preferred_quality') || 'Auto' } catch {}
               if (currentPref === 'Auto') {
                 const lvl = hls.levels?.[data.level]
                 const curH = lvl?.height || video.videoHeight || 720
-                const qSetting = art.setting.find?.('quality')
+                const qSetting = qInst.setting?.find?.('quality')
                 if (qSetting) {
                   qSetting.tooltip = `Auto (${curH}p)`
                 }
@@ -1234,7 +1250,8 @@ export default function StreamPlayer({
               const resumeTime = lastTimeRef.current || initialTime || 0
               if (resumeTime > 2) {
                 video.currentTime = resumeTime
-                art.notice.show = `Resumed from ${formatSecs(resumeTime)}`
+                const nInst = getArt()
+                if (nInst?.notice) nInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
               }
             }
             video.addEventListener('loadedmetadata', onMeta, { once: true })
@@ -1244,19 +1261,25 @@ export default function StreamPlayer({
               onError?.(e)
             })
           } else {
-            art.notice.show = 'HLS is not supported'
+            const nInst = getArt()
+            if (nInst?.notice) nInst.notice.show = 'HLS is not supported'
           }
         },
-        mkv(video, src) {
+        mkv(video, src, artInstance) {
+          if (artInstance) art = artInstance
           video.src = src
         },
-        mp4(video, src) {
+        mp4(video, src, artInstance) {
+          if (artInstance) art = artInstance
           video.src = src
         },
       },
     })
 
     artRef.current = art
+    if (hls && art && !art.hls) {
+      art.hls = hls
+    }
     setArtPlayerEl(art.template?.$player || art.template?.$container || el.current)
 
     // Black-screen startup watchdog: if no video frame decodes within 14s, auto-shift to next server
