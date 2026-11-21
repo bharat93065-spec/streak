@@ -640,7 +640,7 @@ export default function StreamPlayer({
     })
 
     // External App Launcher (VLC, Infuse, IINA, Copy Link)
-    const streamTargetUrl = currentTrack?.rawUrl || currentTrack?.url || currentSrc || ''
+    const streamTargetUrl = currentTrack?.rawUrl || currentTrack?.url || url || ''
     if (streamTargetUrl) {
       settingsList.push({
         name: 'external_player_menu',
@@ -651,6 +651,12 @@ export default function StreamPlayer({
         selector: [
           {
             html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Play in VLC</span>',
+            onSelect() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              window.location.href = `vlc://${directLink}`
+              if (art) art.notice.show = 'Launching VLC…'
+              return 'VLC'
+            },
             onClick() {
               const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
               window.location.href = `vlc://${directLink}`
@@ -660,6 +666,12 @@ export default function StreamPlayer({
           },
           {
             html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Play in Infuse (Apple/Mac)</span>',
+            onSelect() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(directLink)}`
+              if (art) art.notice.show = 'Launching Infuse…'
+              return 'Infuse'
+            },
             onClick() {
               const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
               window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(directLink)}`
@@ -669,6 +681,12 @@ export default function StreamPlayer({
           },
           {
             html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Play in IINA (macOS)</span>',
+            onSelect() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              window.location.href = `iina://weblink?url=${encodeURIComponent(directLink)}`
+              if (art) art.notice.show = 'Launching IINA…'
+              return 'IINA'
+            },
             onClick() {
               const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
               window.location.href = `iina://weblink?url=${encodeURIComponent(directLink)}`
@@ -678,6 +696,14 @@ export default function StreamPlayer({
           },
           {
             html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy Stream URL</span>',
+            async onSelect() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              try {
+                await navigator.clipboard.writeText(directLink)
+                if (art) art.notice.show = 'Copied direct stream URL to clipboard!'
+              } catch {}
+              return 'Copied'
+            },
             async onClick() {
               const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
               try {
@@ -1556,7 +1582,11 @@ export default function StreamPlayer({
           video.addEventListener('error', (e) => {
             if (dead) return
             console.warn('[StreamPlayer] MKV video error:', e)
-            onError?.(e)
+            if (art) {
+              art.emit('video:error', e)
+            } else {
+              onError?.(e)
+            }
           })
         },
         mp4(video, src, artInstance) {
@@ -1574,7 +1604,11 @@ export default function StreamPlayer({
           video.addEventListener('error', (e) => {
             if (dead) return
             console.warn('[StreamPlayer] MP4 video error:', e)
-            onError?.(e)
+            if (art) {
+              art.emit('video:error', e)
+            } else {
+              onError?.(e)
+            }
           })
         },
       },
