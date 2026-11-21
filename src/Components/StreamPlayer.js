@@ -269,6 +269,10 @@ export default function StreamPlayer({
   const [videoTime, setVideoTime] = useState(initialTime || 0)
   const [videoDuration, setVideoDuration] = useState(0)
 
+  // 4K MKV External App Notice State
+  const [mkvAppNotice, setMkvAppNotice] = useState(false)
+  const targetStreamUrl = currentTrack?.rawUrl || currentTrack?.url || url || ''
+
   // Mobile Brightness State & Persistence (range: 0.1 to 1.5, default: 1.0)
   const initialBrightness = (() => {
     if (typeof window === 'undefined') return 1.0
@@ -411,6 +415,15 @@ export default function StreamPlayer({
       currentTrack?.format === 'video' ||
       /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
     const isHls = !isDirectVideoFile && (/\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/hls-proxy'))
+    const isMkvStream = isDirectVideoFile && (decodedTarget.includes('.mkv') || currentTrack?.quality === '4K' || (currentTrack?.name && currentTrack.name.includes('4K')) || currentTrack?.rawUrl?.includes('.mkv'))
+    const browserLacksMkv = typeof document !== 'undefined' && document.createElement('video').canPlayType('video/x-matroska') === ''
+
+    if (isMkvStream && browserLacksMkv) {
+      console.warn('[StreamPlayer] Browser lacks Matroska (.mkv) container support, showing external player options')
+      setMkvAppNotice(true)
+    } else {
+      setMkvAppNotice(false)
+    }
     const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
     const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
 
@@ -1646,6 +1659,7 @@ export default function StreamPlayer({
     }
     const markFrameReady = () => {
       hasRenderedFrame = true
+      setMkvAppNotice(false)
       if (startupWatchdog) {
         clearTimeout(startupWatchdog)
         startupWatchdog = null
@@ -1658,10 +1672,14 @@ export default function StreamPlayer({
         markFrameReady()
         return
       }
-      console.warn('[StreamPlayer] Startup black-screen timeout (14s), shifting to next server')
+      console.warn('[StreamPlayer] Startup black-screen timeout (6s)')
+      if (isMkvStream || currentTrack?.quality === '4K') {
+        setMkvAppNotice(true)
+        return
+      }
       try { hls?.destroy() } catch {}
       reportFatalOnce({ type: 'STARTUP_TIMEOUT', message: 'Stream timed out before video frame rendered' })
-    }, 14000)
+    }, 6000)
     art.__startupWatchdog = startupWatchdog
 
     // Keep Artplayer responsive to mobile orientation changes and window resizes
@@ -1704,22 +1722,21 @@ export default function StreamPlayer({
     art.on('error', (err) => {
       if (dead) return
       console.warn('[StreamPlayer] Artplayer error event:', err)
+      if (isMkvStream || currentTrack?.quality === '4K') {
+        setMkvAppNotice(true)
+        return
+      }
       reportFatalOnce(err)
     })
     art.on('video:error', (e) => {
       if (dead) return
       console.warn('[StreamPlayer] Video element error event:', e)
 
-      // Auto-fallback from 4K HEVC/MKV to 1080p if browser lacks hardware decoding
+      // If MKV container or 4K HEVC fails in browser, show the 4K external player overlay
       const is4K = currentTrack?.quality === '4K' || (currentTrack?.name && currentTrack.name.includes('4K'))
-      if (is4K && onSelectTrack) {
-        const fallback1080 = tracks?.find?.((t) => t.quality === '1080p' || (t.name && !t.name.includes('4K') && !t.name.includes('2160p')))
-        if (fallback1080) {
-          if (art?.notice) art.notice.show = 'Browser lacks 4K HEVC decoder — switched to 1080p'
-          console.warn('[StreamPlayer] 4K HEVC decode failed, falling back to 1080p track:', fallback1080.name)
-          onSelectTrack(fallback1080)
-          return
-        }
+      if (is4K || isMkvStream) {
+        setMkvAppNotice(true)
+        return
       }
 
       reportFatalOnce(e)
@@ -2501,6 +2518,179 @@ export default function StreamPlayer({
             </svg>
           )}
           <span>{seekRipple.text}</span>
+        </div>
+      )}
+
+      {/* 4K UHD Remux External Player Overlay (Infuse, IINA, VLC) */}
+      {mkvAppNotice && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(8, 8, 12, 0.94)',
+            backdropFilter: 'blur(16px)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            color: '#fff',
+            textAlign: 'center',
+            fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '5px 12px',
+              borderRadius: '999px',
+              background: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#f87171',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              letterSpacing: '0.05em',
+              textTransform: 'uppercase',
+              marginBottom: '14px',
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            4K UHD Master Stream (MKV Remux)
+          </div>
+
+          <h3 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 8px 0', color: '#f8fafc' }}>
+            External Media Player Recommended
+          </h3>
+
+          <p style={{ color: '#94a3b8', fontSize: '0.92rem', maxWidth: '440px', lineHeight: 1.55, margin: '0 0 22px 0' }}>
+            This 4K release is an uncompressed master remux with Dolby Vision &amp; Atmos audio. Safari and web browsers do not support MKV containers natively. Stream it directly in your favorite player:
+          </p>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', maxWidth: '440px', marginBottom: '20px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                const directLink = targetStreamUrl.startsWith('/') ? `${window.location.origin}${targetStreamUrl}` : targetStreamUrl
+                window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(directLink)}`
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                background: '#e50914',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '10px',
+                fontSize: '0.88rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(229, 9, 20, 0.4)',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+              Play in Infuse (Apple / Mac)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const directLink = targetStreamUrl.startsWith('/') ? `${window.location.origin}${targetStreamUrl}` : targetStreamUrl
+                window.location.href = `iina://weblink?url=${encodeURIComponent(directLink)}`
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                background: 'rgba(255, 255, 255, 0.1)',
+                color: '#fff',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                borderRadius: '10px',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Play in IINA (macOS)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const directLink = targetStreamUrl.startsWith('/') ? `${window.location.origin}${targetStreamUrl}` : targetStreamUrl
+                window.location.href = `vlc://${directLink}`
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                background: 'rgba(255, 255, 255, 0.1)',
+                color: '#fff',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                borderRadius: '10px',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              Play in VLC
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const directLink = targetStreamUrl.startsWith('/') ? `${window.location.origin}${targetStreamUrl}` : targetStreamUrl
+                try {
+                  await navigator.clipboard.writeText(directLink)
+                  alert('Copied direct 4K stream URL to clipboard!')
+                } catch {}
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                background: 'rgba(255, 255, 255, 0.06)',
+                color: '#cbd5e1',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderRadius: '10px',
+                fontSize: '0.88rem',
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy 4K Link
+            </button>
+          </div>
+
+          <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '16px', width: '100%', maxWidth: '400px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setMkvAppNotice(false)
+                onSelectServer?.('castle')
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#38bdf8',
+                fontSize: '0.9rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              ⇄ Watch inside browser instead (Switch to EARTH HD)
+            </button>
+          </div>
         </div>
       )}
     </div>
