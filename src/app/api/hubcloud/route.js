@@ -619,11 +619,27 @@ export async function GET(request) {
       return Response.json({ ok: false, error: "Missing tmdb id or title" }, { status: 400 });
     }
 
+    const isFresh = searchParams.get("fresh") === "1" || searchParams.has("nocache");
     const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
-    const cached = streamCache.get(cacheKey);
+    const cached = isFresh ? null : streamCache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL_HIT && cached.streams?.length) {
+      const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://hubcloud-resolver.onrender.com";
+      const formattedCachedStreams = cached.streams.map((s) => {
+        if (s.quality === "4K" || s.id === "hubcloud-4k" || s.type === "fmp4") {
+          const directRaw = s.rawUrl || (s.url?.includes("/stream?url=") ? decodeURIComponent(s.url.split("/stream?url=")[1]) : s.url);
+          return {
+            ...s,
+            quality: "4K",
+            type: "fmp4",
+            format: "fmp4",
+            url: `${externalResolver.replace(/\/+$/, "")}/stream?url=${encodeURIComponent(directRaw)}`,
+            rawUrl: directRaw,
+          };
+        }
+        return s;
+      });
       return Response.json(
-        { ok: true, postTitle: cached.postTitle, streams: cached.streams, fromCache: true },
+        { ok: true, postTitle: cached.postTitle, streams: formattedCachedStreams, fromCache: true },
         {
           headers: {
             "Access-Control-Allow-Origin": "*",

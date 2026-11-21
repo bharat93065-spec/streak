@@ -421,6 +421,20 @@ export default function StreamPlayer({
       currentTrack?.format === 'fmp4' ||
       url.includes('/stream?')
 
+    const transmuxerBase = 'https://hubcloud-resolver.onrender.com'
+    const resolvedPlayUrl = (() => {
+      if (!is4KStream) return url
+      if (url.includes('/stream?url=')) return url
+      let direct = currentTrack?.rawUrl || decodedTarget || url
+      if (direct.includes('/api/hls-proxy?url=')) {
+        try {
+          const u = new URL(direct, typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in')
+          direct = u.searchParams.get('url') || direct
+        } catch {}
+      }
+      return `${transmuxerBase}/stream?url=${encodeURIComponent(direct)}`
+    })()
+
     const isDirectVideoFile =
       is4KStream ||
       currentTrack?.type === 'video' ||
@@ -1150,7 +1164,7 @@ export default function StreamPlayer({
     // Mount Artplayer IMMEDIATELY (Zero delay, non-blocking) with fallback resilience
     const artOptions = {
       container: el.current,
-      url,
+      url: resolvedPlayUrl,
       type: is4KStream ? 'fmp4' : (isHls ? 'm3u8' : (isDirectVideoFile ? (decodedTarget.includes('.mkv') ? 'mkv' : 'mp4') : '')),
       title: title || '',
       autoplay: true,
@@ -1682,7 +1696,8 @@ export default function StreamPlayer({
           mseAbort = abortCtrl
           const ms = new MediaSource()
           const msUrl = URL.createObjectURL(ms)
-          blobs.push(msUrl)
+          video.autoplay = true
+          video.playsInline = true
           video.src = msUrl
 
           ms.addEventListener('sourceopen', async () => {
@@ -1691,7 +1706,19 @@ export default function StreamPlayer({
               const sb = ms.addSourceBuffer(supportedMime)
               sb.mode = 'segments'
 
-              const res = await fetch(src, { signal: abortCtrl.signal })
+              let streamUrl = src
+              if (!streamUrl.includes('/stream?url=')) {
+                let direct = currentTrack?.rawUrl || streamUrl
+                if (direct.includes('/api/hls-proxy?url=')) {
+                  try {
+                    const u = new URL(direct, typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in')
+                    direct = u.searchParams.get('url') || direct
+                  } catch {}
+                }
+                streamUrl = `https://hubcloud-resolver.onrender.com/stream?url=${encodeURIComponent(direct)}`
+              }
+
+              const res = await fetch(streamUrl, { signal: abortCtrl.signal })
               if (!res.ok) throw new Error(`HTTP ${res.status}`)
               const reader = res.body.getReader()
 
@@ -1752,6 +1779,7 @@ export default function StreamPlayer({
             const curArt = getArt()
             if (curArt?.loading) curArt.loading.show = false
             if (curArt?.notice) curArt.notice.show = '4K UHD (2160p)'
+            video.play().catch(() => {})
           }, { once: true })
 
           video.addEventListener('canplay', () => {
@@ -1821,8 +1849,11 @@ export default function StreamPlayer({
         markFrameReady()
         return
       }
-      console.warn('[StreamPlayer] Startup black-screen timeout (6s)')
-      if (isMkvStream || isHubCloudStream || currentTrack?.quality === '4K') {
+      console.warn('[StreamPlayer] Startup black-screen timeout')
+      if (is4KStream) {
+        return
+      }
+      if (isMkvStream || isHubCloudStream) {
         if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
@@ -1872,7 +1903,7 @@ export default function StreamPlayer({
     art.on('error', (err) => {
       if (dead) return
       console.warn('[StreamPlayer] Artplayer error event:', err)
-      if (isMkvStream || isHubCloudStream || currentTrack?.quality === '4K') {
+      if (!is4KStream && (isMkvStream || isHubCloudStream)) {
         if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
@@ -1883,9 +1914,7 @@ export default function StreamPlayer({
       if (dead) return
       console.warn('[StreamPlayer] Video element error event:', e)
 
-      // If MKV container or 4K HEVC fails in browser, show the 4K external player overlay
-      const is4K = currentTrack?.quality === '4K' || (currentTrack?.name && currentTrack.name.includes('4K'))
-      if (is4K || isMkvStream || isHubCloudStream) {
+      if (!is4KStream && (isMkvStream || isHubCloudStream)) {
         if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
@@ -2677,7 +2706,7 @@ export default function StreamPlayer({
       )}
 
       {/* 4K UHD Remux External Player Overlay (Infuse, IINA, VLC) */}
-      {mkvAppNotice && (
+      {mkvAppNotice && !is4KStream && (
         <div
           style={{
             position: 'absolute',
