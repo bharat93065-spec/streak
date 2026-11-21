@@ -62,11 +62,14 @@ export function normalizeCaptions(rawCaptions) {
 export async function decryptWasmStreams(wasmUrl, encB64) {
   try {
     const isBrowser = typeof window !== "undefined";
-    const headers = isBrowser ? {} : { "User-Agent": UA };
+    const wasmFetchUrl = isBrowser
+      ? `/api/hls-proxy?url=${encodeURIComponent(wasmUrl)}&referer=${encodeURIComponent("https://stellarconductornexus.com/")}`
+      : wasmUrl;
+    const headers = isBrowser ? {} : { "User-Agent": UA, Referer: "https://stellarconductornexus.com/" };
 
-    const wasmRes = await fetch(wasmUrl, {
+    const wasmRes = await fetch(wasmFetchUrl, {
       headers,
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!wasmRes.ok) return [];
 
@@ -107,7 +110,6 @@ async function resolveEnvelopeToStreams(envelope) {
 
   const streams = [];
   const isBrowser = typeof window !== "undefined";
-  const headers = isBrowser ? {} : { "User-Agent": UA };
 
   for (let i = 0; i < rawUrls.length; i++) {
     const rawUrl = rawUrls[i];
@@ -116,13 +118,17 @@ async function resolveEnvelopeToStreams(envelope) {
     if (apiToken) {
       try {
         const origin = new URL(rawUrl).origin;
-        const genRes = await fetch(`${origin}/generate.php?api_token=${encodeURIComponent(apiToken)}`, {
-          headers,
-          signal: AbortSignal.timeout(3500),
+        const targetGenUrl = `${origin}/generate.php?api_token=${encodeURIComponent(apiToken)}`;
+        const genFetchUrl = isBrowser
+          ? `/api/hls-proxy?url=${encodeURIComponent(targetGenUrl)}&referer=${encodeURIComponent("https://stellarconductornexus.com/")}`
+          : targetGenUrl;
+        const genRes = await fetch(genFetchUrl, {
+          headers: isBrowser ? {} : { "User-Agent": UA, Referer: "https://stellarconductornexus.com/" },
+          signal: AbortSignal.timeout(4000),
         });
         if (genRes.ok) {
           const token = (await genRes.text()).trim();
-          if (token && !token.includes("<html")) {
+          if (token && !token.includes("<html") && !token.includes("invalid")) {
             playUrl = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token);
           }
         }

@@ -842,7 +842,6 @@ export default function WatchPlayer({
       let resolvedDirectServer = null
 
       const FALLBACK_WORKERS = [
-        'https://stream-proxy-4.4movie567890.workers.dev',
         'https://stream-proxy-2.bharatbansal583.workers.dev',
         'https://steep-hill-8c96.bharatbansal584.workers.dev',
         'https://streak-stream-proxy.bharat93065.workers.dev',
@@ -1025,7 +1024,7 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
 
         try {
-          const res = await fetch(`/api/jupiter?${q.toString()}`, { signal: AbortSignal.timeout(4000) })
+          const res = await fetch(`/api/jupiter?${q.toString()}`, { signal: AbortSignal.timeout(8000) })
           if (res.ok) {
             const data = await res.json().catch(() => null)
             if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {

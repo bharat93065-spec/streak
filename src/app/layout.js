@@ -288,7 +288,6 @@ export default function RootLayout({ children }) {
     var origFetch = window.fetch;
     // Dedicated stream workers first; Account 1 (shared with Pages) last to preserve Pages quota
     var PROXIES = [
-      'https://stream-proxy-4.4movie567890.workers.dev',
       'https://stream-proxy-2.bharatbansal583.workers.dev',
       'https://steep-hill-8c96.bharatbansal584.workers.dev',
       'https://streak-stream-proxy.bharat93065.workers.dev'
@@ -346,7 +345,8 @@ export default function RootLayout({ children }) {
       var list = getHealthyProxies(excludeOrigin);
       function tryIdx(idx) {
         if (idx >= list.length) {
-          return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'All proxies exhausted' }), { status: 503 }));
+          var originRoute = (routeOverride || (isHls ? '/api/hls-proxy' : '/api/castle')) + subpath;
+          return origFetch.call(window, originRoute, init);
         }
         var origin = list[idx];
         var route = routeOverride || (isHls ? '/hls-proxy' : '/castle');
@@ -358,8 +358,8 @@ export default function RootLayout({ children }) {
           if (res && (res.ok || (isHls && res.status === 206))) {
             return res;
           }
-          if (res && (res.status === 404 || res.status === 429 || res.status >= 500)) {
-            if (res.status === 429 || res.status >= 500) markProxyDead(origin);
+          if (res && (res.status === 403 || res.status === 404 || res.status === 429 || res.status >= 500)) {
+            if (res.status === 429 || res.status >= 500 || res.status === 403) markProxyDead(origin);
             return tryIdx(idx + 1);
           }
           return res;

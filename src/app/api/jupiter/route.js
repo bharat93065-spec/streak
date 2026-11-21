@@ -5,9 +5,196 @@ import { normalizeCaptions } from "@/lib/jupiter";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-// In-memory cache
+// In-memory cache with 30-minute TTL
 const streamCache = new Map();
-const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours
+const CACHE_TTL_HIT = 30 * 60 * 1000; // 30 minutes
+
+// OneTouchTV / Loklok AES Credentials
+const ONETOUCH_KEY = new TextEncoder().encode("im72charPasswordofdInitVectorStm");
+const ONETOUCH_IV = new TextEncoder().encode("im72charPassword");
+
+async function decryptOneTouch(encoded) {
+  try {
+    let s = encoded.replace(/-_\./g, "/").replace(/@/g, "+").replace(/\s+/g, "");
+    const pad = s.length % 4;
+    if (pad !== 0) s += "=".repeat(4 - pad);
+    const binary = atob(s);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+    const key = await crypto.subtle.importKey("raw", ONETOUCH_KEY, { name: "AES-CBC" }, false, ["decrypt"]);
+    const decrypted = await crypto.subtle.decrypt({ name: "AES-CBC", iv: ONETOUCH_IV }, key, bytes);
+    return JSON.parse(new TextDecoder().decode(decrypted));
+  } catch {
+    return null;
+  }
+}
+
+function matchOneTouchItem(items, title, type, season = 1, year = null) {
+  if (!items || !items.length) return null;
+  const cleanTitle = (title || "").toLowerCase().replace(/[:!?\-]/g, " ").replace(/\s+/g, " ").trim();
+  const qTokens = cleanTitle.split(/\s+/).filter(Boolean);
+
+  const scored = items.map((item) => {
+    const itTitle = (item.title || "").toLowerCase();
+    let score = 0;
+
+    let matchedTokens = 0;
+    for (const token of qTokens) {
+      const reg = new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`, "i");
+      if (reg.test(itTitle)) {
+        matchedTokens++;
+      }
+    }
+
+    if (qTokens.length > 0 && matchedTokens < qTokens.length) {
+      return { item, score: -1 };
+    }
+
+    score += matchedTokens * 10;
+
+    if (type === "tv") {
+      const sNum = parseInt(season, 10);
+      const hasExactSeason =
+        new RegExp(`(^|[^a-z0-9])(season\\s*${sNum}|s0?${sNum})([^a-z0-9]|$)`, "i").test(itTitle);
+      const hasOtherSeason =
+        new RegExp(`(^|[^a-z0-9])(season\\s*(?!${sNum}\\b)\\d+|s0?(?!${sNum}\\b)\\d+)([^a-z0-9]|$)`, "i").test(itTitle);
+
+      if (hasExactSeason) {
+        score += 50;
+      } else if (hasOtherSeason) {
+        score -= 100;
+      } else if (sNum === 1) {
+        score += 15;
+      } else {
+        score -= 50;
+      }
+    } else {
+      const normQ = cleanTitle.replace(/[^a-z0-9]/g, "");
+      const normIt = itTitle.replace(/\s*\(\d{4}\)/, "").replace(/[^a-z0-9]/g, "");
+      if (normIt !== normQ && !normIt.startsWith(normQ)) {
+        return { item, score: -1 };
+      }
+    }
+
+    if (year && itTitle.includes(String(year))) {
+      score += 20;
+    }
+
+    return { item, score };
+  });
+
+  const valid = scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+  return valid[0]?.item || items[0] || null;
+}
+
+async function resolveOneTouchStreams({ tmdbId, title, year, type, season = 1, episode = 1 }) {
+  if (!title) return null;
+  const cleanTitle = title.replace(/[:!?\-]/g, " ").replace(/\s+/g, " ").trim();
+  const queries = [];
+  if (type === "tv") {
+    queries.push(`${cleanTitle} Season ${season}`);
+    queries.push(`${title} Season ${season}`);
+    queries.push(`${cleanTitle}`);
+  } else {
+    queries.push(cleanTitle);
+    if (year) queries.push(`${cleanTitle} ${year}`);
+  }
+
+  for (const q of queries) {
+    try {
+      const sRes = await fetch(`https://api3.devcorp.me/vod/search?keyword=${encodeURIComponent(q)}`, {
+        headers: { "User-Agent": UA, Referer: "https://onetouchtv.xyz/" },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!sRes.ok) continue;
+      const sData = await decryptOneTouch(await sRes.text());
+      const items = sData?.result || [];
+      if (!items.length) continue;
+
+      const matchedItem = matchOneTouchItem(items, title, type, season, year);
+      if (!matchedItem) continue;
+
+      const dRes = await fetch(`https://api3.devcorp.me/vod/${matchedItem.id}/detail`, {
+        headers: { "User-Agent": UA, Referer: "https://onetouchtv.xyz/" },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!dRes.ok) continue;
+      const dData = await decryptOneTouch(await dRes.text());
+      const episodes = dData?.result?.episodes || [];
+      if (!episodes.length) continue;
+
+      const epNum = parseInt(episode, 10);
+      const targetEp =
+        type === "tv"
+          ? episodes.find((e) => parseInt(e.episode, 10) === epNum) ||
+            episodes.find((e) => e.playId && parseInt(e.playId, 10) === epNum) ||
+            episodes[episodes.length - epNum] ||
+            episodes[0]
+          : episodes[0];
+
+      if (!targetEp) continue;
+
+      const epRes = await fetch(`https://api3.devcorp.me/vod/${matchedItem.id}/episode/${targetEp.playId}`, {
+        headers: { "User-Agent": UA, Referer: "https://onetouchtv.xyz/" },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!epRes.ok) continue;
+      const epData = await decryptOneTouch(await epRes.text());
+      const rawSources = epData?.result?.sources || [];
+      const track = epData?.result?.track || [];
+      if (!rawSources.length) continue;
+
+      const subtitles = (track || [])
+        .filter((t) => t?.file)
+        .map((t, idx) => {
+          let subUrl = t.file;
+          return {
+            id: `jupiter_sub_${idx}_${t.code || "en"}`,
+            url: subUrl,
+            language: t.name || t.code || "English",
+            lang: (t.code || "en").slice(0, 2),
+            type: "vtt",
+            hasCorsRestrictions: false,
+          };
+        });
+
+      const streams = [];
+      for (let i = 0; i < rawSources.length; i++) {
+        const s = rawSources[i];
+        if (!s?.url) continue;
+
+        const rawUrl = s.url;
+        const quality = s.quality === "auto" || !s.quality ? "1080p" : s.quality;
+        const isHitv = rawUrl.includes("hitv") || rawUrl.includes("akm-cdn");
+        const proxiedUrl = isHitv
+          ? `/api/hls-proxy?url=${encodeURIComponent(rawUrl)}`
+          : `/api/hls-proxy?url=${encodeURIComponent(rawUrl)}&referer=${encodeURIComponent("https://onetouchtv.xyz/")}`;
+
+        streams.push({
+          id: `jupiter_cinepro_${tmdbId || "stream"}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
+          name: `JUPITER [${quality}] · CinePro Direct ${i + 1}`,
+          server: "JUPITER",
+          language: "en",
+          languageName: "English",
+          quality: quality === "Auto" ? "1080p" : quality,
+          url: proxiedUrl,
+          rawUrl: rawUrl,
+          type: "hls",
+          format: "hls",
+          subtitles,
+          audioTracks: ["English"],
+        });
+      }
+
+      if (streams.length > 0) return streams;
+    } catch {
+      /* try next query */
+    }
+  }
+
+  return null;
+}
 
 /**
  * Resolves streams via configured CinePro / OMSS Core instance if env set
@@ -79,7 +266,7 @@ async function fetchNetmirrorStreams({ tmdbId, type, season = 1, episode = 1 }) 
         Referer: "https://net27.cc/",
         "User-Agent": UA,
       },
-      signal: AbortSignal.timeout(5500),
+      signal: AbortSignal.timeout(4500),
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -139,7 +326,7 @@ async function extractVidsrcEnvelope({ tmdbId, type, season = 1, episode = 1 }) 
   try {
     r1 = await fetch(vsembedUrl, {
       headers: { "User-Agent": UA, Referer: "https://vsembed.ru/" },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(3500),
     });
   } catch (e) {
     return { envelope: null, error: "r1_fetch_failed: " + e.message };
@@ -155,7 +342,7 @@ async function extractVidsrcEnvelope({ tmdbId, type, season = 1, episode = 1 }) 
   try {
     r2 = await fetch(dataApiUrl, {
       headers: { "User-Agent": UA, Referer: vsembedUrl },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(3500),
     });
   } catch (e) {
     return { envelope: null, error: "r2_fetch_failed: " + e.message };
@@ -170,7 +357,7 @@ async function extractVidsrcEnvelope({ tmdbId, type, season = 1, episode = 1 }) 
   try {
     r3 = await fetch(embedUrl, {
       headers: { "User-Agent": UA, Referer: "https://vsembed.ru/" },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(3500),
     });
   } catch (e) {
     return { envelope: null, error: "r3_fetch_failed: " + e.message };
@@ -188,7 +375,7 @@ async function extractVidsrcEnvelope({ tmdbId, type, season = 1, episode = 1 }) 
   try {
     r4 = await fetch(playerUrl, {
       headers: { "User-Agent": UA, Referer: embedUrl },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(3500),
     });
   } catch (e) {
     return { envelope: null, error: "r4_fetch_failed: " + e.message };
@@ -211,7 +398,7 @@ async function extractVidsrcEnvelope({ tmdbId, type, season = 1, episode = 1 }) 
   try {
     r5 = await fetch(apiUrl, {
       headers: { "User-Agent": UA, Referer: embedUrl },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(4000),
     });
   } catch (e) {
     return { envelope: null, error: "r5_fetch_failed: " + e.message };
@@ -239,7 +426,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const tmdbId = searchParams.get("tmdb") || searchParams.get("id");
     const type = searchParams.get("type") === "tv" ? "tv" : "movie";
-    const title = searchParams.get("title");
+    let title = (searchParams.get("title") || "").trim();
+    let year = searchParams.get("year");
     const season = Number(searchParams.get("season")) || 1;
     const episode = Number(searchParams.get("episode")) || 1;
 
@@ -247,9 +435,28 @@ export async function GET(request) {
       return Response.json({ ok: false, error: "Missing title or id" }, { status: 400 });
     }
 
-    const cacheKey = `jupiter_${type}_${tmdbId || title}_${season}_${episode}`;
+    // 1. Resolve title & year from TMDB if missing
+    const tmdbApiKey = process.env.TMDB_API_KEY;
+    if ((!title || !year) && tmdbId && tmdbApiKey) {
+      try {
+        const tmdbRes = await fetch(
+          `https://api.themoviedb.org/3/${type === "tv" ? "tv" : "movie"}/${tmdbId}?api_key=${encodeURIComponent(tmdbApiKey)}`,
+          { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(3500) }
+        );
+        if (tmdbRes.ok) {
+          const tData = await tmdbRes.json();
+          if (!title) title = tData.title || tData.name || "";
+          if (!year) {
+            const dateStr = tData.release_date || tData.first_air_date || "";
+            year = dateStr.split("-")[0];
+          }
+        }
+      } catch {}
+    }
+
+    const cacheKey = `jupiter_v3_${type}_${tmdbId || title}_${season}_${episode}`;
     const cached = streamCache.get(cacheKey);
-    if (cached && Date.now() - cached.at < CACHE_TTL_HIT) {
+    if (cached && Date.now() - cached.at < CACHE_TTL_HIT && Array.isArray(cached.data?.streams) && cached.data.streams.length > 0) {
       return Response.json(
         cached.data,
         {
@@ -261,9 +468,9 @@ export async function GET(request) {
       );
     }
 
-    // 1. Try remote OMSS if configured
+    // 2. Try remote OMSS if configured
     const omssStreams = await fetchCineproOmss({ tmdbId, type, season, episode });
-    if (omssStreams) {
+    if (omssStreams && omssStreams.length > 0) {
       const respData = { ok: true, streams: omssStreams };
       streamCache.set(cacheKey, { at: Date.now(), data: respData });
       return Response.json(respData, {
@@ -274,7 +481,110 @@ export async function GET(request) {
       });
     }
 
-    // 2. Try Direct High-Speed Provider
+    // 3. Primary CinePro / VidSrc scraper with WebAssembly decryption
+    const { envelope } = await extractVidsrcEnvelope({ tmdbId, type, season, episode });
+    if (envelope && envelope.encB64 && envelope.wasmUrl) {
+      let serverStreams = null;
+      try {
+        if (typeof WebAssembly !== "undefined" && typeof WebAssembly.compile === "function") {
+          const wasmRes = await fetch(envelope.wasmUrl, {
+            headers: { "User-Agent": UA, Referer: "https://stellarconductornexus.com/" },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (wasmRes.ok) {
+            const mod = await WebAssembly.compile(await wasmRes.arrayBuffer());
+            const inst = await WebAssembly.instantiate(mod, {});
+            const ex = inst.exports;
+            let encBuf;
+            if (typeof Buffer !== "undefined") {
+              encBuf = Buffer.from(envelope.encB64, "base64");
+            } else {
+              const bin = atob(envelope.encB64);
+              encBuf = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) encBuf[i] = bin.charCodeAt(i);
+            }
+            const ptr = ex.alloc(encBuf.length);
+            new Uint8Array(ex.memory.buffer, ptr, encBuf.length).set(encBuf);
+            const outLen = ex.decrypt(ptr, encBuf.length);
+            const rawUrls = new TextDecoder()
+              .decode(new Uint8Array(ex.memory.buffer, ptr + 12, outLen))
+              .split("\n")
+              .map((s) => s.trim())
+              .filter((s) => s.startsWith("http"));
+
+            if (rawUrls.length > 0) {
+              const streams = [];
+              for (let i = 0; i < rawUrls.length; i++) {
+                const rawUrl = rawUrls[i];
+                let playUrl = rawUrl;
+                if (envelope.apiToken) {
+                  try {
+                    const origin = new URL(rawUrl).origin;
+                    const genRes = await fetch(`${origin}/generate.php?api_token=${encodeURIComponent(envelope.apiToken)}`, {
+                      headers: { "User-Agent": UA, Referer: "https://stellarconductornexus.com/" },
+                      signal: AbortSignal.timeout(3500),
+                    });
+                    if (genRes.ok) {
+                      const token = (await genRes.text()).trim();
+                      if (token && !token.includes("<html") && !token.includes("invalid")) {
+                        playUrl = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token);
+                      }
+                    }
+                  } catch {}
+                }
+                const proxiedUrl = `/api/hls-proxy?url=${encodeURIComponent(playUrl)}&referer=${encodeURIComponent("https://stellarconductornexus.com/")}`;
+                streams.push({
+                  id: `jupiter_cinepro_${tmdbId}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
+                  name: `JUPITER [HD] · CinePro Direct ${i + 1}`,
+                  server: "JUPITER",
+                  language: "en",
+                  languageName: "English",
+                  quality: "1080p",
+                  url: proxiedUrl,
+                  rawUrl: playUrl,
+                  type: "hls",
+                  format: "hls",
+                  subtitles: envelope.subtitles,
+                  audioTracks: ["English"],
+                });
+              }
+              if (streams.length > 0) {
+                serverStreams = streams;
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("[Jupiter] WASM decryption error:", err?.message);
+        serverStreams = null;
+      }
+
+      if (serverStreams && serverStreams.length > 0) {
+        const respData = { ok: true, streams: serverStreams };
+        streamCache.set(cacheKey, { at: Date.now(), data: respData });
+        return Response.json(respData, {
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=1800",
+          },
+        });
+      }
+    }
+
+    // 4. OneTouch / Loklok Direct HD Engine
+    const oneTouchStreams = await resolveOneTouchStreams({ tmdbId, title, year, type, season, episode });
+    if (oneTouchStreams && oneTouchStreams.length > 0) {
+      const respData = { ok: true, streams: oneTouchStreams };
+      streamCache.set(cacheKey, { at: Date.now(), data: respData });
+      return Response.json(respData, {
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=1800",
+        },
+      });
+    }
+
+    // 5. Fallback to NetMirror direct provider
     const directStreams = await fetchNetmirrorStreams({ tmdbId, type, season, episode });
     if (directStreams && directStreams.length > 0) {
       const respData = { ok: true, streams: directStreams };
@@ -287,126 +597,11 @@ export async function GET(request) {
       });
     }
 
-    // 3. Fetch scraper stream envelope
-    const { envelope, error: envelopeError } = await extractVidsrcEnvelope({ tmdbId, type, season, episode });
-    if (!envelope || !envelope.encB64 || !envelope.wasmUrl) {
-      return Response.json(
-        { ok: false, error: "No direct streams resolved from JUPITER", detail: envelopeError || "envelope_empty", streams: [] },
-        { status: 200 }
-      );
-    }
-
-    // 3. Attempt server-side decryption if WebAssembly.compile is available
-    let serverStreams = null;
-    try {
-      if (typeof WebAssembly !== "undefined" && typeof WebAssembly.compile === "function") {
-        const wasmRes = await fetch(envelope.wasmUrl, {
-          headers: { "User-Agent": UA, Referer: envelope.embedUrl },
-          signal: AbortSignal.timeout(4000),
-        });
-        if (wasmRes.ok) {
-          const mod = await WebAssembly.compile(await wasmRes.arrayBuffer());
-          const inst = await WebAssembly.instantiate(mod, {});
-          const ex = inst.exports;
-          let encBuf;
-          if (typeof Buffer !== "undefined") {
-            encBuf = Buffer.from(envelope.encB64, "base64");
-          } else {
-            const bin = atob(envelope.encB64);
-            encBuf = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) encBuf[i] = bin.charCodeAt(i);
-          }
-          const ptr = ex.alloc(encBuf.length);
-          new Uint8Array(ex.memory.buffer, ptr, encBuf.length).set(encBuf);
-          const outLen = ex.decrypt(ptr, encBuf.length);
-          const rawUrls = new TextDecoder()
-            .decode(new Uint8Array(ex.memory.buffer, ptr + 12, outLen))
-            .split("\n")
-            .map((s) => s.trim())
-            .filter((s) => s.startsWith("http"));
-
-          if (rawUrls.length > 0) {
-            const streams = [];
-            for (let i = 0; i < rawUrls.length; i++) {
-              const rawUrl = rawUrls[i];
-              let playUrl = rawUrl;
-              if (envelope.apiToken) {
-                try {
-                  const origin = new URL(rawUrl).origin;
-                  const genRes = await fetch(`${origin}/generate.php?api_token=${encodeURIComponent(envelope.apiToken)}`, {
-                    headers: { "User-Agent": UA, Referer: envelope.playerUrl },
-                    signal: AbortSignal.timeout(3000),
-                  });
-                  if (genRes.ok) {
-                    const token = (await genRes.text()).trim();
-                    if (token && !token.includes("<html")) {
-                      playUrl = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token);
-                    }
-                  }
-                } catch {}
-              }
-              const proxiedUrl = `/api/hls-proxy?url=${encodeURIComponent(playUrl)}&referer=${encodeURIComponent("https://stellarconductornexus.com/")}`;
-              streams.push({
-                id: `jupiter_vidsrc_${tmdbId}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
-                name: `JUPITER [HD] · Direct Stream ${i + 1}`,
-                server: "JUPITER",
-                language: "en",
-                languageName: "English",
-                quality: "1080p",
-                url: proxiedUrl,
-                rawUrl: playUrl,
-                type: "hls",
-                format: "hls",
-                subtitles: envelope.subtitles,
-                audioTracks: ["English"],
-              });
-            }
-            if (streams.length > 0) {
-              serverStreams = streams;
-            }
-          }
-        }
-      }
-    } catch {
-      serverStreams = null;
-    }
-
-    if (serverStreams && serverStreams.length > 0) {
-      const respData = { ok: true, streams: serverStreams };
-      streamCache.set(cacheKey, { at: Date.now(), data: respData });
-      return Response.json(respData, {
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=1800",
-        },
-      });
-    }
-
-    // 4. Return envelope for client-side WASM decryption (Edge runtime mode)
-    const clientPayload = {
-      ok: true,
-      encrypted: true,
-      envelope: {
-        encB64: envelope.encB64,
-        wasmUrl: envelope.wasmUrl,
-        apiToken: envelope.apiToken,
-        subtitles: envelope.subtitles,
-        tmdbId,
-        type,
-        season,
-        episode,
-      },
-    };
-
-    streamCache.set(cacheKey, { at: Date.now(), data: clientPayload });
-
-    return Response.json(clientPayload, {
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=1800",
-      },
-    });
+    return Response.json(
+      { ok: false, error: "No direct streams resolved from JUPITER", streams: [] },
+      { status: 200 }
+    );
   } catch (err) {
-    return Response.json({ ok: false, error: err?.message || "Internal error" }, { status: 500 });
+    return Response.json({ ok: false, error: err?.message || "Internal error", streams: [] }, { status: 500 });
   }
 }

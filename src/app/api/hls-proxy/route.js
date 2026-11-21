@@ -214,14 +214,19 @@ function rewritePlaylist(text, sourceUrl, audio, referer, audioIndex) {
 
 async function fetchUpstream(url, extra = {}) {
   const origin = new URL(url).origin;
-  const referers = [
-    "",
-    extra.referer,
-    "https://net52.cc/",
-    `${origin}/`,
-    "https://cloudorchestranova.com/",
-    "https://vidsrc.pm/",
-  ].filter((r, idx, arr) => (r === "" ? true : Boolean(r)) && arr.indexOf(r) === idx);
+  const isNoRefererTarget = url.includes("hitv") || url.includes("akm-cdn") || url.includes("devcorp");
+  const referers = isNoRefererTarget
+    ? ["", extra.referer].filter((r) => r !== undefined)
+    : [
+        extra.referer,
+        "https://stellarconductornexus.com/",
+        "https://onetouchtv.xyz/",
+        "",
+        "https://net52.cc/",
+        `${origin}/`,
+        "https://cloudorchestranova.com/",
+        "https://vidsrc.pm/",
+      ].filter((r, idx, arr) => (r === "" ? true : Boolean(r)) && arr.indexOf(r) === idx);
 
   let last = null;
   for (const referer of referers) {
@@ -251,7 +256,6 @@ async function fetchUpstream(url, extra = {}) {
 }
 
 const DEFAULT_WORKER_URLS = [
-  "https://stream-proxy-4.4movie567890.workers.dev",
   "https://stream-proxy-2.bharatbansal583.workers.dev",
   "https://steep-hill-8c96.bharatbansal584.workers.dev",
   "https://streak-stream-proxy.bharat93065.workers.dev",
@@ -323,13 +327,41 @@ export async function GET(request) {
     targetLower.includes(".mkv") ||
     targetLower.includes(".vtt") ||
     targetLower.includes("/hls") ||
+    targetLower.includes("/pl/") ||
+    targetLower.includes("/content/") ||
     targetLower.includes("video") ||
     targetLower.includes("media") ||
     targetLower.includes("stream") ||
+    targetLower.includes(".space") ||
+    targetLower.includes("stellarconductornexus") ||
+    targetLower.includes("cinepro") ||
+    targetLower.includes("vidsrc") ||
+    targetLower.includes("generate.php") ||
+    targetLower.includes("wasm.php") ||
+    targetLower.includes(".wasm") ||
+    targetLower.includes("hitv") ||
+    targetLower.includes("devcorp") ||
+    targetLower.includes("onetouch") ||
     targetLower.includes("cdn");
   if (!isMedia) {
     return new Response("Forbidden target", { status: 403 });
   }
+
+  // Prevent forwarding token-locked / IP-bound hosts (CinePro / .space / Hitv / Direct) to external workers
+  const isTokenLocked =
+    targetLower.includes("hitv") ||
+    targetLower.includes("devcorp") ||
+    targetLower.includes("onetouch") ||
+    targetLower.includes("akm-cdn") ||
+    targetLower.includes("hakunaymatata") ||
+    targetLower.includes("netmirror") ||
+    targetLower.includes("bcdnxw") ||
+    targetLower.includes(".space") ||
+    targetLower.includes("stellarconductornexus") ||
+    targetLower.includes("generate.php") ||
+    targetLower.includes("wasm.php") ||
+    targetLower.includes("/pl/") ||
+    targetLower.includes("/content/");
 
   // Optional: proxy to multiple backends / external workers with load balancing & failover
   const backendsRaw = process.env.BACKEND_URL || process.env.WORKER_STREAM_PROXY_URL || "";
@@ -343,7 +375,7 @@ export async function GET(request) {
 
   const workerKey = process.env.WORKER_API_KEY || "streak_stream_secret_2026";
 
-  if (backends.length > 0) {
+  if (backends.length > 0 && !isTokenLocked) {
     const dedicated = backends.filter((b) => !b.includes("bharat93065")).sort(() => Math.random() - 0.5);
     const shared = backends.filter((b) => b.includes("bharat93065"));
     const ordered = [...dedicated, ...shared];
@@ -399,7 +431,13 @@ export async function GET(request) {
   }
 
   const ct = upstream.headers.get("content-type") || "";
-  const isPlaylist = parsed.pathname.endsWith(".m3u8") || target.includes(".m3u8") || ct.includes("mpegurl");
+  const isPlaylist =
+    parsed.pathname.endsWith(".m3u8") ||
+    target.includes(".m3u8") ||
+    parsed.pathname.includes("/pl/") ||
+    target.includes("/pl/") ||
+    ct.includes("mpegurl") ||
+    ct.includes("application/x-mpegurl");
   const isVtt = parsed.pathname.endsWith(".vtt") || target.includes(".vtt") || ct.includes("text/vtt");
   const isSrt = parsed.pathname.endsWith(".srt") || target.includes(".srt");
 

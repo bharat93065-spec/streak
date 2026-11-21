@@ -844,13 +844,27 @@ export default function StreamPlayer({
             const BaseLoader = Ctor.DefaultConfig?.loader
             const getPool = () => (typeof window !== 'undefined' ? window.__4movieProxyPool : null)
             const isProxyUrl = (u) => typeof u === 'string' && (u.includes('/api/hls-proxy') || u.includes('.workers.dev/hls-proxy'))
+            const isDirectOnlyProxyUrl = (u) => {
+              if (typeof u !== 'string') return false
+              const lower = u.toLowerCase()
+              return (
+                lower.includes('hitv') ||
+                lower.includes('devcorp') ||
+                lower.includes('onetouch') ||
+                lower.includes('akm-cdn') ||
+                lower.includes('hakunaymatata') ||
+                lower.includes('netmirror') ||
+                lower.includes('bcdnxw') ||
+                lower.includes('stellarconductornexus')
+              )
+            }
 
             class ProxyFailoverLoader extends (BaseLoader || Object) {
               load(context, config, callbacks) {
                 const pool = getPool()
                 const triedOrigins = new Set()
 
-                if (pool && isProxyUrl(context?.url)) {
+                if (pool && isProxyUrl(context?.url) && !isDirectOnlyProxyUrl(context?.url)) {
                   try {
                     const parsed = new URL(context.url, window.location.origin)
                     if (parsed.pathname.startsWith('/api/hls-proxy') || pool.isDead(parsed.origin)) {
@@ -874,16 +888,25 @@ export default function StreamPlayer({
                   try {
                     const curOrigin = new URL(context.url, window.location.origin).origin
                     triedOrigins.add(curOrigin)
-                    if (failedCode === 429 || failedCode >= 500 || failedCode === 0) {
+                    if (failedCode === 403 || failedCode === 429 || failedCode >= 500 || failedCode === 0) {
                       p.markDead(curOrigin)
                     }
                     const candidates = p.getHealthy(curOrigin).filter((o) => !triedOrigins.has(o))
-                    if (candidates.length === 0) return false
-                    const nextOrigin = candidates[0]
-                    triedOrigins.add(nextOrigin)
-                    context.url = p.rewriteUrl(context.url, nextOrigin)
-                    super.load(context, config, wrappedCallbacks)
-                    return true
+                    if (candidates.length > 0) {
+                      const nextOrigin = candidates[0]
+                      triedOrigins.add(nextOrigin)
+                      context.url = p.rewriteUrl(context.url, nextOrigin)
+                      super.load(context, config, wrappedCallbacks)
+                      return true
+                    }
+                    // If all worker candidates exhausted, fallback to origin /api/hls-proxy
+                    if (typeof window !== 'undefined' && curOrigin !== window.location.origin && !triedOrigins.has(window.location.origin)) {
+                      triedOrigins.add(window.location.origin)
+                      context.url = p.rewriteUrl(context.url, window.location.origin)
+                      super.load(context, config, wrappedCallbacks)
+                      return true
+                    }
+                    return false
                   } catch {
                     return false
                   }
@@ -915,7 +938,7 @@ export default function StreamPlayer({
                   onError: (response, ctx, xhr, networkDetails) => {
                     const code = Number(response?.code || 0)
                     if (
-                      (code === 0 || code === 404 || code === 429 || code >= 500) &&
+                      (code === 0 || code === 403 || code === 404 || code === 429 || code >= 500) &&
                       attemptNextWorker(code)
                     ) {
                       return
@@ -1213,10 +1236,21 @@ export default function StreamPlayer({
             try {
               const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
               if (pool && (src.includes('/api/hls-proxy') || src.includes('.workers.dev/hls-proxy'))) {
-                const parsed = new URL(src, window.location.origin)
-                if (parsed.pathname.startsWith('/api/hls-proxy') || pool.isDead(parsed.origin)) {
-                  const healthy = pool.getHealthy(parsed.origin)
-                  if (healthy.length > 0) nativeSrc = pool.rewriteUrl(src, healthy[0])
+                const isDirectOnly =
+                  src.includes('hitv') ||
+                  src.includes('devcorp') ||
+                  src.includes('onetouch') ||
+                  src.includes('akm-cdn') ||
+                  src.includes('hakunaymatata') ||
+                  src.includes('netmirror') ||
+                  src.includes('bcdnxw') ||
+                  src.includes('stellarconductornexus')
+                if (!isDirectOnly) {
+                  const parsed = new URL(src, window.location.origin)
+                  if (parsed.pathname.startsWith('/api/hls-proxy') || pool.isDead(parsed.origin)) {
+                    const healthy = pool.getHealthy(parsed.origin)
+                    if (healthy.length > 0) nativeSrc = pool.rewriteUrl(src, healthy[0])
+                  }
                 }
               }
             } catch {}
