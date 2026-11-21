@@ -311,7 +311,7 @@ async function resolveProtectorToDrive(targetUrl) {
 }
 
 async function resolve4kHubStreams({ title, year, type = "movie", season = 1, episode = 1, debugLogs = [] }) {
-  const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "";
+  const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://hubcloud-resolver.onrender.com";
   if (externalResolver) {
     try {
       debugLogs.push({ step: "external_resolver_start", url: externalResolver });
