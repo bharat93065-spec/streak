@@ -639,6 +639,58 @@ export default function StreamPlayer({
       },
     })
 
+    // External App Launcher (VLC, Infuse, IINA, Copy Link)
+    const streamTargetUrl = currentTrack?.rawUrl || currentTrack?.url || currentSrc || ''
+    if (streamTargetUrl) {
+      settingsList.push({
+        name: 'external_player_menu',
+        width: 280,
+        html: 'Open in App',
+        tooltip: 'VLC / Infuse',
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/><line x1="19" y1="5" x2="19" y2="19"/></svg>',
+        selector: [
+          {
+            html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Play in VLC</span>',
+            onClick() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              window.location.href = `vlc://${directLink}`
+              if (art) art.notice.show = 'Launching VLC…'
+              return 'VLC'
+            },
+          },
+          {
+            html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Play in Infuse (Apple/Mac)</span>',
+            onClick() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(directLink)}`
+              if (art) art.notice.show = 'Launching Infuse…'
+              return 'Infuse'
+            },
+          },
+          {
+            html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Play in IINA (macOS)</span>',
+            onClick() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              window.location.href = `iina://weblink?url=${encodeURIComponent(directLink)}`
+              if (art) art.notice.show = 'Launching IINA…'
+              return 'IINA'
+            },
+          },
+          {
+            html: '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy Stream URL</span>',
+            async onClick() {
+              const directLink = streamTargetUrl.startsWith('/') ? `${window.location.origin}${streamTargetUrl}` : streamTargetUrl
+              try {
+                await navigator.clipboard.writeText(directLink)
+                if (art) art.notice.show = 'Copied direct stream URL to clipboard!'
+              } catch {}
+              return 'Copied'
+            },
+          },
+        ],
+      })
+    }
+
     // In-Player Auto-Skip Options (Organized in Clean Submenu for Minimal Symmetry)
     const autoSkipIntro = (() => {
       try { return localStorage.getItem('4movie.auto_skip_intro') === 'true' } catch { return false }
@@ -1623,6 +1675,19 @@ export default function StreamPlayer({
     art.on('video:error', (e) => {
       if (dead) return
       console.warn('[StreamPlayer] Video element error event:', e)
+
+      // Auto-fallback from 4K HEVC/MKV to 1080p if browser lacks hardware decoding
+      const is4K = currentTrack?.quality === '4K' || (currentTrack?.name && currentTrack.name.includes('4K'))
+      if (is4K && onSelectTrack) {
+        const fallback1080 = tracks?.find?.((t) => t.quality === '1080p' || (t.name && !t.name.includes('4K') && !t.name.includes('2160p')))
+        if (fallback1080) {
+          if (art?.notice) art.notice.show = 'Browser lacks 4K HEVC decoder — switched to 1080p'
+          console.warn('[StreamPlayer] 4K HEVC decode failed, falling back to 1080p track:', fallback1080.name)
+          onSelectTrack(fallback1080)
+          return
+        }
+      }
+
       reportFatalOnce(e)
     })
 

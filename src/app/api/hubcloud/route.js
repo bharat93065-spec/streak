@@ -311,6 +311,36 @@ async function resolveProtectorToDrive(targetUrl) {
 }
 
 async function resolve4kHubStreams({ title, year, type = "movie", season = 1, episode = 1, debugLogs = [] }) {
+  const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "";
+  if (externalResolver) {
+    try {
+      debugLogs.push({ step: "external_resolver_start", url: externalResolver });
+      const q = new URLSearchParams({
+        title,
+        ...(year ? { year: String(year) } : {}),
+        type,
+        season: String(season),
+        episode: String(episode),
+      });
+      const res = await fetch(`${externalResolver.replace(/\/+$/, "")}/resolve?${q.toString()}`, {
+        signal: AbortSignal.timeout(7000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+          debugLogs.push({ step: "external_resolver_hit", count: data.streams.length });
+          return data.streams.map((s) => ({
+            ...s,
+            url: `/api/hls-proxy?url=${encodeURIComponent(s.url || s.rawUrl)}`,
+            rawUrl: s.url || s.rawUrl,
+          }));
+        }
+      }
+    } catch (err) {
+      debugLogs.push({ step: "external_resolver_error", error: err?.message || String(err) });
+    }
+  }
+
   const streams = [];
   try {
     const cleanTitle = title.replace(/[:!?\-]/g, " ").replace(/\s+/g, " ").trim();
