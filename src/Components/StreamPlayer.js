@@ -797,7 +797,7 @@ export default function StreamPlayer({
     art = new Artplayer({
       container: el.current,
       url,
-      type: isHls ? 'm3u8' : undefined,
+      type: isHls ? 'm3u8' : (isDirectVideoFile ? (decodedTarget.includes('.mkv') ? 'mkv' : 'mp4') : ''),
       title: title || '',
       autoplay: true,
       autoSize: false,

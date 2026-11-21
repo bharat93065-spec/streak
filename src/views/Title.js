@@ -7,6 +7,7 @@ import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import { Toaster, toast } from 'react-hot-toast'
 import WatchPlayer from '../Components/WatchPlayer'
+import PlayerErrorBoundary from '../Components/PlayerErrorBoundary'
 
 import PersonModal from '../Components/PersonModal'
 import ShareModal from '../Components/ShareModal'
@@ -506,40 +507,46 @@ export default function Title({ kind, id: propId }) {
       />
 
       {player && (
-        <div className="Player is-open">
-          <WatchPlayer
-            kind={kind}
-            id={id}
-            season={isTv ? player.s : null}
-            episode={isTv ? player.e : null}
-            title={title}
-            year={year}
-            vote={vote}
-            backdrop={backdrop}
-            next={isTv ? nextEpisode(player.s, player.e) : null}
-            runtime={
-              (episodes.find((ep) => ep.n === player.e)?.runtime) ||
-              info?.episode_run_time?.[0] ||
-              (info?.runtime || 0)
-            }
-            seasons={info?.seasons}
-            episodes={episodes}
-            onSelectSeason={(s) => setSeason(s)}
-            onSelectEpisode={(s, e) => {
-              setSeason(s)
-              handlePlayDirect(s, e)
-            }}
-            onClose={() => setPlayer(null)}
-            key={`${player.s}-${player.e}-${player.t || 0}`}
-            onNext={(target) => {
-              const n = target || nextEpisode(player.s, player.e)
-              if (n) {
-                setSeason(n.s)
-                handlePlayDirect(n.s, n.e)
+        <PlayerErrorBoundary
+          resetKey={`${player.s}-${player.e}-${player.t || 0}`}
+          onClose={() => setPlayer(null)}
+          onRetry={() => setPlayer((prev) => (prev ? { ...prev, t: Date.now() } : null))}
+        >
+          <div className="Player is-open">
+            <WatchPlayer
+              kind={kind}
+              id={id}
+              season={isTv ? player.s : null}
+              episode={isTv ? player.e : null}
+              title={title}
+              year={year}
+              vote={vote}
+              backdrop={backdrop}
+              next={isTv ? nextEpisode(player.s, player.e) : null}
+              runtime={
+                (episodes.find((ep) => ep.n === player.e)?.runtime) ||
+                info?.episode_run_time?.[0] ||
+                (info?.runtime || 0)
               }
-            }}
-          />
-        </div>
+              seasons={info?.seasons}
+              episodes={episodes}
+              onSelectSeason={(s) => setSeason(s)}
+              onSelectEpisode={(s, e) => {
+                setSeason(s)
+                handlePlayDirect(s, e)
+              }}
+              onClose={() => setPlayer(null)}
+              key={`${player.s}-${player.e}-${player.t || 0}`}
+              onNext={(target) => {
+                const n = target || nextEpisode(player.s, player.e)
+                if (n) {
+                  setSeason(n.s)
+                  handlePlayDirect(n.s, n.e)
+                }
+              }}
+            />
+          </div>
+        </PlayerErrorBoundary>
       )}
       <div inert={player ? '' : undefined}>
         <Footer />
