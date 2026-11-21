@@ -1013,7 +1013,7 @@ export default function WatchPlayer({
       }
 
       const tryJupiter = async () => {
-        report({ message: 'Resolving JUPITER (CinePro Direct)…', pct: 75 })
+        report({ message: 'Resolving JUPITER…', pct: 75 })
         const q = new URLSearchParams({
           id: String(id),
           type: kind,

@@ -172,8 +172,8 @@ async function resolveOneTouchStreams({ tmdbId, title, year, type, season = 1, e
           : `/api/hls-proxy?url=${encodeURIComponent(rawUrl)}&referer=${encodeURIComponent("https://onetouchtv.xyz/")}`;
 
         streams.push({
-          id: `jupiter_cinepro_${tmdbId || "stream"}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
-          name: `JUPITER [${quality}] · CinePro Direct ${i + 1}`,
+          id: `jupiter_direct_${tmdbId || "stream"}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
+          name: `JUPITER [${quality}] · Direct ${i + 1}`,
           server: "JUPITER",
           language: "en",
           languageName: "English",
@@ -534,8 +534,8 @@ export async function GET(request) {
                 }
                 const proxiedUrl = `/api/hls-proxy?url=${encodeURIComponent(playUrl)}&referer=${encodeURIComponent("https://stellarconductornexus.com/")}`;
                 streams.push({
-                  id: `jupiter_cinepro_${tmdbId}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
-                  name: `JUPITER [HD] · CinePro Direct ${i + 1}`,
+                  id: `jupiter_direct_${tmdbId}_${type === "tv" ? `s${season}e${episode}` : "movie"}_${i}`,
+                  name: `JUPITER [HD] · Direct ${i + 1}`,
                   server: "JUPITER",
                   language: "en",
                   languageName: "English",

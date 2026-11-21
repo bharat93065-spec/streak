@@ -38,7 +38,7 @@ const SERVERS = [
     type: 'direct',
     badge: 'Zero Ads',
     speed: 'Ultra Fast',
-    desc: 'CinePro multi-provider scraper engine with direct HD streams.',
+    desc: 'Multi-provider direct scraper engine with direct HD streams.',
   },
   {
     id: 'auto',

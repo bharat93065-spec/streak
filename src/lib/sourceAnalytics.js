@@ -7,7 +7,7 @@ export const MONITORED_SOURCES = [
   { id: 'castle', name: 'EARTH', label: 'EARTH (Primary Direct)', type: 'direct', badge: 'Primary Direct', speed: 'Ultra Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON (Secondary Direct)', type: 'direct', badge: 'Secondary Direct', speed: 'Ultra Fast' },
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
-  { id: 'jupiter', name: 'JUPITER', label: 'JUPITER (CinePro Direct)', type: 'direct', badge: 'Quaternary Direct', speed: 'Ultra Fast' },
+  { id: 'jupiter', name: 'JUPITER', label: 'JUPITER (Direct)', type: 'direct', badge: 'Quaternary Direct', speed: 'Ultra Fast' },
   { id: 'vidqueen', name: 'Avalon', label: 'Avalon (VidQueen)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
   { id: 'cinezo', name: 'Apollo', label: 'Apollo (Cinezo)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
   { id: 'vidy', name: 'Olympius', label: 'Olympius (Vidy)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
