@@ -72,8 +72,11 @@ function matchOneTouchItem(items, title, type, season = 1, year = null) {
     } else {
       const normQ = cleanTitle.replace(/[^a-z0-9]/g, "");
       const normIt = itTitle.replace(/\s*\(\d{4}\)/, "").replace(/[^a-z0-9]/g, "");
-      if (normIt !== normQ && !normIt.startsWith(normQ)) {
-        return { item, score: -1 };
+      if (normIt !== normQ) {
+        const exactWordMatch = new RegExp(`(^|[^a-z0-9])${cleanTitle}([^a-z0-9]|$)`, "i").test(itTitle);
+        if (!exactWordMatch) {
+          return { item, score: -1 };
+        }
       }
     }
 
@@ -85,7 +88,7 @@ function matchOneTouchItem(items, title, type, season = 1, year = null) {
   });
 
   const valid = scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
-  return valid[0]?.item || items[0] || null;
+  return valid[0]?.item || null;
 }
 
 async function resolveOneTouchStreams({ tmdbId, title, year, type, season = 1, episode = 1 }) {
@@ -149,11 +152,31 @@ async function resolveOneTouchStreams({ tmdbId, title, year, type, season = 1, e
         .filter((t) => t?.file)
         .map((t, idx) => {
           let subUrl = t.file;
+          const rawName = t.name || t.code || "English";
+          let langCode = (t.code || "").toLowerCase();
+          if (!langCode || langCode === "und") {
+            if (/eng/i.test(rawName)) langCode = "en";
+            else if (/spa/i.test(rawName)) langCode = "es";
+            else if (/fre/i.test(rawName)) langCode = "fr";
+            else if (/hin/i.test(rawName)) langCode = "hi";
+            else if (/ara/i.test(rawName)) langCode = "ar";
+            else if (/ita/i.test(rawName)) langCode = "it";
+            else if (/por/i.test(rawName)) langCode = "pt";
+            else if (/chi|中文/i.test(rawName)) langCode = "zh";
+            else if (/ind/i.test(rawName)) langCode = "id";
+            else if (/tha/i.test(rawName)) langCode = "th";
+            else if (/vie/i.test(rawName)) langCode = "vi";
+            else if (/tur/i.test(rawName)) langCode = "tr";
+            else if (/fil/i.test(rawName)) langCode = "tl";
+            else if (/rus/i.test(rawName)) langCode = "ru";
+            else if (/ger|deu/i.test(rawName)) langCode = "de";
+            else langCode = "und";
+          }
           return {
-            id: `jupiter_sub_${idx}_${t.code || "en"}`,
+            id: `jupiter_sub_${idx}_${langCode}`,
             url: subUrl,
-            language: t.name || t.code || "English",
-            lang: (t.code || "en").slice(0, 2),
+            language: rawName,
+            lang: langCode.slice(0, 2),
             type: "vtt",
             hasCorsRestrictions: false,
           };

@@ -194,11 +194,16 @@ const LANG_NAME = {
 }
 
 function trackLabel(s, i) {
+  if (s.language && s.language.length > 2 && s.language.toLowerCase() !== 'unknown' && s.language.toLowerCase() !== 'und') {
+    return s.language
+  }
+  if (s.label && s.label.length > 2 && s.label !== s.lang) {
+    return s.label
+  }
   const code = String(s.lang || '').toLowerCase()
   const named = LANG_NAME[code]
   if (named) return named
-  if (s.label && s.label.length > 3) return s.label
-  return s.label || s.lang || `Caption ${i + 1}`
+  return s.label || s.language || s.lang || `Caption ${i + 1}`
 }
 
 function formatSecs(secs) {
@@ -533,12 +538,12 @@ export default function StreamPlayer({
 
     const uploadOptionItem = {
       html: '<span style="display:inline-flex;align-items:center;gap:8px;color:#38bdf8;font-weight:600;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload Subtitle (.srt, .vtt)</span>',
-      name: 'Upload Subtitle',
       isUpload: true,
     }
 
     const buildSubSelector = (selectedUrl) => {
       const customs = uploadedSubsRef.current || []
+      const labelCounts = {}
       return [
         {
           html: 'Off',
@@ -548,16 +553,20 @@ export default function StreamPlayer({
         uploadOptionItem,
         ...customs.map((c) => ({
           html: c.html,
-          name: c.name,
+          title: c.name,
           url: c.url,
           rawUrl: c.url,
           default: c.url === selectedUrl,
         })),
         ...rawSubs.map((t, idx) => {
-          const lbl = trackLabel(t, idx)
+          let lbl = trackLabel(t, idx)
+          labelCounts[lbl] = (labelCounts[lbl] || 0) + 1
+          if (labelCounts[lbl] > 1) {
+            lbl = `${lbl} (${labelCounts[lbl]})`
+          }
           return {
             html: lbl,
-            name: lbl,
+            title: lbl,
             rawUrl: t.url,
             url: t.url,
             default: !selectedUrl && !customs.length ? t === englishSub : t.url === selectedUrl,
@@ -592,10 +601,10 @@ export default function StreamPlayer({
             if (subUrl && subUrl.startsWith('blob:')) blobs.push(subUrl)
             item.url = subUrl
           }
-          await art.subtitle.switch(subUrl, { name: item.name || item.html, type: 'vtt' })
+          await art.subtitle.switch(subUrl, { name: item.title || (typeof item.html === 'string' && !item.html.includes('<') ? item.html : 'Subtitle'), type: 'vtt' })
         }
         currentSelectedSubUrl = item.url
-        activeSubTooltip = item.name || item.html
+        activeSubTooltip = item.title || (typeof item.html === 'string' && !item.html.includes('<') ? item.html : 'Subtitles')
         return activeSubTooltip
       },
     }
@@ -929,8 +938,8 @@ export default function StreamPlayer({
       state: '<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
     }
 
-    // Mount Artplayer IMMEDIATELY (Zero delay, non-blocking)
-    art = new Artplayer({
+    // Mount Artplayer IMMEDIATELY (Zero delay, non-blocking) with fallback resilience
+    const artOptions = {
       container: el.current,
       url,
       type: isHls ? 'm3u8' : (isDirectVideoFile ? (decodedTarget.includes('.mkv') ? 'mkv' : 'mp4') : ''),
@@ -1444,7 +1453,19 @@ export default function StreamPlayer({
           video.src = src
         },
       },
-    })
+    }
+
+    try {
+      art = new Artplayer(artOptions)
+    } catch (artInitErr) {
+      console.warn('[StreamPlayer] Artplayer init failed with custom settings, retrying with fallback settings:', artInitErr?.message)
+      try {
+        art = new Artplayer({ ...artOptions, settings: [] })
+      } catch (fatalErr) {
+        console.error('[StreamPlayer] Fatal Artplayer init error:', fatalErr)
+        throw fatalErr
+      }
+    }
 
     artRef.current = art
     if (hls && art && !art.hls) {

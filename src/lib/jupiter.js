@@ -11,33 +11,69 @@ export function normalizeCaptions(rawCaptions) {
     seenUrls.add(subUrl);
 
     const name = sub.name || sub.label || sub.language || "English";
-    let language = "English";
-    let lang = "en";
+    let language = name;
+    let lang = sub.lang || sub.code || "en";
 
-    if (name.includes("Рус") || /russian/i.test(name)) {
+    if (/рус/i.test(name) || /russian/i.test(name)) {
       language = "Russian";
       lang = "ru";
-    } else if (name.includes("Укр") || /ukrainian/i.test(name)) {
+    } else if (/укр/i.test(name) || /ukrainian/i.test(name)) {
       language = "Ukrainian";
       lang = "uk";
-    } else if (name.includes("Eng") || /english/i.test(name)) {
+    } else if (/eng/i.test(name) || /english/i.test(name)) {
       language = "English";
       lang = "en";
-    } else if (name.includes("Spa") || /spanish/i.test(name)) {
+    } else if (/spa|esp/i.test(name) || /spanish/i.test(name)) {
       language = "Spanish";
       lang = "es";
-    } else if (name.includes("Fre") || /french/i.test(name)) {
+    } else if (/fre|fra/i.test(name) || /french/i.test(name)) {
       language = "French";
       lang = "fr";
-    } else if (name.includes("Ger") || /german/i.test(name)) {
+    } else if (/ger|deu/i.test(name) || /german/i.test(name)) {
       language = "German";
       lang = "de";
-    } else if (name.includes("Hin") || /hindi/i.test(name)) {
+    } else if (/hin/i.test(name) || /hindi/i.test(name)) {
       language = "Hindi";
       lang = "hi";
+    } else if (/ita/i.test(name) || /italian/i.test(name)) {
+      language = "Italian";
+      lang = "it";
+    } else if (/por/i.test(name) || /portuguese/i.test(name)) {
+      language = "Portuguese";
+      lang = "pt";
+    } else if (/ara/i.test(name) || /arabic/i.test(name)) {
+      language = "Arabic";
+      lang = "ar";
+    } else if (/chi|zho|中文/i.test(name) || /chinese/i.test(name)) {
+      language = name.includes("繁") ? "Traditional Chinese" : "Chinese";
+      lang = "zh";
+    } else if (/jpn|japanese/i.test(name)) {
+      language = "Japanese";
+      lang = "ja";
+    } else if (/kor|korean/i.test(name)) {
+      language = "Korean";
+      lang = "ko";
+    } else if (/ind|indonesia/i.test(name)) {
+      language = "Indonesian";
+      lang = "id";
+    } else if (/may|ms|melayu/i.test(name)) {
+      language = "Malay";
+      lang = "ms";
+    } else if (/tha|thai/i.test(name)) {
+      language = "Thai";
+      lang = "th";
+    } else if (/vie|vietnamese/i.test(name)) {
+      language = "Vietnamese";
+      lang = "vi";
+    } else if (/tur|turkish/i.test(name)) {
+      language = "Turkish";
+      lang = "tr";
+    } else if (/fil|tagalog|filipino/i.test(name)) {
+      language = "Filipino";
+      lang = "tl";
     } else {
       language = name;
-      lang = "en";
+      lang = sub.lang || sub.code || "und";
     }
 
     if (name.includes("SDH")) language += " [SDH]";
