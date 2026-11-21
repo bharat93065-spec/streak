@@ -22,11 +22,15 @@ function srtToVtt(raw) {
 async function loadSub(url) {
   if (!url || url.startsWith('blob:') || url.startsWith('data:')) return url
   try {
-    const directUrl = url.includes('/hls-proxy') || url.startsWith('http://localhost')
-      ? url
-      : `/api/hls-proxy?url=${encodeURIComponent(url)}`
-    const r = await fetch(directUrl, { signal: AbortSignal.timeout(6000) })
-    if (r.ok) {
+    let r = null
+    try {
+      r = await fetch(url, { signal: AbortSignal.timeout(3500) })
+    } catch {}
+    if (!r || !r.ok) {
+      const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(url)}`
+      r = await fetch(proxyUrl, { signal: AbortSignal.timeout(5000) })
+    }
+    if (r && r.ok) {
       const text = await r.text()
       const vtt = srtToVtt(text)
       return URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }))
