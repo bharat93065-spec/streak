@@ -641,9 +641,9 @@ export default function StreamPlayer({
         return targetQ
       }
 
-      // 2. If target is 1080p and current server is castle (720p max), check if other direct servers (MARS/MOON) provide 1080p
+      // 2. If target is 1080p and current server is castle (720p max), check if other direct servers (JUPITER/MARS/MOON) provide 1080p
       if (targetHeight >= 1080 && currentServer === 'castle') {
-        const altServer = servers.find((s) => s.id === 'mars' || s.id === 'hubcloud')
+        const altServer = servers.find((s) => s.id === 'jupiter' || s.id === 'mars' || s.id === 'hubcloud')
         if (altServer && onSelectServer) {
           if (artPlayer?.notice) artPlayer.notice.show = `Switching to 1080p stream on ${altServer.name}…`
           onSelectServer(altServer.id)

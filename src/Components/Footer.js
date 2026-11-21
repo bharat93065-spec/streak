@@ -110,7 +110,7 @@ export default function Footer({ style }) {
               {modal === 'help' && (
                 <div>
                   <p>
-                    Having trouble with streaming or playback? Try switching between servers (EARTH, MOON, MARS) using the server selector in the player.
+                    Having trouble with streaming or playback? Try switching between servers (EARTH, MOON, MARS, JUPITER) using the server selector in the player.
                   </p>
                   <p style={{ marginTop: '12px' }}>
                     Join our Discord community for instant updates, movie requests, and broken link reports:

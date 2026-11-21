@@ -54,7 +54,7 @@ export default function Privacy() {
           <ul>
             <li><strong>Watchlist (&quot;My List&quot;):</strong> Stores titles you bookmark for future viewing.</li>
             <li><strong>Continue Watching:</strong> Saves playback timestamps so you can resume movies and episodes where you left off.</li>
-            <li><strong>Playback Preferences:</strong> Remembers your preferred default server (e.g. Earth, Moon, Mars), preferred audio language (e.g. English, Hindi), and auto-skip preferences.</li>
+            <li><strong>Playback Preferences:</strong> Remembers your preferred default server (e.g. Earth, Moon, Mars, Jupiter), preferred audio language (e.g. English, Hindi), and auto-skip preferences.</li>
             <li><strong>Ad Suppression State:</strong> Stores whether you have enabled the built-in ad blocker toggle.</li>
             <li><strong>Local Source Telemetry:</strong> Stores client-measured latency and mirror success rates to automatically select the fastest, most reliable streaming mirror for your device.</li>
           </ul>

@@ -6,6 +6,7 @@ import StreamPlayer from './StreamPlayer'
 import IframeWithFallback from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 import { fetchMarsDirect } from '../lib/mars'
+import { fetchJupiterDirect } from '../lib/jupiter'
 import {
   recordSourceAttempt,
   recordSourceSuccess,
@@ -79,6 +80,7 @@ const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
   { id: 'hubcloud', name: 'MOON (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
+  { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
 ]
 
@@ -135,7 +137,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'auto' ? s : 'vidqueen'
+    return s !== 'castle' && s !== 'hubcloud' && s !== 'mars' && s !== 'jupiter' && s !== 'auto' ? s : 'vidqueen'
   })
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
   const [retryNonce, setRetryNonce] = useState(0)
@@ -203,7 +205,7 @@ export default function WatchPlayer({
   const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0)
   const [videoDuration, setVideoDuration] = useState(0)
 
-  const isDirectMode = server === 'castle' || server === 'hubcloud' || server === 'mars' || server === 'auto'
+  const isDirectMode = server === 'castle' || server === 'hubcloud' || server === 'mars' || server === 'jupiter' || server === 'auto'
   const currentEmbedServer =
     EMBED_SERVERS.find((s) => s.id === server) ||
     EMBED_SERVERS.find((s) => s.id === lastEmbedServer) ||
@@ -243,7 +245,7 @@ export default function WatchPlayer({
     // If previous episode auto-shifted to embed, restore preferred direct server for the new episode
     if (EMBED_SERVERS.some((x) => x.id === server)) {
       const s = readServer()
-      setServer(s === 'hubcloud' || s === 'mars' || s === 'auto' ? s : 'castle')
+      setServer(s === 'hubcloud' || s === 'mars' || s === 'jupiter' || s === 'auto' ? s : 'castle')
     }
     setIsEnded(false)
     setCancelledAutoNext(false)
@@ -564,6 +566,8 @@ export default function WatchPlayer({
       setServer('hubcloud')
     } else if (s === 'mars') {
       setServer('mars')
+    } else if (s === 'jupiter') {
+      setServer('jupiter')
     } else if (s === 'auto') {
       setServer('auto')
     } else {
@@ -695,13 +699,13 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Strictly follow direct hierarchy: EARTH (Primary) -> MOON (Secondary) -> MARS (Third)
-    const DIRECT_CHAIN = ['castle', 'hubcloud', 'mars']
+    // 1. Strictly follow direct hierarchy: EARTH (Primary) -> MOON (Secondary) -> MARS (Third) -> JUPITER (Fourth)
+    const DIRECT_CHAIN = ['castle', 'hubcloud', 'mars', 'jupiter']
     const directCandidates = DIRECT_CHAIN.filter((sId) => !failedServersRef.current.has(sId))
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
-      const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct'
-      const toName = nextServerId === 'castle' ? 'EARTH' : nextServerId === 'hubcloud' ? 'MOON' : 'MARS'
+      const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : server === 'jupiter' ? 'JUPITER' : 'Direct'
+      const toName = nextServerId === 'castle' ? 'EARTH' : nextServerId === 'hubcloud' ? 'MOON' : nextServerId === 'mars' ? 'MARS' : 'JUPITER'
       triggerAutoShiftNotice(`${fromName} stream failed — auto shifting to ${toName}…`)
       setAvailableTracks([])
       setSelectedTrack(null)
@@ -735,7 +739,7 @@ export default function WatchPlayer({
 
     // 3. All sources exhausted
     setSource(null)
-    setError('All streaming sources (Earth, Moon, Mars, and mirrors) are currently unreachable for this title. Please try another server or check back soon.')
+    setError('All streaming sources (Earth, Moon, Mars, Jupiter, and mirrors) are currently unreachable for this title. Please try another server or check back soon.')
   }, [server, kind, id, curSeason, curEpisode, availableTracks, selectedTrack, triggerAutoShiftNotice])
 
   function handleEpisodeClick(s, e) {
@@ -1009,13 +1013,49 @@ export default function WatchPlayer({
         return []
       }
 
-      // Strictly follow user's hierarchy: EARTH (primary) -> MOON (secondary) -> MARS (third)
+      const tryJupiter = async () => {
+        report({ message: 'Resolving JUPITER (CinePro Direct)…', pct: 75 })
+        const q = new URLSearchParams({
+          id: String(id),
+          type: kind,
+          season: String(curSeason),
+          episode: String(curEpisode),
+        })
+        if (title) q.set('title', title)
+        if (year) q.set('year', String(year))
+
+        const apiPromise = fetch(`/api/jupiter?${q.toString()}`, { signal: AbortSignal.timeout(4500) })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => (data?.ok && Array.isArray(data.streams) && data.streams.length > 0 ? data.streams : null))
+          .catch(() => null)
+
+        const clientPromise = fetchJupiterDirect({
+          tmdbId: id,
+          type: kind,
+          season: curSeason,
+          episode: curEpisode,
+          title,
+          year,
+        }).catch(() => null)
+
+        const results = await Promise.allSettled([apiPromise, clientPromise])
+        for (const r of results) {
+          if (r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length > 0) {
+            return r.value
+          }
+        }
+        return []
+      }
+
+      // Strictly follow user's hierarchy: EARTH (primary) -> MOON (secondary) -> MARS (third) -> JUPITER (fourth)
       const serverOrder =
         server === 'hubcloud'
-          ? ['hubcloud', 'mars', 'castle']
+          ? ['hubcloud', 'mars', 'jupiter', 'castle']
           : server === 'mars'
-          ? ['mars', 'castle', 'hubcloud']
-          : ['castle', 'hubcloud', 'mars']
+          ? ['mars', 'jupiter', 'castle', 'hubcloud']
+          : server === 'jupiter'
+          ? ['jupiter', 'castle', 'hubcloud', 'mars']
+          : ['castle', 'hubcloud', 'mars', 'jupiter']
 
       try {
         for (const sId of serverOrder) {
@@ -1062,7 +1102,21 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('mars', 'Empty streams / unavailable')
               failedServersRef.current.add('mars')
-              report({ message: 'Direct servers unavailable — auto shifting to mirror…', pct: 80 })
+              report({ message: 'MARS unavailable — auto shifting to JUPITER (Fourth Direct)…', pct: 75 })
+            }
+          } else if (sId === 'jupiter') {
+            report({ message: 'Searching JUPITER (Fourth Direct)…', pct: 75 })
+            recordSourceAttempt('jupiter')
+            const startT = performance.now()
+            streams = await tryJupiter()
+            if (streams.length > 0) {
+              recordSourceSuccess('jupiter', Math.round(performance.now() - startT))
+              resolvedDirectServer = 'jupiter'
+              break
+            } else {
+              recordSourceFailure('jupiter', 'Empty streams / unavailable')
+              failedServersRef.current.add('jupiter')
+              report({ message: 'Direct servers unavailable — auto shifting to mirror…', pct: 85 })
             }
           }
         }
@@ -1075,8 +1129,8 @@ export default function WatchPlayer({
       if (streams.length > 0 && resolvedDirectServer) {
         if (server !== resolvedDirectServer) {
           if (DIRECT_SERVERS.some((s) => s.id === server) && server !== 'auto') {
-            const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct'
-            const toName = resolvedDirectServer === 'hubcloud' ? 'MOON' : resolvedDirectServer === 'mars' ? 'MARS' : 'EARTH'
+            const fromName = server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : server === 'jupiter' ? 'JUPITER' : 'Direct'
+            const toName = resolvedDirectServer === 'hubcloud' ? 'MOON' : resolvedDirectServer === 'mars' ? 'MARS' : resolvedDirectServer === 'jupiter' ? 'JUPITER' : 'EARTH'
             triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${toName}`)
           }
           autoShiftTargetRef.current = resolvedDirectServer
@@ -1110,13 +1164,13 @@ export default function WatchPlayer({
         return
       }
 
-      // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon & Mars)
+      // Auto shift to mirror server if media is unavailable on all direct servers (Earth, Moon, Mars & Jupiter)
       const healthyEmbeds = sortServersByHealth(
         EMBED_SERVERS.filter((s) => !failedServersRef.current.has(s.id))
       )
       const fallback = healthyEmbeds[0] || EMBED_SERVERS[0]
       if (fallback?.url) {
-        const fromName = server === 'auto' ? 'Direct servers' : (server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : 'Direct servers')
+        const fromName = server === 'auto' ? 'Direct servers' : (server === 'castle' ? 'EARTH' : server === 'hubcloud' ? 'MOON' : server === 'mars' ? 'MARS' : server === 'jupiter' ? 'JUPITER' : 'Direct servers')
         triggerAutoShiftNotice(`${fromName} unavailable — shifted to ${fallback.name}`)
         report({ message: `${fromName} unavailable — auto shifting to mirror server…`, pct: 85 })
         setAvailableTracks([])
@@ -1548,7 +1602,7 @@ export default function WatchPlayer({
               >
                 <span>
                   {isDirectMode
-                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'MOON (NO ADS)' : (server === 'mars' ? 'MARS (NO ADS)' : 'EARTH (NO ADS)')))
+                    ? (server === 'auto' ? 'Auto (Prefer Direct)' : (server === 'hubcloud' ? 'MOON (NO ADS)' : (server === 'mars' ? 'MARS (NO ADS)' : (server === 'jupiter' ? 'JUPITER (NO ADS)' : 'EARTH (NO ADS)'))))
                     : (currentEmbedServer?.name || 'Server')}
                 </span>
                 <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />

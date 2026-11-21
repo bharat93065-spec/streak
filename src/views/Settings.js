@@ -33,6 +33,14 @@ const SERVERS = [
     desc: 'Direct HLS engine optimized for instant buffering.',
   },
   {
+    id: 'jupiter',
+    name: 'Jupiter (Direct)',
+    type: 'direct',
+    badge: 'Zero Ads',
+    speed: 'Ultra Fast',
+    desc: 'CinePro multi-provider scraper engine with direct HD streams.',
+  },
+  {
     id: 'auto',
     name: 'Smart Auto',
     type: 'direct',
