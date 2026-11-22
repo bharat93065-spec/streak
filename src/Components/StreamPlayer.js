@@ -269,9 +269,19 @@ export default function StreamPlayer({
   const [videoTime, setVideoTime] = useState(initialTime || 0)
   const [videoDuration, setVideoDuration] = useState(0)
 
-  // 4K MKV External App Notice State
+  // 4K MKV External App Notice State (MOON only)
   const [mkvAppNotice, setMkvAppNotice] = useState(false)
   const targetStreamUrl = currentTrack?.rawUrl || currentTrack?.url || url || ''
+  const isVenus = currentServer === 'venus' || currentTrack?.server === 'VENUS'
+  const is4KStream =
+    !isVenus &&
+    (currentServer === 'hubcloud' ||
+      currentTrack?.server === 'MOON' ||
+      currentTrack?.quality === '4K' ||
+      (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p'))) ||
+      currentTrack?.type === 'fmp4' ||
+      currentTrack?.format === 'fmp4' ||
+      Boolean(url?.includes?.('/stream?')))
 
   // Mobile Brightness State & Persistence (range: 0.1 to 1.5, default: 1.0)
   const initialBrightness = (() => {
@@ -443,30 +453,8 @@ export default function StreamPlayer({
       currentTrack?.format === 'video' ||
       /\.(mp4|mkv|webm)(\?|$)/i.test(decodedTarget)
     const isHls = !isDirectVideoFile && (/\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/hls-proxy'))
-    const isHubCloudStream =
-      currentServer === 'hubcloud' ||
-      currentTrack?.server === 'MOON' ||
-      currentTrack?.id?.startsWith('hubcloud') ||
-      decodedTarget.includes('googleusercontent.com') ||
-      decodedTarget.includes('hubcloud') ||
-      currentTrack?.rawUrl?.includes('googleusercontent.com')
-    const isMkvStream =
-      !is4KStream &&
-      isDirectVideoFile &&
-      (isHubCloudStream ||
-        decodedTarget.includes('.mkv') ||
-        currentTrack?.rawUrl?.includes('.mkv'))
-    const browserLacksMkv =
-      typeof document !== 'undefined' &&
-      (document.createElement('video').canPlayType('video/x-matroska') === '' ||
-        (navigator.userAgent.includes('Safari') && !navigator.userAgent.includes('Chrome')))
-
-    if (!is4KStream && (isMkvStream || isHubCloudStream) && browserLacksMkv) {
-      console.warn('[StreamPlayer] Browser lacks Matroska (.mkv) container support, showing external player options')
-      setMkvAppNotice(true)
-    } else {
-      setMkvAppNotice(false)
-    }
+    // VENUS and regular servers are treated strictly as regular streaming (no external player overlay)
+    setMkvAppNotice(false)
     const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
     const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
 
@@ -872,7 +860,7 @@ export default function StreamPlayer({
       const is4K = targetQ.includes('4K') || targetQ.includes('2160')
       const targetHeight = is4K ? 2160 : (parseInt(targetQ, 10) || 720)
 
-      // 1. Handle switching to/from 4K UHD streams across available tracks & servers
+      // 1. Handle switching to/from 4K UHD streams across available tracks on the current server
       if (is4K) {
         const fourKTrack = tracks?.find?.((t) => t.quality === '4K' || (t.name && (t.name.includes('4K') || t.name.includes('2160p'))))
         if (fourKTrack && currentTrack?.id !== fourKTrack.id && onSelectTrack) {
@@ -881,16 +869,6 @@ export default function StreamPlayer({
           const qSetting = artPlayer?.setting?.find?.('quality')
           if (qSetting) qSetting.tooltip = targetQ
           return targetQ
-        }
-        if (currentServer !== 'hubcloud') {
-          const altServer = servers?.find?.((s) => s.id === 'hubcloud')
-          if (altServer && onSelectServer) {
-            if (artPlayer?.notice) artPlayer.notice.show = 'Switching to 4K UHD stream on MOON…'
-            onSelectServer('hubcloud')
-            const qSetting = artPlayer?.setting?.find?.('quality')
-            if (qSetting) qSetting.tooltip = targetQ
-            return targetQ
-          }
         }
       } else if (targetHeight === 1080) {
         const tenEightyTrack = tracks?.find?.((t) => t.quality === '1080p' || (t.name && !t.name.includes('4K') && !t.name.includes('2160p')))
@@ -961,17 +939,7 @@ export default function StreamPlayer({
         return targetQ
       }
 
-      // 3. If target is 1080p and current server is castle (720p max), check if other direct servers (JUPITER/MARS/MOON) provide 1080p
-      if (targetHeight >= 1080 && currentServer === 'castle') {
-        const altServer = servers?.find?.((s) => s.id === 'jupiter' || s.id === 'mars' || s.id === 'hubcloud')
-        if (altServer && onSelectServer) {
-          if (artPlayer?.notice) artPlayer.notice.show = `Switching to 1080p stream on ${altServer.name}…`
-          onSelectServer(altServer.id)
-          const qSetting = artPlayer?.setting?.find?.('quality')
-          if (qSetting) qSetting.tooltip = targetQ
-          return targetQ
-        }
-      }
+
 
       // 4. For single-level streams or where native level isn't in manifest:
       if (targetHeight <= 360) {
@@ -1057,9 +1025,6 @@ export default function StreamPlayer({
         }
       }
 
-      if (currentPref !== 'Auto') {
-        applyQuality(currentPref, artPlayer)
-      }
     }
 
     // In-Player Playback Speed Selector (Nested inside Settings)
@@ -1886,9 +1851,6 @@ export default function StreamPlayer({
       art.hls = hls
     }
     setArtPlayerEl(art.template?.$player || art.template?.$container || el.current)
-    if ((isMkvStream || isHubCloudStream) && browserLacksMkv && art?.loading) {
-      art.loading.show = false
-    }
 
     // Black-screen startup watchdog: if no video frame decodes within 14s, auto-shift to next server
     let hasRenderedFrame = false
@@ -1919,9 +1881,6 @@ export default function StreamPlayer({
       }
       console.warn('[StreamPlayer] Startup black-screen timeout')
       if (is4KStream) {
-        return
-      }
-      if (isMkvStream || isHubCloudStream) {
         if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
@@ -1971,7 +1930,7 @@ export default function StreamPlayer({
     art.on('error', (err) => {
       if (dead) return
       console.warn('[StreamPlayer] Artplayer error event:', err)
-      if (!is4KStream && (isMkvStream || isHubCloudStream)) {
+      if (is4KStream) {
         if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
@@ -1981,13 +1940,11 @@ export default function StreamPlayer({
     art.on('video:error', (e) => {
       if (dead) return
       console.warn('[StreamPlayer] Video element error event:', e)
-
-      if (!is4KStream && (isMkvStream || isHubCloudStream)) {
+      if (is4KStream) {
         if (art?.loading) art.loading.show = false
         setMkvAppNotice(true)
         return
       }
-
       reportFatalOnce(e)
     })
 
@@ -2779,8 +2736,8 @@ export default function StreamPlayer({
         </div>
       )}
 
-      {/* 4K UHD Remux External Player Overlay (Infuse, IINA, VLC) */}
-      {mkvAppNotice && !is4KStream && (
+      {/* 4K UHD Remux External Player Overlay (Infuse, IINA, VLC) - MOON ONLY */}
+      {mkvAppNotice && is4KStream && (
         <div
           style={{
             position: 'absolute',
@@ -2840,7 +2797,7 @@ export default function StreamPlayer({
             }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            4K UHD Master Stream (MKV Remux)
+            {is4KStream ? '4K UHD Master Stream (MKV Remux)' : 'Master Stream (MKV Container)'}
           </div>
 
           <h3 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 8px 0', color: '#f8fafc' }}>
@@ -2848,7 +2805,9 @@ export default function StreamPlayer({
           </h3>
 
           <p style={{ color: '#94a3b8', fontSize: '0.92rem', maxWidth: '440px', lineHeight: 1.55, margin: '0 0 22px 0' }}>
-            This 4K release is an uncompressed master remux with Dolby Vision &amp; Atmos audio. Safari and web browsers do not support MKV containers natively. Stream it directly in your favorite player:
+            {is4KStream
+              ? 'This 4K release is an uncompressed master remux with Dolby Vision & Atmos audio. Safari and web browsers do not support MKV containers natively. Stream it directly in your favorite player:'
+              : 'This high-definition stream uses a Matroska (.mkv) container. Safari and certain web browsers do not support MKV containers natively. Stream it directly in your favorite player or switch to Chrome/Firefox:'}
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', maxWidth: '440px', marginBottom: '20px' }}>
@@ -2931,7 +2890,7 @@ export default function StreamPlayer({
                 const directLink = targetStreamUrl.startsWith('/') ? `${window.location.origin}${targetStreamUrl}` : targetStreamUrl
                 try {
                   await navigator.clipboard.writeText(directLink)
-                  alert('Copied direct 4K stream URL to clipboard!')
+                  alert(is4KStream ? 'Copied direct 4K stream URL to clipboard!' : 'Copied direct stream URL to clipboard!')
                 } catch {}
               }}
               style={{
@@ -2949,7 +2908,7 @@ export default function StreamPlayer({
               }}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              Copy 4K Link
+              {is4KStream ? 'Copy 4K Link' : 'Copy Stream Link'}
             </button>
           </div>
 

@@ -17,12 +17,12 @@ const SERVERS = [
     desc: 'Multi-audio stream with Hindi, English, and Tamil tracks.',
   },
   {
-    id: 'hubcloud',
-    name: 'Moon (Direct)',
+    id: 'venus',
+    name: 'Venus (Direct)',
     type: 'direct',
-    badge: '4K UHD',
-    speed: 'Ultra Fast',
-    desc: 'Multi-audio direct stream with true 4K UHD and multi-language subtitles.',
+    badge: '1080p HD',
+    speed: 'Fast',
+    desc: 'Standard uncompressed 1080p direct stream with multi-audio.',
   },
   {
     id: 'mars',
@@ -39,6 +39,14 @@ const SERVERS = [
     badge: 'Zero Ads',
     speed: 'Ultra Fast',
     desc: 'Multi-provider direct scraper engine with direct HD streams.',
+  },
+  {
+    id: 'hubcloud',
+    name: 'Moon [4K UHD] (Direct)',
+    type: 'direct',
+    badge: '4K UHD',
+    speed: 'Ultra Fast',
+    desc: 'True 4K UHD Master stream (3840x2160) for 4K displays.',
   },
   {
     id: 'auto',

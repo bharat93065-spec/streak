@@ -407,8 +407,8 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
           if (directUrl) {
             streams.push({
               id: "hubcloud-tv-direct",
-              name: "MOON [1080p] · Dual Audio Direct",
-              server: "MOON",
+              name: "HubCloud [1080p] · Dual Audio Direct",
+              server: "hubcloud",
               language: "hi",
               languageName: "Hindi + English Dual",
               quality: "1080p",
@@ -477,8 +477,8 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
           if (directUrl) {
             streams.push({
               id: "hubcloud-1080p",
-              name: "MOON [1080p] · Dual Audio Direct",
-              server: "MOON",
+              name: "HubCloud [1080p] · Dual Audio Direct",
+              server: "hubcloud",
               language: "hi",
               languageName: "Hindi + English Dual",
               quality: "1080p",
