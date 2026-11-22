@@ -103,11 +103,9 @@ function readServer() {
   if (typeof window === 'undefined') return 'castle'
   try {
     const s = localStorage.getItem(SERVER_KEY)
-    if (s === 'hubcloud') {
+    if (s && s !== 'castle') {
       localStorage.setItem(SERVER_KEY, 'castle')
-      return 'castle'
     }
-    if (s && SERVERS.some((x) => x.id === s)) return s
   } catch {}
   return 'castle'
 }
@@ -201,6 +199,21 @@ export default function WatchPlayer({
       }
       return null
     })()
+
+  // Reset server to primary (EARTH) and clear failed servers when media changes (new movie/series/episode)
+  const prevMediaRef = useRef(`${kind}-${id}-${curSeason}-${curEpisode}`)
+  useEffect(() => {
+    const key = `${kind}-${id}-${curSeason}-${curEpisode}`
+    if (prevMediaRef.current !== key) {
+      prevMediaRef.current = key
+      failedServersRef.current.clear()
+      autoShiftTargetRef.current = null
+      manualEmbedSelectedRef.current = false
+      setServer('castle')
+      setAvailableTracks([])
+      setSelectedTrack(null)
+    }
+  }, [kind, id, curSeason, curEpisode])
 
   const containerRef = useRef(null)
   const playerRef = useRef(null)
@@ -661,13 +674,8 @@ export default function WatchPlayer({
     if (isEmbed) {
       setLastEmbedServer(v)
     }
-    try {
-      if (!isEmbed && v !== 'hubcloud') {
-        localStorage.setItem(SERVER_KEY, v)
-      }
-    } catch {
-      /* ignore */
-    }
+    // Server choice is scoped strictly to the current active session in memory.
+    // Never persist to global localStorage so other movies/series and simultaneous tabs always use the Strict Hierarchy!
   }
 
   function handleSelectTrack(track) {
@@ -753,6 +761,12 @@ export default function WatchPlayer({
   }, [server, kind, id, curSeason, curEpisode, availableTracks, selectedTrack, triggerAutoShiftNotice])
 
   function handleEpisodeClick(s, e) {
+    failedServersRef.current.clear()
+    autoShiftTargetRef.current = null
+    manualEmbedSelectedRef.current = false
+    setServer('castle')
+    setAvailableTracks([])
+    setSelectedTrack(null)
     setCurSeason(s)
     setDrawerSeason(s)
     setCurEpisode(e)
