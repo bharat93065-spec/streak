@@ -422,6 +422,7 @@ export default function StreamPlayer({
       url.includes('/stream?')
 
     const transmuxerBase = 'https://hubcloud-resolver.onrender.com'
+    const propDurationSec = (runtime && Number(runtime) > 0) ? Math.round(Number(runtime) * 60) : 0
     const resolvedPlayUrl = (() => {
       if (!is4KStream) return url
       if (url.includes('/stream?url=')) return url
@@ -432,7 +433,8 @@ export default function StreamPlayer({
           direct = u.searchParams.get('url') || direct
         } catch {}
       }
-      return `${transmuxerBase}/stream?url=${encodeURIComponent(direct)}`
+      const durParam = propDurationSec > 0 ? `&duration=${propDurationSec}` : ''
+      return `${transmuxerBase}/stream?url=${encodeURIComponent(direct)}${durParam}`
     })()
 
     const isDirectVideoFile =
@@ -1700,11 +1702,53 @@ export default function StreamPlayer({
           video.playsInline = true
           video.src = msUrl
 
+          let knownTotalDuration = propDurationSec > 0 ? propDurationSec : 0
+
+          const enforceTotalDuration = (dur) => {
+            if (!dur || dur <= 0 || !isFinite(dur)) return
+            knownTotalDuration = dur
+
+            if (ms.readyState === 'open') {
+              try {
+                if (Math.abs((ms.duration || 0) - dur) > 0.5) {
+                  ms.duration = dur
+                }
+              } catch {}
+            }
+
+            try {
+              if (Math.abs((video.duration || 0) - dur) > 0.5) {
+                Object.defineProperty(video, 'duration', {
+                  get: () => dur,
+                  configurable: true,
+                })
+                video.dispatchEvent(new Event('durationchange'))
+              }
+            } catch {}
+
+            const curArt = getArt()
+            if (curArt) {
+              try {
+                if (Math.abs((curArt.duration || 0) - dur) > 0.5) {
+                  Object.defineProperty(curArt, 'duration', {
+                    get: () => dur,
+                    configurable: true,
+                  })
+                  curArt.emit('video:durationchange')
+                }
+              } catch {}
+            }
+          }
+
           ms.addEventListener('sourceopen', async () => {
             if (dead) return
             try {
               const sb = ms.addSourceBuffer(supportedMime)
               sb.mode = 'segments'
+
+              if (knownTotalDuration > 0) {
+                enforceTotalDuration(knownTotalDuration)
+              }
 
               let streamUrl = src
               if (!streamUrl.includes('/stream?url=')) {
@@ -1715,13 +1759,22 @@ export default function StreamPlayer({
                     direct = u.searchParams.get('url') || direct
                   } catch {}
                 }
-                streamUrl = `https://hubcloud-resolver.onrender.com/stream?url=${encodeURIComponent(direct)}`
+                const durParam = knownTotalDuration > 0 ? `&duration=${Math.round(knownTotalDuration)}` : ''
+                streamUrl = `https://hubcloud-resolver.onrender.com/stream?url=${encodeURIComponent(direct)}${durParam}`
               }
 
               const res = await fetch(streamUrl, { signal: abortCtrl.signal })
               if (!res.ok) throw new Error(`HTTP ${res.status}`)
-              const reader = res.body.getReader()
 
+              const durHdr = res.headers.get('x-video-duration') || res.headers.get('x-duration')
+              if (durHdr) {
+                const parsed = parseFloat(durHdr)
+                if (parsed > 0 && isFinite(parsed)) {
+                  enforceTotalDuration(parsed)
+                }
+              }
+
+              const reader = res.body.getReader()
               const queue = []
               let isAppending = false
 
@@ -1739,6 +1792,9 @@ export default function StreamPlayer({
 
               sb.addEventListener('updateend', () => {
                 isAppending = false
+                if (knownTotalDuration > 0) {
+                  enforceTotalDuration(knownTotalDuration)
+                }
                 processQueue()
               })
 
@@ -1774,17 +1830,29 @@ export default function StreamPlayer({
             }
           })
 
+          video.addEventListener('loadedmetadata', () => {
+            if (knownTotalDuration > 0) {
+              enforceTotalDuration(knownTotalDuration)
+            }
+          })
+
           video.addEventListener('loadeddata', () => {
             syncQualityMenu()
             const curArt = getArt()
             if (curArt?.loading) curArt.loading.show = false
             if (curArt?.notice) curArt.notice.show = '4K UHD (2160p)'
+            if (knownTotalDuration > 0) {
+              enforceTotalDuration(knownTotalDuration)
+            }
             video.play().catch(() => {})
           }, { once: true })
 
           video.addEventListener('canplay', () => {
             const curArt = getArt()
             if (curArt?.loading) curArt.loading.show = false
+            if (knownTotalDuration > 0) {
+              enforceTotalDuration(knownTotalDuration)
+            }
             video.play().catch(() => {})
           }, { once: true })
 
@@ -1984,7 +2052,10 @@ export default function StreamPlayer({
     let lastReportedSec = -1
     art.on('video:timeupdate', () => {
       const cur = art.currentTime || 0
-      const dur = art.duration && isFinite(art.duration) ? art.duration : 0
+      let dur = art.duration && isFinite(art.duration) ? art.duration : 0
+      if (is4KStream && propDurationSec > 0 && Math.abs(dur - propDurationSec) > 1) {
+        dur = propDurationSec
+      }
       lastTimeRef.current = cur
       const sec = Math.floor(cur)
 
@@ -2047,7 +2118,10 @@ export default function StreamPlayer({
     art.on('pause', () => {
       if (dead) return
       const cur = art.currentTime || 0
-      const dur = art.duration && isFinite(art.duration) ? art.duration : 0
+      let dur = art.duration && isFinite(art.duration) ? art.duration : 0
+      if (is4KStream && propDurationSec > 0 && Math.abs(dur - propDurationSec) > 1) {
+        dur = propDurationSec
+      }
       if (!art.ended) {
         setIsPaused(true)
         setVideoTime(cur)

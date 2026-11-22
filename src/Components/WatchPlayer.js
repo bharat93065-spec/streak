@@ -1951,7 +1951,7 @@ export default function WatchPlayer({
             mainTitle={title}
             year={year}
             vote={vote}
-            runtime={runtime}
+            runtime={hasEpisodes ? (episodesMap[curSeason]?.find((e) => e.n === curEpisode)?.runtime || runtime) : runtime}
             episodeLabel={hasEpisodes ? label : ''}
             onPauseChange={setIsPlayerPaused}
             subtitles={source.subtitles}
