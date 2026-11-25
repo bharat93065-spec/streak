@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Icon from "./Icon";
 import SurpriseModal from "./SurpriseModal";
+import AdsToggle from "./AdsToggle";
 import BrandLogo from "./BrandLogo";
 
 function HeaderNavLinks({ onSearchClick }) {
@@ -113,6 +114,10 @@ function HeaderNavLinks({ onSearchClick }) {
                             >
                                 <Icon name="settings" />
                             </Link>
+
+                            <div className="elianNavToggleWrap">
+                                <AdsToggle />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -278,11 +283,14 @@ export default function Header() {
                     <HeaderNavLinks onSearchClick={handleSearchClick} />
                 </Suspense>
 
-                {/* Mobile Top Header */}
+                {/* Mobile Top Header (Brand on Left, AdsToggle on Right) */}
                 <div className="mobileTopHeader">
                     <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
                         <BrandLogo />
                     </Link>
+                    <div className="HeaderRight">
+                        <AdsToggle />
+                    </div>
                 </div>
             </header>
 

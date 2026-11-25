@@ -71,17 +71,12 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: `try{
 (function(){
-  try{
-    localStorage.removeItem('4movie_ads_off');
-    sessionStorage.removeItem('4movie_ads_off');
-    var d = window.location.hostname;
-    document.cookie = '4movie_ads_off=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-    document.cookie = '4movie_ads_off=; path=/; domain=' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-    document.cookie = '4movie_ads_off=; path=/; domain=.' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-  }catch(e){}
-
   function isOff(){
-    return false;
+    try{
+      return localStorage.getItem('4movie_ads_off')==='1' ||
+             sessionStorage.getItem('4movie_ads_off')==='1' ||
+             (document.cookie && document.cookie.indexOf('4movie_ads_off=1')!==-1);
+    }catch(e){ return false }
   }
 
   // 1. If ads are off, immediately unregister all ad network service workers
@@ -405,7 +400,7 @@ export default function RootLayout({ children }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}localStorage.setItem('streak.server','castle');var q=localStorage.getItem('streak_preferred_quality');if(q&&(q.includes('4K')||q.includes('2160')))localStorage.removeItem('streak_preferred_quality');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');try{localStorage.removeItem('4movie_ads_off');sessionStorage.removeItem('4movie_ads_off');document.cookie='4movie_ads_off=; path=/; max-age=0; SameSite=Lax';}catch(e){}window.addEventListener('error',function(e){if(e&&e.message&&/loading chunk|chunkloaderror/i.test(e.message)){try{if(!sessionStorage.getItem('streak_chunk_reload')){sessionStorage.setItem('streak_chunk_reload','1');window.location.reload();}}catch(err){window.location.reload();}}});}catch(e){}`,
+            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}localStorage.setItem('streak.server','castle');var q=localStorage.getItem('streak_preferred_quality');if(q&&(q.includes('4K')||q.includes('2160')))localStorage.removeItem('streak_preferred_quality');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');window.addEventListener('error',function(e){if(e&&e.message&&/loading chunk|chunkloaderror/i.test(e.message)){try{if(!sessionStorage.getItem('streak_chunk_reload')){sessionStorage.setItem('streak_chunk_reload','1');window.location.reload();}}catch(err){window.location.reload();}}});}catch(e){}`,
           }}
         />
       </body>
