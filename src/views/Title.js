@@ -11,7 +11,6 @@ import PlayerErrorBoundary from '../Components/PlayerErrorBoundary'
 
 import PersonModal from '../Components/PersonModal'
 import ShareModal from '../Components/ShareModal'
-import AdsToggle from '../Components/AdsToggle'
 import BrandLogo from '../Components/BrandLogo'
 
 const API = '/api/tmdb'
@@ -193,17 +192,14 @@ export default function Title({ kind, id: propId }) {
       <Link href="/" className="titleBarBrand" aria-label="4movie.in Home">
         <BrandLogo />
       </Link>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <AdsToggle />
-        <Link
-          href="/search"
-          className="titleBarBtn"
-          aria-label="Search"
-          title="Search"
-        >
-          <Icon name="search" />
-        </Link>
-      </div>
+      <Link
+        href="/search"
+        className="titleBarBtn"
+        aria-label="Search"
+        title="Search"
+      >
+        <Icon name="search" />
+      </Link>
     </div>
   )
 

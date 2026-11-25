@@ -71,12 +71,17 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: `try{
 (function(){
+  try{
+    localStorage.removeItem('4movie_ads_off');
+    sessionStorage.removeItem('4movie_ads_off');
+    var d = window.location.hostname;
+    document.cookie = '4movie_ads_off=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+    document.cookie = '4movie_ads_off=; path=/; domain=' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+    document.cookie = '4movie_ads_off=; path=/; domain=.' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+  }catch(e){}
+
   function isOff(){
-    try{
-      return localStorage.getItem('4movie_ads_off')==='1' ||
-             sessionStorage.getItem('4movie_ads_off')==='1' ||
-             (document.cookie && document.cookie.indexOf('4movie_ads_off=1')!==-1);
-    }catch(e){ return false }
+    return false;
   }
 
   // 1. If ads are off, immediately unregister all ad network service workers
@@ -210,50 +215,6 @@ export default function RootLayout({ children }) {
       el = el.parentElement;
     }
   }, true);
-
-  // Direct Play Action Protection & Ad Overlay Bypass
-  function handleDirectActionBypass(e) {
-    try {
-      // 1. If player modal is open, or user is clicking inside player/controls, NEVER touch or trigger page buttons!
-      if (
-        document.querySelector('.Player.is-open') ||
-        document.querySelector('.watchPlayer') ||
-        document.body.classList.contains('player-active')
-      ) {
-        return;
-      }
-      var target = e.target;
-      if (target && target.closest && target.closest('.Player, .watchPlayer, .art-video-player, .art-bottom, .art-controls, .art-progress')) {
-        return;
-      }
-
-      // 2. Only bypass if an ad overlay is actually sitting in front of the Play button
-      var btn = target && target.closest ? target.closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay') : null;
-      if (!btn && document.elementsFromPoint && typeof e.clientX === 'number') {
-        var s = target && window.getComputedStyle ? window.getComputedStyle(target) : null;
-        var isOverlay = s && s.position === 'fixed' && (parseInt(s.zIndex, 10) >= 9999 || s.zIndex === '2147483647');
-        if (isOverlay) {
-          var under = document.elementsFromPoint(e.clientX, e.clientY);
-          for (var i = 0; i < under.length; i++) {
-            if (under[i] && under[i].closest && (btn = under[i].closest('.titlePlay, .titleEp, .homePlayBtn, .heroPlay'))) {
-              break;
-            }
-          }
-          if (btn) {
-            try { target.remove(); } catch(err){}
-            try {
-              if (typeof btn.click === 'function') {
-                btn.click();
-              }
-            } catch(err){}
-          }
-        }
-      }
-    } catch(err){}
-  }
-
-  window.addEventListener('pointerdown', handleDirectActionBypass, true);
-  window.addEventListener('touchstart', handleDirectActionBypass, { capture: true, passive: true });
 
   window.addEventListener('pointerdown', function(e){
     if(!isOff()) return;
@@ -444,7 +405,7 @@ export default function RootLayout({ children }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}localStorage.setItem('streak.server','castle');var q=localStorage.getItem('streak_preferred_quality');if(q&&(q.includes('4K')||q.includes('2160')))localStorage.removeItem('streak_preferred_quality');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');window.addEventListener('error',function(e){if(e&&e.message&&/loading chunk|chunkloaderror/i.test(e.message)){try{if(!sessionStorage.getItem('streak_chunk_reload')){sessionStorage.setItem('streak_chunk_reload','1');window.location.reload();}}catch(err){window.location.reload();}}});}catch(e){}`,
+            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}localStorage.setItem('streak.server','castle');var q=localStorage.getItem('streak_preferred_quality');if(q&&(q.includes('4K')||q.includes('2160')))localStorage.removeItem('streak_preferred_quality');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');try{localStorage.removeItem('4movie_ads_off');sessionStorage.removeItem('4movie_ads_off');document.cookie='4movie_ads_off=; path=/; max-age=0; SameSite=Lax';}catch(e){}window.addEventListener('error',function(e){if(e&&e.message&&/loading chunk|chunkloaderror/i.test(e.message)){try{if(!sessionStorage.getItem('streak_chunk_reload')){sessionStorage.setItem('streak_chunk_reload','1');window.location.reload();}}catch(err){window.location.reload();}}});}catch(e){}`,
           }}
         />
       </body>
