@@ -382,22 +382,18 @@ export default function RootLayout({ children }) {
           }}
         />
         <link rel="manifest" href="/manifest.json" />
+        <link rel="preconnect" href="https://vidlink.pro" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://vidlink.pro" />
+        <link rel="preconnect" href="https://vidsrc.su" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://vidsrc.su" />
+        <link rel="preconnect" href="https://autoembed.me" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://autoembed.me" />
         <link rel="preconnect" href="https://player.vidqueen.st" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://player.vidqueen.st" />
-        <link rel="preconnect" href="https://player.cinezo.live" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://player.cinezo.live" />
-        <link rel="preconnect" href="https://www.vidy.st" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://www.vidy.st" />
         <link rel="preconnect" href="https://atlantic.st" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://atlantic.st" />
-        <link rel="preconnect" href="https://vidbolt.xyz" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidbolt.xyz" />
-        <link rel="preconnect" href="https://vidly.pro" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidly.pro" />
-        <link rel="preconnect" href="https://embed.vidrift.in" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://embed.vidrift.in" />
-        <link rel="preconnect" href="https://relay.vidrift.net" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://relay.vidrift.net" />
+        <link rel="preconnect" href="https://www.vidy.st" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.vidy.st" />
         <link rel="preconnect" href="https://yapgrid.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://yapgrid.com" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />

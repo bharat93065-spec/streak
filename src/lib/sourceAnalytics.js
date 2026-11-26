@@ -9,13 +9,12 @@ export const MONITORED_SOURCES = [
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
   { id: 'jupiter', name: 'JUPITER', label: 'JUPITER (Direct)', type: 'direct', badge: 'Quaternary Direct', speed: 'Ultra Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON [4K UHD]', type: 'direct', badge: '4K UHD Direct', speed: 'Ultra Fast' },
-  { id: 'vidqueen', name: 'Avalon', label: 'Avalon (VidQueen)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
-  { id: 'cinezo', name: 'Apollo', label: 'Apollo (Cinezo)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
-  { id: 'vidy', name: 'Olympius', label: 'Olympius (Vidy)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidlink', name: 'VidLink', label: 'VidLink (Ultra Fast)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
+  { id: 'vidsrcsu', name: 'VidSrc', label: 'VidSrc (High Speed)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
+  { id: 'autoembed', name: 'AutoEmbed', label: 'AutoEmbed (Multi-Source)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidqueen', name: 'Avalon', label: 'Avalon (VidQueen)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
   { id: 'atlantic', name: 'Atlantis', label: 'Atlantis (Atlantic)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
-  { id: 'vidbolt', name: 'Excalibur', label: 'Excalibur (VidBolt)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
-  { id: 'vidly', name: 'Valhalla', label: 'Valhalla (Vidly)', type: 'mirror', badge: 'Multi-Source', speed: 'Fast' },
-  { id: 'vidrift', name: 'Titan', label: 'Titan (VidRift)', type: 'mirror', badge: 'Mirror', speed: 'Ultra Fast' },
+  { id: 'vidy', name: 'Olympius', label: 'Olympius (Vidy)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
 ]
 
 /**

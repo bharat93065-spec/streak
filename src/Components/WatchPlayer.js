@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { resolveStreaming, resolveSubtitles } from '../modules'
 import Icon from './Icon'
 import StreamPlayer from './StreamPlayer'
-import IframeWithFallback from './IframeWithFallback'
+import IframeWithFallback, { EMBED_SERVERS } from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 import { fetchMarsDirect } from '../lib/mars'
 import { fetchJupiterDirect } from '../lib/jupiter'
@@ -17,64 +17,6 @@ import {
 
 const SERVER_KEY = 'streak.server'
 
-const EMBED_SERVERS = [
-  {
-    id: 'vidqueen',
-    name: 'Avalon (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.vidqueen.st/embed/tv/${id}/${s}/${e}?primarycolor=e50914&autoplay=true`
-        : `https://player.vidqueen.st/embed/movie/${id}?primarycolor=e50914&autoplay=true`,
-  },
-  {
-    id: 'vidy',
-    name: 'Olympius (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.vidy.st/tv/${id}/${s}/${e}?color=e50914&autoplay=true`
-        : `https://www.vidy.st/movie/${id}?color=e50914&autoplay=true`,
-  },
-  {
-    id: 'atlantic',
-    name: 'Atlantis (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://atlantic.st/embed/tv/${id}/${s}/${e}`
-        : `https://atlantic.st/embed/movie/${id}`,
-  },
-  {
-    id: 'vidbolt',
-    name: 'Excalibur (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidbolt.xyz/embed/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
-        : `https://vidbolt.xyz/embed/movie/${id}?theme=e50914&autoPlay=true`,
-  },
-  {
-    id: 'vidly',
-    name: 'Valhalla (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidly.pro/embed/tv/${id}/${s}/${e}`
-        : `https://vidly.pro/embed/movie/${id}`,
-  },
-  {
-    id: 'vidrift',
-    name: 'Titan (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://embed.vidrift.in/embed/tv/${id}/${s}/${e}?brand=4Movie&brandColor=e50914`
-        : `https://embed.vidrift.in/embed/movie/${id}?brand=4Movie&brandColor=e50914`,
-  },
-  {
-    id: 'cinezo',
-    name: 'Apollo (ads)',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?autoplay=true`
-        : `https://player.cinezo.live/embed/movie/${id}?autoplay=true`,
-  },
-]
 
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
@@ -149,7 +91,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return !DIRECT_SERVERS.some((d) => d.id === s) ? s : 'vidqueen'
+    return !DIRECT_SERVERS.some((d) => d.id === s) ? s : 'vidlink'
   })
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
   const [retryNonce, setRetryNonce] = useState(0)
@@ -244,7 +186,7 @@ export default function WatchPlayer({
       pickServer('castle')
     } else {
       manualEmbedSelectedRef.current = true
-      pickServer(lastEmbedServer || 'vidqueen')
+      pickServer(lastEmbedServer || 'vidlink')
     }
   }
 
