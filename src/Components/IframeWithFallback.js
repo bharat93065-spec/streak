@@ -302,7 +302,7 @@ export default function IframeWithFallback({
         className={`embedMirrorBarWrap ${showControls ? 'is-visible' : 'is-faded'}`}
         style={{
           position: 'absolute',
-          top: '16px',
+          top: '68px',
           left: '16px',
           zIndex: 30,
           pointerEvents: 'none',
