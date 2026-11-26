@@ -5,7 +5,6 @@ function readIsAdsOff() {
   if (typeof window === 'undefined') return false
   try {
     return (
-      localStorage.getItem('4movie_ads_off') === '1' ||
       sessionStorage.getItem('4movie_ads_off') === '1' ||
       (typeof document !== 'undefined' && document.cookie && document.cookie.indexOf('4movie_ads_off=1') !== -1)
     )
@@ -81,14 +80,16 @@ export default function AdsToggle() {
   const setAdsEnabled = (enable) => {
     if (enable === adsOn) return
     if (!enable) {
-      // Turn ads OFF -> block ads across refreshes and sessions
+      // Turn ads OFF -> temporary session-only (no permanent 1-year cookie or localStorage)
       try {
-        localStorage.setItem('4movie_ads_off', '1')
+        localStorage.removeItem('4movie_ads_off')
+        sessionStorage.setItem('4movie_session_init', '1')
         sessionStorage.setItem('4movie_ads_off', '1')
-        document.cookie = '4movie_ads_off=1; path=/; max-age=31536000; SameSite=Lax'
+        // Pure session cookie: omitting max-age and expires discards it when browser session closes
+        document.cookie = '4movie_ads_off=1; path=/; SameSite=Lax'
       } catch {}
       setAdsOn(false)
-      showFeedback('Ads Free enabled')
+      showFeedback('Ads Free enabled (session only)')
 
       // Unregister any lingering service workers from ad networks
       if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
@@ -118,7 +119,12 @@ export default function AdsToggle() {
       try {
         localStorage.removeItem('4movie_ads_off')
         sessionStorage.removeItem('4movie_ads_off')
-        document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
+        const d = typeof window !== 'undefined' ? window.location.hostname : ''
+        document.cookie = '4movie_ads_off=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+        if (d) {
+          document.cookie = '4movie_ads_off=; path=/; domain=' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+          document.cookie = '4movie_ads_off=; path=/; domain=.' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+        }
       } catch {}
       setAdsOn(true)
       showFeedback('Ads enabled')

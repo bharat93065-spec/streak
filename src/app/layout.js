@@ -71,10 +71,24 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: `try{
 (function(){
+  try{
+    if(!sessionStorage.getItem('4movie_ads_off')){
+      localStorage.removeItem('4movie_ads_off');
+      if(!sessionStorage.getItem('4movie_session_init')){
+        var d = window.location.hostname;
+        document.cookie = '4movie_ads_off=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+        document.cookie = '4movie_ads_off=; path=/; domain=' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+        document.cookie = '4movie_ads_off=; path=/; domain=.' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+        sessionStorage.setItem('4movie_session_init', '1');
+      }
+    } else {
+      localStorage.removeItem('4movie_ads_off');
+    }
+  }catch(e){}
+
   function isOff(){
     try{
-      return localStorage.getItem('4movie_ads_off')==='1' ||
-             sessionStorage.getItem('4movie_ads_off')==='1' ||
+      return sessionStorage.getItem('4movie_ads_off')==='1' ||
              (document.cookie && document.cookie.indexOf('4movie_ads_off=1')!==-1);
     }catch(e){ return false }
   }

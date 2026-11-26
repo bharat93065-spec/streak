@@ -166,7 +166,6 @@ export default function Settings() {
       }
 
       const isOff =
-        localStorage.getItem('4movie_ads_off') === '1' ||
         sessionStorage.getItem('4movie_ads_off') === '1' ||
         (typeof document !== 'undefined' && document.cookie && document.cookie.indexOf('4movie_ads_off=1') !== -1)
       setAdsBlocked(Boolean(isOff))
@@ -230,14 +229,20 @@ export default function Settings() {
     setAdsBlocked(next)
     try {
       if (next) {
-        localStorage.setItem('4movie_ads_off', '1')
+        localStorage.removeItem('4movie_ads_off')
+        sessionStorage.setItem('4movie_session_init', '1')
         sessionStorage.setItem('4movie_ads_off', '1')
-        document.cookie = '4movie_ads_off=1; path=/; max-age=31536000; SameSite=Lax'
-        toast.success('Ad-Shield enabled')
+        document.cookie = '4movie_ads_off=1; path=/; SameSite=Lax'
+        toast.success('Ad-Shield enabled (session only)')
       } else {
         localStorage.removeItem('4movie_ads_off')
         sessionStorage.removeItem('4movie_ads_off')
-        document.cookie = '4movie_ads_off=; path=/; max-age=0; SameSite=Lax'
+        const d = typeof window !== 'undefined' ? window.location.hostname : ''
+        document.cookie = '4movie_ads_off=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+        if (d) {
+          document.cookie = '4movie_ads_off=; path=/; domain=' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+          document.cookie = '4movie_ads_off=; path=/; domain=.' + d + '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+        }
         toast.success('Ad-Shield disabled')
       }
       window.dispatchEvent(new CustomEvent('4movie:ads-changed', { detail: { enabled: !next } }))
@@ -554,7 +559,7 @@ export default function Settings() {
                 <div className="archRow">
                   <div className="archRowInfo">
                     <span className="archRowTitle">Ad-Free Mode</span>
-                    <span className="archRowDesc">Block video popunders, third-party redirects, and banners.</span>
+                    <span className="archRowDesc">Block video popunders and third-party redirects for this browsing session.</span>
                   </div>
                   <button
                     type="button"
