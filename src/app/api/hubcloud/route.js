@@ -311,8 +311,15 @@ async function resolveProtectorToDrive(targetUrl) {
 }
 
 async function resolve4kHubStreams({ title, year, type = "movie", season = 1, episode = 1, debugLogs = [] }) {
-  const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://hubcloud-resolver.onrender.com";
-  if (externalResolver) {
+  const candidateResolvers = [
+    process.env.HUBCLOUD_RESOLVER_URL,
+    "https://4k.4movie.in",
+    "https://resolver.4movie.in",
+    "https://hubcloud-resolver.onrender.com",
+  ].filter(Boolean);
+  const resolvers = [...new Set(candidateResolvers)];
+
+  for (const externalResolver of resolvers) {
     try {
       debugLogs.push({ step: "external_resolver_start", url: externalResolver });
       const q = new URLSearchParams({
@@ -323,12 +330,12 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
         episode: String(episode),
       });
       const res = await fetch(`${externalResolver.replace(/\/+$/, "")}/resolve?${q.toString()}`, {
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(3500),
       });
       if (res.ok) {
         const data = await res.json();
         if (data.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-          debugLogs.push({ step: "external_resolver_hit", count: data.streams.length });
+          debugLogs.push({ step: "external_resolver_hit", url: externalResolver, count: data.streams.length });
           return data.streams.map((s) => ({
             ...s,
             url: (s.type === "fmp4" || s.format === "fmp4" || s.quality === "4K" || s.url?.includes("/stream?"))
@@ -341,7 +348,7 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
         }
       }
     } catch (err) {
-      debugLogs.push({ step: "external_resolver_error", error: err?.message || String(err) });
+      debugLogs.push({ step: "external_resolver_error", url: externalResolver, error: err?.message || String(err) });
     }
   }
 
@@ -623,7 +630,7 @@ export async function GET(request) {
     const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
     const cached = isFresh ? null : streamCache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL_HIT && cached.streams?.length) {
-      const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://hubcloud-resolver.onrender.com";
+      const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://4k.4movie.in";
       const formattedCachedStreams = cached.streams.map((s) => {
         if (s.quality === "4K" || s.id === "hubcloud-4k" || s.type === "fmp4") {
           const directRaw = s.rawUrl || (s.url?.includes("/stream?url=") ? decodeURIComponent(s.url.split("/stream?url=")[1]) : s.url);
@@ -632,7 +639,7 @@ export async function GET(request) {
             quality: "4K",
             type: "fmp4",
             format: "fmp4",
-            url: `${externalResolver.replace(/\/+$/, "")}/stream?url=${encodeURIComponent(directRaw)}`,
+            url: externalResolver ? `${externalResolver.replace(/\/+$/, "")}/stream?url=${encodeURIComponent(directRaw)}` : directRaw,
             rawUrl: directRaw,
           };
         }
