@@ -124,6 +124,7 @@ const TABS = [
   { id: 'playback', label: 'PLAYBACK', icon: 'play' },
   { id: 'captions', label: 'CAPTIONS', icon: 'film' },
   { id: 'sync', label: 'SYNC & DATA', icon: 'bookmark' },
+  { id: 'embed', label: 'EMBED API', icon: 'code' },
   { id: 'system', label: 'SYSTEM', icon: 'compass' },
 ]
 
@@ -141,6 +142,11 @@ export default function Settings() {
   const [listCount, setListCount] = useState(0)
   const [syncCode, setSyncCode] = useState('')
   const [importInput, setImportInput] = useState('')
+  const [embedType, setEmbedType] = useState('movie')
+  const [embedId, setEmbedId] = useState('872585')
+  const [embedSeason, setEmbedSeason] = useState('1')
+  const [embedEpisode, setEmbedEpisode] = useState('1')
+  const [embedCopied, setEmbedCopied] = useState(false)
 
   useEffect(() => {
     try {
@@ -167,6 +173,13 @@ export default function Settings() {
 
       const as = localStorage.getItem('4movie.subtitles.auto')
       if (as !== null) setAutoSubtitles(as === 'true')
+
+      if (typeof window !== 'undefined') {
+        const qTab = new URLSearchParams(window.location.search).get('tab')
+        if (qTab && TABS.some((t) => t.id === qTab)) {
+          setActiveTab(qTab)
+        }
+      }
 
       const sl = localStorage.getItem('4movie.subtitles.lang')
       if (sl) setSubLang(sl)
@@ -367,6 +380,24 @@ export default function Settings() {
       toast.success('All settings reset to defaults')
     } catch {
       /* ignore */
+    }
+  }
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in'
+  const embedUrl =
+    embedType === 'tv'
+      ? `${origin}/embed/tv/${embedId || '1399'}/${embedSeason || '1'}/${embedEpisode || '1'}`
+      : `${origin}/embed/movie/${embedId || '872585'}`
+  const embedIframe = `<iframe src="${embedUrl}" width="100%" height="100%" frameborder="0" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>`
+
+  const handleCopyEmbed = async () => {
+    try {
+      await navigator.clipboard.writeText(embedIframe)
+      setEmbedCopied(true)
+      toast.success('Embed iframe code copied!')
+      setTimeout(() => setEmbedCopied(false), 2200)
+    } catch {
+      toast.error('Failed to copy embed code')
     }
   }
 
@@ -749,7 +780,154 @@ export default function Settings() {
             </section>
           )}
 
-          {/* Tab 5: SYSTEM */}
+          {/* Tab 5: EMBED API */}
+          {activeTab === 'embed' && (
+            <section className="archSettingsPanel">
+              <div className="archPanelHeader">
+                <div>
+                  <h2 className="archPanelTitle">EMBED API &amp; IFRAMES</h2>
+                  <p className="archPanelSubtitle">Embed 4movie's high-speed video player on your website, blog, or application.</p>
+                </div>
+              </div>
+
+              <div className="archSettingsRows">
+                {/* Media Type Selector */}
+                <div className="archRow">
+                  <div className="archRowInfo">
+                    <span className="archRowTitle">Media Type</span>
+                    <span className="archRowDesc">Choose whether to embed a full movie or an episode of a TV show.</span>
+                  </div>
+                  <div className="archSegmentedGroup">
+                    <button
+                      type="button"
+                      className={`archSegmentedBtn ${embedType === 'movie' ? 'is-active' : ''}`}
+                      onClick={() => setEmbedType('movie')}
+                    >
+                      MOVIE
+                    </button>
+                    <button
+                      type="button"
+                      className={`archSegmentedBtn ${embedType === 'tv' ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setEmbedType('tv')
+                        if (embedId === '872585') setEmbedId('1399')
+                      }}
+                    >
+                      TV SHOW
+                    </button>
+                  </div>
+                </div>
+
+                {/* TMDB ID & Episode Config */}
+                <div className="archRow" style={{ alignItems: 'flex-start' }}>
+                  <div className="archRowInfo">
+                    <span className="archRowTitle">TMDB Media ID</span>
+                    <span className="archRowDesc">Enter the TheMovieDB ID of the title to stream.</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+                      <input
+                        type="text"
+                        placeholder="e.g. 872585"
+                        value={embedId}
+                        onChange={(e) => setEmbedId(e.target.value.replace(/[^0-9]/g, ''))}
+                        className="archTextInput"
+                        style={{ width: '130px' }}
+                      />
+                      {embedType === 'tv' && (
+                        <>
+                          <input
+                            type="number"
+                            placeholder="Season"
+                            min="1"
+                            value={embedSeason}
+                            onChange={(e) => setEmbedSeason(e.target.value)}
+                            className="archTextInput"
+                            style={{ width: '90px' }}
+                            title="Season Number"
+                          />
+                          <input
+                            type="number"
+                            placeholder="Episode"
+                            min="1"
+                            value={embedEpisode}
+                            onChange={(e) => setEmbedEpisode(e.target.value)}
+                            className="archTextInput"
+                            style={{ width: '90px' }}
+                            title="Episode Number"
+                          />
+                        </>
+                      )}
+                      <a
+                        href={embedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="archBtn is-primary"
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                      >
+                        PREVIEW EMBED ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Generated Iframe */}
+                <div className="archRow" style={{ alignItems: 'flex-start' }}>
+                  <div className="archRowInfo" style={{ width: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span className="archRowTitle">HTML Embed Code</span>
+                      <button
+                        type="button"
+                        className="archBtn is-primary"
+                        onClick={handleCopyEmbed}
+                      >
+                        {embedCopied ? 'COPIED TO CLIPBOARD' : 'COPY IFRAME CODE'}
+                      </button>
+                    </div>
+                    <textarea
+                      readOnly
+                      rows={3}
+                      value={embedIframe}
+                      className="archTextInput"
+                      style={{
+                        width: '100%',
+                        resize: 'none',
+                        height: '75px',
+                        fontFamily: 'monospace',
+                        fontSize: '0.82rem',
+                        lineHeight: 1.4,
+                      }}
+                      onClick={(e) => e.target.select()}
+                    />
+                  </div>
+                </div>
+
+                {/* API Reference Guide */}
+                <div className="archRow" style={{ alignItems: 'flex-start' }}>
+                  <div className="archRowInfo" style={{ width: '100%' }}>
+                    <span className="archRowTitle">API Endpoint Formats</span>
+                    <span className="archRowDesc" style={{ marginBottom: '10px', display: 'block' }}>
+                      Standard REST URLs for automated web scraping and CMS integrations:
+                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.82rem', fontFamily: 'monospace' }}>
+                      <div style={{ background: 'rgba(255,255,255,0.04)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <span style={{ color: '#94a3b8' }}># Movie Embed:</span><br />
+                        <strong style={{ color: '#38bdf8' }}>{origin}/embed/movie/:tmdb_id</strong>
+                      </div>
+                      <div style={{ background: 'rgba(255,255,255,0.04)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <span style={{ color: '#94a3b8' }}># TV Show Episode Embed:</span><br />
+                        <strong style={{ color: '#38bdf8' }}>{origin}/embed/tv/:tmdb_id/:season/:episode</strong>
+                      </div>
+                      <div style={{ background: 'rgba(255,255,255,0.04)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <span style={{ color: '#94a3b8' }}># Query Parameter Format:</span><br />
+                        <strong style={{ color: '#38bdf8' }}>{origin}/embed?tmdb=:id&amp;type=tv&amp;s=1&amp;e=1</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Tab 6: SYSTEM */}
           {activeTab === 'system' && (
             <section className="archSettingsPanel">
               <div className="archPanelHeader">
