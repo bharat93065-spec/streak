@@ -16,20 +16,25 @@ export default function ShareModal({
   genres = [],
 }) {
   const [copied, setCopied] = useState(false)
-  const [tab, setTab] = useState('qr') // 'qr' | 'link'
+  const [copiedEmbed, setCopiedEmbed] = useState(false)
+  const [tab, setTab] = useState('qr') // 'qr' | 'link' | 'embed'
   const [includeProgress, setIncludeProgress] = useState(true)
   const [url, setUrl] = useState('')
+  const [embedCode, setEmbedCode] = useState('')
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const base = window.location.origin
       let path = `/${kind}/${id}`
+      let embPath = `/embed/${kind}/${id}`
       if (includeProgress && kind === 'tv' && season && episode) {
         path += `?s=${season}&e=${episode}&play=1`
+        embPath = `/embed/tv/${id}/${season}/${episode}`
       } else if (includeProgress && kind === 'movie' && season && episode) {
         path += `?play=1`
       }
       setUrl(`${base}${path}`)
+      setEmbedCode(`<iframe src="${base}${embPath}" width="100%" height="100%" frameborder="0" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>`)
     }
   }, [isOpen, kind, id, season, episode, includeProgress])
 
@@ -60,6 +65,23 @@ export default function ShareModal({
       document.body.removeChild(input)
       setCopied(true)
       setTimeout(() => setCopied(false), 2200)
+    }
+  }
+
+  const copyEmbedToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(embedCode)
+      setCopiedEmbed(true)
+      setTimeout(() => setCopiedEmbed(false), 2200)
+    } catch {
+      const input = document.createElement('textarea')
+      input.value = embedCode
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      document.body.removeChild(input)
+      setCopiedEmbed(true)
+      setTimeout(() => setCopiedEmbed(false), 2200)
     }
   }
 
@@ -156,7 +178,7 @@ export default function ShareModal({
             onClick={() => setTab('qr')}
           >
             <Icon name="smartphone" />
-            <span>Beam to Phone (QR)</span>
+            <span>Beam (QR)</span>
           </button>
           <button
             type="button"
@@ -165,6 +187,14 @@ export default function ShareModal({
           >
             <Icon name="copy" />
             <span>Share Link</span>
+          </button>
+          <button
+            type="button"
+            className={`shareTabBtn ${tab === 'embed' ? 'is-active' : ''}`}
+            onClick={() => setTab('embed')}
+          >
+            <Icon name="code" />
+            <span>Embed Code</span>
           </button>
         </div>
 
@@ -183,6 +213,34 @@ export default function ShareModal({
               </div>
               <p className="shareQrHint">
                 Scan with your phone or tablet camera to instantly beam this {kind === 'tv' ? 'show' : 'movie'} and start watching.
+              </p>
+            </div>
+          ) : tab === 'embed' ? (
+            <div className="shareLinkView">
+              <p style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#94a3b8' }}>
+                Copy and paste this HTML code onto your website or blog to embed the clean 4movie player:
+              </p>
+              <div className="shareInputRow" style={{ alignItems: 'flex-start' }}>
+                <textarea
+                  readOnly
+                  rows={3}
+                  value={embedCode}
+                  className="shareUrlInput"
+                  style={{ resize: 'none', height: '72px', fontSize: '0.78rem', lineHeight: '1.4', fontFamily: 'monospace' }}
+                  onClick={(e) => e.target.select()}
+                />
+                <button
+                  type="button"
+                  className={`shareCopyBtn ${copiedEmbed ? 'is-copied' : ''}`}
+                  onClick={copyEmbedToClipboard}
+                  style={{ height: '72px' }}
+                >
+                  <Icon name={copiedEmbed ? 'check' : 'copy'} />
+                  <span>{copiedEmbed ? 'Copied!' : 'Copy'}</span>
+                </button>
+              </div>
+              <p style={{ margin: '8px 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+                Embed includes multi-server auto-failover, dual audio tracks, and full responsiveness.
               </p>
             </div>
           ) : (
