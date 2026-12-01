@@ -49,6 +49,17 @@ div[style*="z-index: 2147483647"] {
 .titlePage {
     animation: pageFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
 .browseHead h1,
 .listHead h1,
 .guidePage h1,

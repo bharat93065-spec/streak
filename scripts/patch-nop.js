@@ -80,7 +80,6 @@ if (fs.existsSync(routesJsonPath)) {
       '/manifest.json',
       '/sw.js',
       '/robots.txt',
-      '/sitemap.xml',
       '/pftn_8cf0cf1ffb4f6be819458d9d0b643d6c.txt',
     ];
     const existing = new Set(Array.isArray(routes.exclude) ? routes.exclude : []);

@@ -1,7 +1,11 @@
 
 export default function robots() {
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/api/", "/login"],
+    },
     sitemap: "https://4movie.in/sitemap.xml",
   };
 }

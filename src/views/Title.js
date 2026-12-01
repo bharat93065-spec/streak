@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
@@ -26,24 +26,31 @@ function posters(results) {
     .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
 }
 
-export default function Title({ kind, id: propId }) {
+export default function Title({ kind, id: propId, initialData = null }) {
   const isTv = kind === 'tv'
   const params = useParams()
   const rawId = propId || params?.id
   const id = rawId ? String(rawId).replace(/[^0-9]/g, '') : ''
   const router = useRouter()
-  const [info, setInfo] = useState(null)
-  const [recom, setRecom] = useState([])
-  const [similar, setSimilar] = useState([])
-  const [cast, setCast] = useState([])
+  const hasInitial = Boolean(
+    initialData?.info?.id &&
+    String(initialData.info.id) === String(id) &&
+    initialData.kind === kind
+  )
+  const [info, setInfo] = useState(() => (hasInitial ? initialData.info : null))
+  const [recom, setRecom] = useState(() => (hasInitial ? initialData.recom || [] : []))
+  const [similar, setSimilar] = useState(() => (hasInitial ? initialData.similar || [] : []))
+  const [cast, setCast] = useState(() => (hasInitial ? initialData.cast || [] : []))
   const [season, setSeason] = useState(1)
-  const [episodes, setEpisodes] = useState([])
+  const [episodes, setEpisodes] = useState(() => (hasInitial ? initialData.episodes || [] : []))
   const [player, setPlayer] = useState(null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
-  const [logo, setLogo] = useState(null)
+  const [logo, setLogo] = useState(() => (hasInitial ? initialData.logo || null : null))
   const [selectedPersonId, setSelectedPersonId] = useState(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const ssrHydratedKey = useRef(hasInitial ? `${kind}:${id}` : '')
+  const ssrEpisodesSeason1 = useRef(hasInitial && isTv && (initialData.episodes?.length || 0) > 0)
 
   const path = `/${kind}/${id}`
 
@@ -97,7 +104,30 @@ export default function Title({ kind, id: propId }) {
   }, [router])
 
   useEffect(() => {
+    const key = `${kind}:${id}`
+    if (
+      initialData?.info?.id &&
+      String(initialData.info.id) === String(id) &&
+      initialData.kind === kind
+    ) {
+      if (ssrHydratedKey.current !== key) {
+        ssrHydratedKey.current = key
+        ssrEpisodesSeason1.current = isTv && (initialData.episodes?.length || 0) > 0
+        setError('')
+        setInfo(initialData.info)
+        setRecom(initialData.recom || [])
+        setSimilar(initialData.similar || [])
+        setCast(initialData.cast || [])
+        setSeason(1)
+        setEpisodes(initialData.episodes || [])
+        setLogo(initialData.logo || null)
+      }
+      return
+    }
+
     let cancelled = false
+    ssrHydratedKey.current = ''
+    ssrEpisodesSeason1.current = false
     async function load() {
       setError('')
       setInfo(null)
@@ -143,10 +173,14 @@ export default function Title({ kind, id: propId }) {
     return () => {
       cancelled = true
     }
-  }, [kind, id])
+  }, [kind, id, isTv, initialData])
 
   useEffect(() => {
     if (!isTv || !info) return
+    if (season === 1 && ssrEpisodesSeason1.current && initialData?.episodes?.length) {
+      setEpisodes(initialData.episodes)
+      return
+    }
     let cancelled = false
     fetch(`${API}/tv/${id}/season/${season}`)
       .then((r) => r.json())
@@ -270,7 +304,10 @@ export default function Title({ kind, id: propId }) {
 
             <div className="titleHeroCopy">
               {logoSrc ? (
-                <img className="titleHeroLogo" src={logoSrc} alt={title} />
+                <>
+                  <h1 className="srOnly">Watch {title}{year ? ` (${year})` : ''} Free Online on 4movie</h1>
+                  <img className="titleHeroLogo" src={logoSrc} alt={title} />
+                </>
               ) : (
                 <h1 className="titleHeroTitleFallback">{title}</h1>
               )}
