@@ -9,6 +9,7 @@
     "pages:build": "node scripts/patch-nop.js && npx @cloudflare/next-on-pages && node scripts/patch-nop.js",
     "pages:deploy": "npm run pages:build && npx wrangler pages deploy .vercel/output/static --project-name 4movie-in --branch main --no-bundle",
     "worker:deploy": "npx wrangler pages deploy .vercel/output/static --project-name 4movie-in --branch main --no-bundle",
+    "short": "node scripts/generate-short.mjs",
     "postinstall": "node scripts/patch-nop.js"
   },
   "dependencies": {

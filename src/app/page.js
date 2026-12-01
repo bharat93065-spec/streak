@@ -60,17 +60,32 @@ export default function Page() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: '4movie',
-            url: 'https://4movie.in/',
-            potentialAction: {
-              '@type': 'SearchAction',
-              target: 'https://4movie.in/browse?q={query}',
-              'query-input': 'required name=query',
+          __html: JSON.stringify([
+            {
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: '4movie',
+              alternateName: ['4movie.in', '4Movie'],
+              url: 'https://4movie.in/',
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: 'https://4movie.in/browse?q={query}',
+                'query-input': 'required name=query',
+              },
             },
-          }),
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: '4movie',
+              url: 'https://4movie.in/',
+              logo: 'https://4movie.in/icon-512.png',
+              sameAs: [
+                'https://t.me/fourmovie_update',
+                'https://t.me/fourmoviesearch_bot',
+                'https://discord.gg/Q8VuMF5xKk',
+              ],
+            },
+          ]),
         }}
       />
       <HomeClient />

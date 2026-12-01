@@ -1,3 +1,5 @@
+import { generateShortsPack } from './shortsGenerator'
+
 const SITE_URL = 'https://4movie.in'
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const IMG_POSTER = 'https://image.tmdb.org/t/p/w500'
@@ -327,15 +329,18 @@ async function handleMessage(token, message) {
     })
   }
 
-  const dropMatch = text.match(/^\/drop(?:@\w+)?(?:\s+(.+))?$/i)
-  if (dropMatch && message.chat.type === 'private') {
+  const isTelegramAdminUser = (uid) => {
     const allowedAdmins = String(process.env.TELEGRAM_ADMIN_IDS || '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
-    const senderId = String(message?.from?.id || '')
+    return Boolean(uid && allowedAdmins.length && allowedAdmins.includes(String(uid)))
+  }
+
+  const dropMatch = text.match(/^\/drop(?:@\w+)?(?:\s+(.+))?$/i)
+  if (dropMatch && message.chat.type === 'private') {
     const channelId = process.env.TELEGRAM_CHANNEL_ID || ''
-    if (!allowedAdmins.length || !allowedAdmins.includes(senderId)) {
+    if (!isTelegramAdminUser(message?.from?.id)) {
       return tgCall(token, 'sendMessage', {
         chat_id: chatId,
         text: '⛔ Admin access required (`TELEGRAM_ADMIN_IDS`). Run /whoami to check your User ID.',
@@ -378,6 +383,40 @@ async function handleMessage(token, message) {
         ? `✅ Posted <b>${escapeHtml(picked.title)}</b> (${escapeHtml(picked.year || 'N/A')}) to ${escapeHtml(channelId)}`
         : `❌ Failed: ${escapeHtml(dropRes.telegramError || dropRes.error || 'Unknown error')}`,
       parse_mode: 'HTML',
+    })
+  }
+
+  const shortsMatch = text.match(/^\/shorts(?:@\w+)?(?:\s+(.+))?$/i)
+  if (shortsMatch && message.chat.type === 'private') {
+    if (!isTelegramAdminUser(message?.from?.id)) {
+      return tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: '⛔ Admin access required (`TELEGRAM_ADMIN_IDS`). Run /whoami to check your User ID.',
+      })
+    }
+    const arg = String(shortsMatch[1] || 'trending').trim().toLowerCase()
+    const validModes = new Set(['trending', 'hindi', 'kdrama', 'anime'])
+    const idSpec = arg.match(/^(?:(movie|tv):)?(\d+)$/)
+    const packs = idSpec
+      ? await generateShortsPack({ kind: idSpec[1] || 'movie', tmdbId: idSpec[2], count: 1 })
+      : await generateShortsPack({ mode: validModes.has(arg) ? arg : 'trending', count: 1 })
+
+    const p = packs[0]
+    if (!p) {
+      return tgCall(token, 'sendMessage', { chat_id: chatId, text: 'Could not generate Shorts pack.' })
+    }
+    const msgText =
+      `🎥 <b>Shorts / Reels Pack (${escapeHtml(p.item.title)})</b>\n\n` +
+      `<b>Hook Overlay:</b> <code>${escapeHtml(p.hook)}</code>\n\n` +
+      `<b>YouTube Title:</b>\n<code>${escapeHtml(p.youtubeTitle)}</code>\n\n` +
+      `<b>Reels Caption:</b>\n<pre>${escapeHtml(p.reelsCaption)}</pre>\n\n` +
+      `<b>Pinned Comment:</b>\n<pre>${escapeHtml(p.pinnedComment)}</pre>`
+
+    return tgCall(token, 'sendMessage', {
+      chat_id: chatId,
+      text: msgText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
     })
   }
 
