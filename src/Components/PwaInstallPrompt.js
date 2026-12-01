@@ -49,10 +49,16 @@ export default function PwaInstallPrompt() {
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
     window.addEventListener('appinstalled', onInstalled)
 
-    // Show retention + Telegram / Install card after short engagement delay
-    showTimer = window.setTimeout(() => {
-      setVisible(true)
-    }, 4500)
+    // Show retention + Telegram / Install card after short engagement delay (or scroll)
+    const reveal = () => setVisible(true)
+    const onScroll = () => {
+      if (window.scrollY > 160) {
+        reveal()
+        window.removeEventListener('scroll', onScroll)
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    showTimer = window.setTimeout(reveal, 8000)
 
     const checkPlayer = () => {
       setPlayerActive(Boolean(document.querySelector('.Player.is-open')))
@@ -63,6 +69,7 @@ export default function PwaInstallPrompt() {
 
     return () => {
       if (showTimer) window.clearTimeout(showTimer)
+      window.removeEventListener('scroll', onScroll)
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
       obs.disconnect()
@@ -71,14 +78,16 @@ export default function PwaInstallPrompt() {
 
   if (blockedRoute || !visible || playerActive) return null
 
-  const dismiss = () => {
+  const dismiss = (e) => {
+    if (e) e.stopPropagation()
     setVisible(false)
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()))
     } catch {}
   }
 
-  const handleInstallClick = async () => {
+  const handleInstallClick = async (e) => {
+    if (e) e.stopPropagation()
     if (deferredPrompt) {
       try {
         await deferredPrompt.prompt()
@@ -91,12 +100,6 @@ export default function PwaInstallPrompt() {
       return
     }
 
-    if (isIos) {
-      setIosTipOpen((v) => !v)
-      return
-    }
-
-    // Fallback: toggle browser bookmark/install instructions
     setIosTipOpen((v) => !v)
   }
 
@@ -120,12 +123,12 @@ export default function PwaInstallPrompt() {
             src="/icon-192.png"
             alt="4movie app icon"
             className="pwaPromptIcon"
-            width={40}
-            height={40}
+            width={36}
+            height={36}
           />
           <div className="pwaPromptCopy">
-            <strong>Watch 4movie App-Style</strong>
-            <span>Get daily HD/4K drops on Telegram or add 4movie to your home screen.</span>
+            <strong>4movie App &amp; Daily Drops</strong>
+            <span>Install for 1-tap launch or join Telegram.</span>
           </div>
         </div>
 
@@ -142,6 +145,7 @@ export default function PwaInstallPrompt() {
             rel="noopener noreferrer"
             data-allow-external="true"
             className="pwaPromptBtn is-telegram"
+            onClick={(e) => e.stopPropagation()}
           >
             <Icon name="telegram" size={14} />
             <span>@fourmovie_update</span>
@@ -151,8 +155,9 @@ export default function PwaInstallPrompt() {
             target="_blank"
             rel="noopener noreferrer"
             data-allow-external="true"
-            className="pwaPromptBtn is-bot"
+            className="pwaPromptBtn is-bot pwaPromptDesktopOnly"
             title="Search any movie on Telegram"
+            onClick={(e) => e.stopPropagation()}
           >
             <Icon name="search" size={14} />
             <span>Search Bot</span>

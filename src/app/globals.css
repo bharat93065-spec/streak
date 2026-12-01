@@ -13689,6 +13689,13 @@ body:has(:fullscreen) .HeaderNav {
         width: auto;
         max-width: none;
         bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+        z-index: 1001;
+    }
+    .pwaPromptCard {
+        padding: 11px 13px;
+    }
+    .pwaPromptDesktopOnly {
+        display: none;
     }
 }
 
