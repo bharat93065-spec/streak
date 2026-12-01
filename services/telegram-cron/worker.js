@@ -29,9 +29,9 @@ export default {
       service: 'fourmovie-telegram-cron',
       schedules: [
         { cron: '30 4 * * *', ist: '10:00 AM IST daily', mode: 'trending', count: 2, indexNow: true },
-        { cron: '30 9 * * 5,6,0', ist: '03:00 PM IST Fri/Sat/Sun', mode: 'fresh', count: 2, indexNow: false },
+        { cron: '30 9 * * FRI-SUN', ist: '03:00 PM IST Fri-Sun', mode: 'fresh', count: 2, indexNow: false },
         { cron: '30 13 * * *', ist: '07:00 PM IST daily', mode: 'hindi', count: 1, indexNow: false },
-        { cron: '0 16 * * 5,6', ist: '09:30 PM IST Fri/Sat', mode: 'fresh', count: 1, indexNow: false },
+        { cron: '0 16 * * FRI,SAT', ist: '09:30 PM IST Fri/Sat', mode: 'fresh', count: 1, indexNow: false },
       ],
     })
   },
@@ -44,10 +44,10 @@ export default {
     if (event.cron === '30 13 * * *') {
       mode = 'hindi'
       count = 1
-    } else if (event.cron === '30 9 * * 5,6,0') {
+    } else if (event.cron === '30 9 * * FRI-SUN') {
       mode = 'fresh'
       count = 2
-    } else if (event.cron === '0 16 * * 5,6') {
+    } else if (event.cron === '0 16 * * FRI,SAT') {
       mode = 'fresh'
       count = 1
     } else {

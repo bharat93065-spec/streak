@@ -11,4 +11,4 @@ SITE_URL = "https://4movie.in"
 # 09:30 UTC = 03:00 PM IST Fri/Sat/Sun (Weekend new/fresh releases)
 # 13:30 UTC = 07:00 PM IST daily (Hindi & Dual-Audio picks)
 # 16:00 UTC = 09:30 PM IST Fri/Sat (Prime-time weekend release surge)
-crons = ["30 4 * * *", "30 9 * * 5,6,0", "30 13 * * *", "0 16 * * 5,6"]
+crons = ["30 4 * * *", "30 9 * * FRI-SUN", "30 13 * * *", "0 16 * * FRI,SAT"]
