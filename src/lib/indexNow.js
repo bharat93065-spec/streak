@@ -3,7 +3,11 @@ import { getFreshEntries, getStaticEntries } from './sitemapXml'
 export const INDEXNOW_HOST = '4movie.in'
 export const INDEXNOW_KEY = '46d40c22feb93a9088ae4f06c1b61f53'
 export const INDEXNOW_KEY_LOCATION = `https://${INDEXNOW_HOST}/${INDEXNOW_KEY}.txt`
-const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow'
+const INDEXNOW_ENDPOINTS = [
+  'https://www.bing.com/indexnow',
+  'https://api.indexnow.org/indexnow',
+  'https://yandex.com/indexnow',
+]
 
 function sanitizeUrlList(urls) {
   const clean = []
@@ -42,30 +46,49 @@ export async function submitIndexNow(explicitUrls = []) {
     return { ok: false, status: 400, submitted: 0, error: 'No valid 4movie.in URLs to submit' }
   }
 
-  const res = await fetch(INDEXNOW_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'User-Agent': '4movie-indexnow/1.0',
-    },
-    body: JSON.stringify({
-      host: INDEXNOW_HOST,
-      key: INDEXNOW_KEY,
-      keyLocation: INDEXNOW_KEY_LOCATION,
-      urlList,
-    }),
-    signal: AbortSignal.timeout(10000),
+  const payload = JSON.stringify({
+    host: INDEXNOW_HOST,
+    key: INDEXNOW_KEY,
+    keyLocation: INDEXNOW_KEY_LOCATION,
+    urlList,
   })
 
-  const body = await res.text().catch(() => '')
-  // IndexNow returns 200 (OK) or 202 (Accepted, key verification pending)
-  const ok = res.status === 200 || res.status === 202
+  const attempts = []
+  for (const endpoint of INDEXNOW_ENDPOINTS) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Accept': 'application/json, text/plain, */*',
+        },
+        body: payload,
+        signal: AbortSignal.timeout(5000),
+      })
+      const body = await res.text().catch(() => '')
+      const ok = res.status === 200 || res.status === 202
+      attempts.push({ endpoint, status: res.status, ok, responseText: body ? body.slice(0, 160) : null })
+      if (ok) {
+        return {
+          ok: true,
+          endpoint,
+          status: res.status,
+          submitted: urlList.length,
+          keyLocation: INDEXNOW_KEY_LOCATION,
+          sample: urlList.slice(0, 5),
+          attempts,
+        }
+      }
+    } catch (err) {
+      attempts.push({ endpoint, ok: false, error: err?.message || String(err) })
+    }
+  }
+
   return {
-    ok,
-    status: res.status,
-    submitted: urlList.length,
+    ok: false,
+    status: 502,
+    submitted: 0,
     keyLocation: INDEXNOW_KEY_LOCATION,
-    sample: urlList.slice(0, 5),
-    responseText: body ? body.slice(0, 200) : null,
+    attempts,
   }
 }
