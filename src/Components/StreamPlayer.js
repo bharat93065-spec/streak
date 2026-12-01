@@ -889,21 +889,60 @@ export default function StreamPlayer({
       },
     })
 
+    const ASPECT_MODES = [
+      { html: 'Default (Fit)', value: 'default', kind: 'ratio' },
+      { html: 'Fill Screen (Crop)', value: 'cover', kind: 'fit' },
+      { html: '16:9 (Widescreen)', value: '16:9', kind: 'ratio' },
+      { html: 'Cinema Zoom (1.18×)', value: 'zoom', kind: 'fit' },
+      { html: 'Stretch (Full)', value: 'fill', kind: 'fit' },
+      { html: '4:3 (Classic TV)', value: '4:3', kind: 'ratio' },
+      { html: '21:9 (Ultrawide)', value: '21:9', kind: 'ratio' },
+    ]
+    let savedAspect = 'default'
+    try {
+      const stored = localStorage.getItem('streak.aspectRatio')
+      if (stored && ASPECT_MODES.some((m) => m.value === stored)) savedAspect = stored
+    } catch {}
+    let currentAspect = savedAspect
+
+    const applyAspectMode = (value, showNotice = true) => {
+      const mode = ASPECT_MODES.find((m) => m.value === value) || ASPECT_MODES[0]
+      currentAspect = mode.value
+      try { localStorage.setItem('streak.aspectRatio', mode.value) } catch {}
+      if (!art || art.isDestroy) return
+      const playerEl = art.template?.$player
+      const wasNoticeVisible = Boolean(art.notice?.show)
+      if (mode.kind === 'fit') {
+        if (art.aspectRatio !== 'default') art.aspectRatio = 'default'
+        if (playerEl) playerEl.dataset.videoFit = mode.value
+      } else {
+        if (playerEl) delete playerEl.dataset.videoFit
+        if (mode.value !== 'default' || art.aspectRatio !== 'default') {
+          art.aspectRatio = mode.value
+        }
+      }
+      try { art.setting?.update?.({ name: 'aspect-ratio', tooltip: mode.html }) } catch {}
+      if (showNotice && art.notice) {
+        art.notice.show = `Aspect Ratio: ${mode.html}`
+      } else if (!showNotice && !wasNoticeVisible && art.notice) {
+        art.notice.show = ''
+      }
+    }
+
     // In-Player Aspect Ratio Selector (Nested inside Settings)
+    const activeAspectObj = ASPECT_MODES.find((m) => m.value === currentAspect) || ASPECT_MODES[0]
     settingsList.push({
       name: 'aspect-ratio',
       width: 280,
       html: 'Aspect Ratio',
-      tooltip: 'Default',
-      selector: [
-        { html: 'Default', value: 'default', default: true },
-        { html: '16:9', value: '16:9' },
-        { html: '4:3', value: '4:3' },
-      ],
+      tooltip: activeAspectObj.html,
+      selector: ASPECT_MODES.map((m) => ({
+        html: m.html,
+        value: m.value,
+        default: m.value === currentAspect,
+      })),
       onSelect(item) {
-        if (art) {
-          art.aspectRatio = item.value
-        }
+        applyAspectMode(item.value, true)
         return item.html
       },
     })
@@ -943,7 +982,24 @@ export default function StreamPlayer({
       })
     }
 
-    const controlsList = []
+    const cycleAspectMode = () => {
+      const idx = ASPECT_MODES.findIndex((m) => m.value === currentAspect)
+      const nextMode = ASPECT_MODES[(idx + 1) % ASPECT_MODES.length]
+      applyAspectMode(nextMode.value, true)
+    }
+
+    const controlsList = [
+      {
+        name: 'aspect_cycle',
+        position: 'right',
+        index: 25,
+        tooltip: 'Aspect Ratio (A)',
+        html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 9H5v2"/><path d="M17 15h2v-2"/><path d="M17 9h2v2"/><path d="M7 15H5v-2"/></svg>',
+        click() {
+          cycleAspectMode()
+        },
+      },
+    ]
     if (next && onNext) {
       controlsList.push({
         name: 'next_ep_btn',
@@ -1731,14 +1787,24 @@ export default function StreamPlayer({
     }, 6000)
     art.__startupWatchdog = startupWatchdog
 
-    // Keep Artplayer responsive to mobile orientation changes and window resizes
+    // Keep Artplayer responsive to mobile orientation changes, fullscreen toggles, and window resizes
     const handleResize = () => {
       if (art && !art.isDestroy) {
         try { art.resize() } catch {}
+        applyAspectMode(currentAspect, false)
+      }
+    }
+    const handleAspectHotkey = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'a' || e.key === 'A')) {
+        e.preventDefault()
+        cycleAspectMode()
       }
     }
     window.addEventListener('resize', handleResize)
     window.addEventListener('orientationchange', handleResize)
+    document.addEventListener('fullscreenchange', handleResize)
+    window.addEventListener('keydown', handleAspectHotkey)
     let ro = null
     if (typeof ResizeObserver !== 'undefined' && el.current) {
       ro = new ResizeObserver(() => {
@@ -1749,6 +1815,7 @@ export default function StreamPlayer({
 
     art.on('ready', () => {
       handleResize()
+      applyAspectMode(currentAspect, false)
       if (art.video && art.video.paused) {
         art.play().catch(() => {
           if (art.video) {
@@ -2090,6 +2157,8 @@ export default function StreamPlayer({
       if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('orientationchange', handleResize)
+      document.removeEventListener('fullscreenchange', handleResize)
+      window.removeEventListener('keydown', handleAspectHotkey)
       if (ro) {
         try { ro.disconnect() } catch {}
       }

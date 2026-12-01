@@ -2232,7 +2232,7 @@ a {
     min-height: 62vh;
     margin: 0 0 4vh;
     background-size: cover;
-    background-position: center 25%;
+    background-position: center 15%;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -2557,19 +2557,63 @@ body:has(:fullscreen) .HeaderNav {
     overflow: hidden !important;
 }
 .streamPlayer .art-video-player {
+    position: relative !important;
     width: 100% !important;
     height: 100% !important;
     max-width: 100vw !important;
     max-height: 100dvh !important;
+    overflow: hidden !important;
 }
-.streamPlayer .art-video-player video,
-.streamPlayer video,
-.streamPlayer .art-video {
+.streamPlayer .art-video-player:not([data-aspect-ratio]):not([data-video-fit]) video,
+.streamPlayer .art-video-player:not([data-aspect-ratio]):not([data-video-fit]) .art-video {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
     max-height: 100% !important;
     object-fit: contain !important;
+    transform: none !important;
+}
+.streamPlayer .art-video-player[data-aspect-ratio] video,
+.streamPlayer .art-video-player[data-aspect-ratio] .art-video {
+    inset: 0 !important;
+    margin: auto !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: fill !important;
+    transform: none !important;
+}
+.streamPlayer .art-video-player[data-video-fit="cover"] video,
+.streamPlayer .art-video-player[data-video-fit="cover"] .art-video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important;
+    transform: none !important;
+}
+.streamPlayer .art-video-player[data-video-fit="fill"] video,
+.streamPlayer .art-video-player[data-video-fit="fill"] .art-video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: fill !important;
+    transform: none !important;
+}
+.streamPlayer .art-video-player[data-video-fit="zoom"] video,
+.streamPlayer .art-video-player[data-video-fit="zoom"] .art-video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    transform: scale(1.18) !important;
+    transform-origin: center center !important;
+}
+@media (min-width: 1600px) {
+    .streamPlayer .art-video-player {
+        --art-subtitle-font-size: 28px;
+    }
 }
 .streamPlayer .art-subtitle {
     z-index: 20 !important;
@@ -7049,6 +7093,7 @@ body:has(:fullscreen) .HeaderNav {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center 18%;
 }
 .castDetails {
     display: flex;
