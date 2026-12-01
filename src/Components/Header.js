@@ -95,6 +95,19 @@ function HeaderNavLinks({ onSearchClick }) {
                             </Link>
 
                             <a
+                                href="https://t.me/fourmovie_update"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-allow-external="true"
+                                className="elianActionBtn elianDiscordBtn"
+                                aria-label="Telegram Channel"
+                                title="Daily Drops on Telegram (@fourmovie_update)"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <Icon name="telegram" />
+                            </a>
+
+                            <a
                                 href="https://discord.gg/Q8VuMF5xKk"
                                 target="_blank"
                                 rel="noopener noreferrer"

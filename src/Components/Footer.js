@@ -38,6 +38,24 @@ export default function Footer({ style }) {
                 Get help
               </button>
               <a
+                href="https://t.me/fourmovie_update"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-allow-external="true"
+                className="footerLink"
+              >
+                Telegram
+              </a>
+              <a
+                href="https://t.me/fourmoviesearch_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-allow-external="true"
+                className="footerLink"
+              >
+                Search Bot
+              </a>
+              <a
                 href="https://discord.gg/Q8VuMF5xKk"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -113,6 +131,17 @@ export default function Footer({ style }) {
                     Having trouble with streaming or playback? Try switching between servers (EARTH, MOON, MARS, JUPITER) using the server selector in the player.
                   </p>
                   <p style={{ marginTop: '12px' }}>
+                    Join our Telegram channel for daily 4K/HD movie drops, or search anytime via our bot:
+                  </p>
+                  <p style={{ marginTop: '8px', display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
+                    <a href="https://t.me/fourmovie_update" target="_blank" rel="noopener noreferrer" data-allow-external="true" style={{ color: '#38bdf8', fontWeight: '600', textDecoration: 'underline' }}>
+                      @fourmovie_update
+                    </a>
+                    <a href="https://t.me/fourmoviesearch_bot" target="_blank" rel="noopener noreferrer" data-allow-external="true" style={{ color: '#38bdf8', fontWeight: '600', textDecoration: 'underline' }}>
+                      @fourmoviesearch_bot
+                    </a>
+                  </p>
+                  <p style={{ marginTop: '12px' }}>
                     Join our Discord community for instant updates, movie requests, and broken link reports:
                   </p>
                   <p style={{ marginTop: '8px' }}>
@@ -157,6 +186,7 @@ export default function Footer({ style }) {
                     <li><strong>https://4movie.in</strong> (Primary Domain)</li>
                     <li><strong>https://www.4movie.in</strong> (Main Mirror)</li>
                     <li><strong>https://streak-app.pages.dev</strong> (Cloudflare Direct Mirror)</li>
+                    <li><strong><a href="https://t.me/fourmovie_update" target="_blank" rel="noopener noreferrer" data-allow-external="true" style={{ color: '#38bdf8' }}>t.me/fourmovie_update</a></strong> (Telegram Channel for Domain & Drop Alerts)</li>
                   </ul>
                   <p style={{ marginTop: '10px', color: '#9ca3af', fontSize: '0.85rem' }}>
                     Beware of unofficial clones or phishing mirrors asking for credentials or payments.

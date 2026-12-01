@@ -13527,3 +13527,169 @@ body:has(:fullscreen) .HeaderNav {
     }
 }
 
+/* ============================================================
+   PWA Install + Telegram Retention Prompt
+   ============================================================ */
+.pwaPromptDock {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 950;
+    max-width: 360px;
+    width: calc(100% - 40px);
+    animation: pwaSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pwaSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pwaPromptCard {
+    position: relative;
+    background: rgba(14, 16, 24, 0.92);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+}
+
+.pwaPromptClose {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pwaPromptClose:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.pwaPromptRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 24px;
+}
+
+.pwaPromptIcon {
+    border-radius: 10px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pwaPromptCopy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pwaPromptCopy strong {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+}
+
+.pwaPromptCopy span {
+    font-size: 0.76rem;
+    line-height: 1.35;
+    color: #94a3b8;
+}
+
+.pwaPromptActions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pwaPromptBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.pwaPromptBtn:hover {
+    transform: translateY(-1px);
+}
+
+.pwaPromptBtn.is-install {
+    background: #ffffff;
+    color: #090a0f;
+    border-color: #ffffff;
+}
+
+.pwaPromptBtn.is-telegram {
+    background: rgba(14, 165, 233, 0.18);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.38);
+}
+
+.pwaPromptBtn.is-telegram:hover {
+    background: rgba(14, 165, 233, 0.28);
+    color: #e0f2fe;
+}
+
+.pwaPromptBtn.is-bot {
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+}
+
+.pwaPromptBtn.is-bot:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.pwaPromptGuide {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    font-size: 0.74rem;
+    line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+    .pwaPromptDock {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+
