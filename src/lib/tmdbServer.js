@@ -21,7 +21,31 @@ async function fetchTmdbJson(path, params = {}, timeoutMs = 4500) {
   const apiKey = process.env.TMDB_API_KEY
   if (!apiKey) return null
   try {
-    const url = new URL(`${TMDB_BASE}/${path.replace(/^\/+/, '')}`)
+    const cleanPath = path.replace(/^\/+/, '')
+    const publicQs = new URLSearchParams()
+    publicQs.set('include_adult', 'false')
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') {
+        publicQs.set(k, String(v))
+      }
+    }
+    publicQs.sort()
+
+    const cache = typeof caches !== 'undefined' ? caches.default : null
+    const cacheKey = cache
+      ? new Request(`https://4movie.in/__ssr_tmdb/${cleanPath}?${publicQs.toString()}`, { method: 'GET' })
+      : null
+
+    if (cache && cacheKey) {
+      try {
+        const hit = await cache.match(cacheKey)
+        if (hit) {
+          return await hit.json()
+        }
+      } catch {}
+    }
+
+    const url = new URL(`${TMDB_BASE}/${cleanPath}`)
     url.searchParams.set('api_key', apiKey)
     url.searchParams.set('include_adult', 'false')
     for (const [k, v] of Object.entries(params)) {
@@ -31,11 +55,27 @@ async function fetchTmdbJson(path, params = {}, timeoutMs = 4500) {
     }
     const res = await fetch(url.href, {
       headers: { Accept: 'application/json', 'User-Agent': '4movie-ssr/1.0' },
-      next: { revalidate: 86400 },
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!res.ok) return null
-    return await res.json()
+    const data = await res.json()
+
+    if (cache && cacheKey && data && !data.adult) {
+      try {
+        await cache.put(
+          cacheKey,
+          new Response(JSON.stringify(data), {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'public, max-age=86400',
+            },
+          })
+        )
+      } catch {}
+    }
+
+    return data
   } catch {
     return null
   }
