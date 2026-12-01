@@ -81,6 +81,7 @@ if (fs.existsSync(routesJsonPath)) {
       '/sw.js',
       '/robots.txt',
       '/pftn_8cf0cf1ffb4f6be819458d9d0b643d6c.txt',
+      '/46d40c22feb93a9088ae4f06c1b61f53.txt',
     ];
     const existing = new Set(Array.isArray(routes.exclude) ? routes.exclude : []);
     for (const p of staticExcludes) existing.add(p);
