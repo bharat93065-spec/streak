@@ -21,12 +21,15 @@ function loadEnvLocal() {
 }
 
 function parseArgs(argv) {
-  const opts = { mode: 'trending', kind: 'movie', tmdbId: null, tts: false }
+  const opts = { mode: 'trending', kind: 'movie', tmdbId: null, tts: false, count: 1, all: false, force: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--mode' && argv[i + 1]) opts.mode = argv[++i]
     else if (a === '--tmdb' && argv[i + 1]) opts.tmdbId = argv[++i]
     else if (a === '--kind' && argv[i + 1]) opts.kind = argv[++i]
+    else if (a === '--count' && argv[i + 1]) opts.count = Math.min(Math.max(Number(argv[++i]) || 1, 1), 5)
+    else if (a === '--all') opts.all = true
+    else if (a === '--force') opts.force = true
     else if (a === '--tts') opts.tts = true
   }
   return opts
@@ -46,11 +49,23 @@ function escHtml(s) {
     .replace(/"/g, '&quot;')
 }
 
-async function downloadFile(url, dest) {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Failed downloading ${url} (${res.status})`)
-  const buf = Buffer.from(await res.arrayBuffer())
-  fs.writeFileSync(dest, buf)
+async function downloadFile(url, dest, retries = 3) {
+  let lastErr = null
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000) })
+      if (!res.ok) throw new Error(`Failed downloading ${url} (${res.status})`)
+      const buf = Buffer.from(await res.arrayBuffer())
+      fs.writeFileSync(dest, buf)
+      return
+    } catch (err) {
+      lastErr = err
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, attempt * 1500))
+      }
+    }
+  }
+  throw lastErr
 }
 
 function mainHtmlOverlay({ pack, posterDataUri }) {
@@ -378,28 +393,17 @@ function ctaSceneHtml({ pack, backdropDataUri }) {
 </html>`
 }
 
-async function run() {
-  loadEnvLocal()
-  if (!process.env.TMDB_API_KEY) {
-    console.error('Missing TMDB_API_KEY in environment or .env.local')
-    process.exit(1)
-  }
-
-  const opts = parseArgs(process.argv.slice(2))
-  const packs = await generateShortsPack({
-    mode: opts.mode,
-    tmdbId: opts.tmdbId,
-    kind: opts.kind,
-    count: 1,
-  })
-  const pack = packs[0]
-  if (!pack) {
-    console.error('Could not fetch a TMDB title for Shorts generation.')
-    process.exit(1)
-  }
-
+async function renderShort(browser, pack, opts) {
   const slug = `${pack.item.kind}-${pack.item.id}-${pack.item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
   const outDir = path.join(ROOT, 'output/shorts')
+  const mp4Path = path.join(outDir, `${slug}.mp4`)
+  const txtPath = path.join(outDir, `${slug}.txt`)
+
+  if (!opts.force && fs.existsSync(mp4Path) && fs.existsSync(txtPath)) {
+    console.log(`Skipping existing 9:16 Short: ${pack.item.title} [${pack.mode}]`)
+    return { ok: true, skipped: true, mode: pack.mode, title: pack.item.title, mp4Path, txtPath, youtubeTitle: pack.youtubeTitle }
+  }
+
   const tmpDir = path.join(ROOT, 'output/shorts/.tmp', slug)
   fs.mkdirSync(outDir, { recursive: true })
   fs.mkdirSync(tmpDir, { recursive: true })
@@ -409,8 +413,6 @@ async function run() {
   const overlayPng = path.join(tmpDir, 'overlay.png')
   const ctaPng = path.join(tmpDir, 'cta.png')
   const voiceWav = path.join(tmpDir, 'voice.aiff')
-  const mp4Path = path.join(outDir, `${slug}.mp4`)
-  const txtPath = path.join(outDir, `${slug}.txt`)
 
   console.log(`Generating 9:16 Short for: ${pack.item.title} (${pack.item.year || 'N/A'}) [${pack.mode}]`)
   await Promise.all([
@@ -421,16 +423,15 @@ async function run() {
   const backdropDataUri = `data:image/jpeg;base64,${fs.readFileSync(backdropPath).toString('base64')}`
   const posterDataUri = `data:image/jpeg;base64,${fs.readFileSync(posterPath).toString('base64')}`
 
-  const browser = await chromium.launch({ headless: true })
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } })
   try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } })
     await page.setContent(mainHtmlOverlay({ pack, posterDataUri }))
     await page.screenshot({ path: overlayPng, omitBackground: true })
 
     await page.setContent(ctaSceneHtml({ pack, backdropDataUri }))
     await page.screenshot({ path: ctaPng })
   } finally {
-    await browser.close()
+    await page.close()
   }
 
   let hasTts = false
@@ -462,10 +463,14 @@ async function run() {
     ffArgs.push('-f', 'lavfi', '-t', '15.05', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100')
   }
 
+  const audioMapFilter = hasTts
+    ? '[3:a]apad=whole_dur=15.05[aout]'
+    : '[3:a]anull[aout]'
+
   ffArgs.push(
-    '-filter_complex', filter,
+    '-filter_complex', `${filter};${audioMapFilter}`,
     '-map', '[vout]',
-    '-map', '3:a',
+    '-map', '[aout]',
     '-c:v', 'libx264',
     '-preset', 'medium',
     '-crf', '20',
@@ -505,7 +510,57 @@ async function run() {
   fs.writeFileSync(txtPath, metaTxt, 'utf8')
   fs.rmSync(tmpDir, { recursive: true, force: true })
 
-  console.log(JSON.stringify({ ok: true, mp4Path, txtPath, youtubeTitle: pack.youtubeTitle }, null, 2))
+  return { ok: true, mode: pack.mode, title: pack.item.title, mp4Path, txtPath, youtubeTitle: pack.youtubeTitle }
+}
+
+async function run() {
+  loadEnvLocal()
+  if (!process.env.TMDB_API_KEY) {
+    console.error('Missing TMDB_API_KEY in environment or .env.local')
+    process.exit(1)
+  }
+
+  const opts = parseArgs(process.argv.slice(2))
+  const modes = opts.all ? ['trending', 'hindi', 'kdrama', 'anime'] : [opts.mode]
+  const seen = new Set()
+  const packs = []
+
+  for (const mode of modes) {
+    const batch = await generateShortsPack({
+      mode,
+      tmdbId: opts.tmdbId,
+      kind: opts.kind,
+      count: opts.count,
+    })
+    for (const pack of batch) {
+      const key = `${pack.item.kind}/${pack.item.id}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      packs.push(pack)
+    }
+  }
+
+  if (!packs.length) {
+    console.error('Could not fetch any TMDB titles for Shorts generation.')
+    process.exit(1)
+  }
+
+  const browser = await chromium.launch({ headless: true })
+  const results = []
+  try {
+    for (const pack of packs) {
+      try {
+        results.push(await renderShort(browser, pack, opts))
+      } catch (err) {
+        console.error(`Failed rendering ${pack.item.title} [${pack.mode}]:`, err.message || err)
+        results.push({ ok: false, mode: pack.mode, title: pack.item.title, error: err.message || String(err) })
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+
+  console.log(JSON.stringify(results.length === 1 ? results[0] : { ok: true, count: results.length, shorts: results }, null, 2))
 }
 
 run().catch((err) => {

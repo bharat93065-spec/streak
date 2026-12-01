@@ -160,13 +160,16 @@ export async function generateShortsPack({ mode = 'trending', tmdbId = null, kin
     data = await tmdbFetch('discover/movie', {
       with_original_language: 'hi',
       sort_by: 'popularity.desc',
-      'vote_count.gte': '20',
+      'vote_count.gte': '50',
       page: 1,
     })
   } else if (mode === 'kdrama') {
     forcedKind = 'tv'
     data = await tmdbFetch('discover/tv', {
       with_original_language: 'ko',
+      with_genres: '18',
+      without_genres: '10764,10767,99',
+      'vote_count.gte': '30',
       sort_by: 'popularity.desc',
       page: 1,
     })
@@ -175,6 +178,7 @@ export async function generateShortsPack({ mode = 'trending', tmdbId = null, kin
     data = await tmdbFetch('discover/tv', {
       with_genres: '16',
       with_original_language: 'ja',
+      'vote_count.gte': '50',
       sort_by: 'popularity.desc',
       page: 1,
     })
