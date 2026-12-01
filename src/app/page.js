@@ -47,6 +47,12 @@ export default function Page() {
         <nav>
           <a href="/browse?type=movie">Movies</a>
           <a href="/browse?type=tv">TV Shows</a>
+          <a href="/movies/hindi">Hindi &amp; Bollywood Movies</a>
+          <a href="/movies/4k">4K Ultra HD Movies</a>
+          <a href="/movies/2026">New 2026 Movies</a>
+          <a href="/shows/kdrama">Korean Dramas (K-Drama)</a>
+          <a href="/shows/anime">Anime Series</a>
+          <a href="/shows/hindi">Hindi Web Series</a>
           <a href="/browse?type=movie&sort=vote_average.desc">Top Rated Movies</a>
           <a href="/browse?type=tv&sort=vote_average.desc">Top Rated Shows</a>
         </nav>

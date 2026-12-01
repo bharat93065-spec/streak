@@ -1,3 +1,5 @@
+import { getAllCollectionPaths } from './seoCollections'
+
 const SITE = 'https://4movie.in'
 const TMDB = 'https://api.themoviedb.org/3'
 
@@ -72,6 +74,11 @@ export function getStaticEntries() {
     { path: '/terms', priority: '0.3', changefreq: 'monthly' },
     { path: '/privacy', priority: '0.3', changefreq: 'monthly' },
     { path: '/dmca', priority: '0.3', changefreq: 'monthly' },
+    ...getAllCollectionPaths().map((path) => ({
+      path,
+      priority: '0.9',
+      changefreq: 'daily',
+    })),
   ]
 
   return paths.map((p) => ({
