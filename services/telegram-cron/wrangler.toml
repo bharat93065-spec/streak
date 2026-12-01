@@ -7,6 +7,8 @@ account_id = "362575d36cbd7756516734bfa48cb9f9"
 SITE_URL = "https://4movie.in"
 
 [triggers]
-# 04:30 UTC = 10:00 AM IST (Trending movies & shows)
-# 13:30 UTC = 07:00 PM IST (Hindi & Dual-Audio picks)
-crons = ["30 4 * * *", "30 13 * * *"]
+# 04:30 UTC = 10:00 AM IST daily (Trending movies & shows + IndexNow)
+# 09:30 UTC = 03:00 PM IST Fri/Sat/Sun (Weekend new/fresh releases)
+# 13:30 UTC = 07:00 PM IST daily (Hindi & Dual-Audio picks)
+# 16:00 UTC = 09:30 PM IST Fri/Sat (Prime-time weekend release surge)
+crons = ["30 4 * * *", "30 9 * * 5,6,0", "30 13 * * *", "0 16 * * 5,6"]

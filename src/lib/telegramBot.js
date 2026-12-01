@@ -318,6 +318,69 @@ async function handleMessage(token, message) {
   if (/^\/hindi(?:@\w+)?/i.test(text)) return sendFeedDigest(token, chatId, 'hindi')
   if (/^\/top(?:@\w+)?/i.test(text)) return sendFeedDigest(token, chatId, 'top')
 
+  if (/^\/whoami(?:@\w+)?/i.test(text)) {
+    const uid = message?.from?.id
+    return tgCall(token, 'sendMessage', {
+      chat_id: chatId,
+      text: `Your Telegram User ID: <code>${escapeHtml(String(uid || 'unknown'))}</code>`,
+      parse_mode: 'HTML',
+    })
+  }
+
+  const dropMatch = text.match(/^\/drop(?:@\w+)?(?:\s+(.+))?$/i)
+  if (dropMatch && message.chat.type === 'private') {
+    const allowedAdmins = String(process.env.TELEGRAM_ADMIN_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const senderId = String(message?.from?.id || '')
+    const channelId = process.env.TELEGRAM_CHANNEL_ID || ''
+    if (!allowedAdmins.length || !allowedAdmins.includes(senderId)) {
+      return tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: '⛔ Admin access required (`TELEGRAM_ADMIN_IDS`). Run /whoami to check your User ID.',
+      })
+    }
+    if (!channelId) {
+      return tgCall(token, 'sendMessage', { chat_id: chatId, text: '⚠️ TELEGRAM_CHANNEL_ID is not configured.' })
+    }
+    const arg = String(dropMatch[1] || '').trim()
+    if (!arg) {
+      return tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: 'Usage: <code>/drop Oppenheimer</code> or <code>/drop 872585</code> or <code>/drop tv:1399</code>',
+        parse_mode: 'HTML',
+      })
+    }
+    const idSpec = arg.match(/^(?:(movie|tv):)?(\d+)$/i)
+    let picked = null
+    if (idSpec) {
+      picked = await fetchTmdbSingle((idSpec[1] || 'movie').toLowerCase(), idSpec[2])
+    } else {
+      const found = await searchTmdbTitles(arg, 1)
+      picked = found[0] || null
+    }
+    if (!picked) {
+      return tgCall(token, 'sendMessage', { chat_id: chatId, text: `No TMDB match for "${arg}".` })
+    }
+    const me = await tgCall(token, 'getMe').catch(() => null)
+    const botUsername = process.env.TELEGRAM_BOT_USERNAME || me?.result?.username || ''
+    const dropRes = await postChannelDrop({
+      token,
+      channelId,
+      tmdbId: picked.id,
+      kind: picked.kind,
+      botUsername,
+    })
+    return tgCall(token, 'sendMessage', {
+      chat_id: chatId,
+      text: dropRes.ok
+        ? `✅ Posted <b>${escapeHtml(picked.title)}</b> (${escapeHtml(picked.year || 'N/A')}) to ${escapeHtml(channelId)}`
+        : `❌ Failed: ${escapeHtml(dropRes.telegramError || dropRes.error || 'Unknown error')}`,
+      parse_mode: 'HTML',
+    })
+  }
+
   if (/^\/help(?:@\w+)?/i.test(text)) {
     return tgCall(token, 'sendMessage', {
       chat_id: chatId,
@@ -394,6 +457,114 @@ function buildChannelKeyboard(item, botUsername = '') {
   return { inline_keyboard: rows }
 }
 
+async function wasRecentlyPosted(kind, id) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null
+  if (!cache) return false
+  try {
+    const key = new Request(`https://4movie.in/__tg_posted/${kind}/${id}`, { method: 'GET' })
+    return Boolean(await cache.match(key))
+  } catch {
+    return false
+  }
+}
+
+async function markRecentlyPosted(kind, id) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null
+  if (!cache) return
+  try {
+    const key = new Request(`https://4movie.in/__tg_posted/${kind}/${id}`, { method: 'GET' })
+    await cache.put(
+      key,
+      new Response('1', {
+        status: 200,
+        headers: { 'Cache-Control': 'public, max-age=1209600' },
+      })
+    )
+  } catch {}
+}
+
+async function fetchFreshReleasePool() {
+  const now = new Date()
+  const ago = new Date(now.getTime() - 45 * 86400000).toISOString().slice(0, 10)
+  const today = now.toISOString().slice(0, 10)
+
+  const [nowPlaying, recentGlobal, recentHindi, freshTv] = await Promise.all([
+    fetchTmdbFeed('movie/now_playing', 'movie', 15),
+    fetchTmdbFeed('discover/movie', 'movie', 15, {
+      'primary_release_date.gte': ago,
+      'primary_release_date.lte': today,
+      'vote_count.gte': '20',
+      sort_by: 'popularity.desc',
+    }),
+    fetchTmdbFeed('discover/movie', 'movie', 10, {
+      with_original_language: 'hi',
+      'primary_release_date.gte': ago,
+      'primary_release_date.lte': today,
+      sort_by: 'popularity.desc',
+    }),
+    fetchTmdbFeed('tv/on_the_air', 'tv', 10),
+  ])
+
+  const seen = new Set()
+  const merged = []
+  for (const item of [...nowPlaying, ...recentHindi, ...recentGlobal, ...freshTv]) {
+    const key = `${item.kind}:${item.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(item)
+  }
+  return merged
+}
+
+export async function postChannelWelcomeAndPin({ token, channelId, botUsername = '' }) {
+  const cleanBot = (botUsername || 'fourmoviesearch_bot').replace(/^@/, '')
+  const msg = await tgCall(token, 'sendMessage', {
+    chat_id: channelId,
+    text:
+      '🎬 <b>Welcome to Official 4movie.in Updates</b>\n\n' +
+      'Stream the latest Hollywood, Bollywood, K-Dramas, and Anime free in <b>HD &amp; 4K</b> with Dual Audio &amp; zero signup.\n\n' +
+      '🌐 <b>Primary Site:</b> https://4movie.in\n' +
+      '🛡 <b>Backup Mirror:</b> https://streak-app.pages.dev\n' +
+      `🤖 <b>24/7 Movie Bot:</b> @${escapeHtml(cleanBot)}\n\n` +
+      '👇 <b>Bookmark or share this channel with friends!</b>',
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: '🌐 Watch Now (4movie.in)', url: SITE_URL },
+          { text: '🔍 Search via Bot', url: `https://t.me/${cleanBot}` },
+        ],
+        [
+          { text: '🇮🇳 Hindi Movies', url: `${SITE_URL}/movies/hindi` },
+          { text: '🇰🇷 K-Drama', url: `${SITE_URL}/shows/kdrama` },
+          { text: '🐉 Anime', url: `${SITE_URL}/shows/anime` },
+        ],
+      ],
+    },
+  })
+
+  if (!msg?.ok) {
+    return { ok: false, error: msg?.description || 'Failed to send welcome message' }
+  }
+
+  let pinned = false
+  let pinError = null
+  const pinRes = await tgCall(token, 'pinChatMessage', {
+    chat_id: channelId,
+    message_id: msg.result.message_id,
+    disable_notification: true,
+  }).catch((e) => ({ ok: false, description: e?.message || 'Pin failed' }))
+
+  if (pinRes?.ok) {
+    pinned = true
+  } else {
+    pinError = pinRes?.description || 'Unable to pin (grant Pin Messages permission to bot)'
+  }
+
+  return { ok: true, messageId: msg.result.message_id, pinned, pinError }
+}
+
 export async function postChannelDrop({
   token,
   channelId,
@@ -410,6 +581,7 @@ export async function postChannelDrop({
       heading: '🚨 New Drop on 4movie.in',
       replyMarkup: buildChannelKeyboard(single, botUsername),
     })
+    if (res?.ok) await markRecentlyPosted(single.kind, single.id)
     return {
       ok: Boolean(res?.ok),
       posted: res?.ok ? [{ id: single.id, kind: single.kind, title: single.title, year: single.year }] : [],
@@ -421,7 +593,10 @@ export async function postChannelDrop({
   let pool = []
   let heading = '🔥 Trending Today on 4movie.in'
 
-  if (mode === 'hindi') {
+  if (mode === 'fresh') {
+    heading = '🚨 New Release Drop on 4movie.in'
+    pool = await fetchFreshReleasePool()
+  } else if (mode === 'hindi') {
     heading = '🇮🇳 Hindi & Dual Audio Pick'
     pool = await fetchTmdbFeed('discover/movie', 'movie', 20, {
       with_original_language: 'hi',
@@ -439,12 +614,24 @@ export async function postChannelDrop({
 
   if (!pool.length) return { ok: false, error: 'No TMDB titles fetched', posted: [] }
 
-  const now = new Date()
-  const dayOfYear = Math.floor((now - new Date(now.getUTCFullYear(), 0, 0)) / 86400000)
-  const start = (dayOfYear * safeCount) % pool.length
-  const picks = []
-  for (let i = 0; i < safeCount; i++) {
-    picks.push(pool[(start + i) % pool.length])
+  // Prefer titles not posted in the last 14 days
+  const checks = await Promise.all(pool.map((item) => wasRecentlyPosted(item.kind, item.id)))
+  const freshPool = pool.filter((_, idx) => !checks[idx])
+
+  let picks = freshPool.slice(0, safeCount)
+  if (picks.length < safeCount) {
+    const now = new Date()
+    const dayOfYear = Math.floor((now - new Date(now.getUTCFullYear(), 0, 0)) / 86400000)
+    const start = (dayOfYear * safeCount) % pool.length
+    const seenPick = new Set(picks.map((p) => `${p.kind}:${p.id}`))
+    for (let i = 0; i < pool.length && picks.length < safeCount; i++) {
+      const candidate = pool[(start + i) % pool.length]
+      const key = `${candidate.kind}:${candidate.id}`
+      if (!seenPick.has(key)) {
+        seenPick.add(key)
+        picks.push(candidate)
+      }
+    }
   }
 
   const posted = []
@@ -455,11 +642,12 @@ export async function postChannelDrop({
       replyMarkup: buildChannelKeyboard(item, botUsername),
     })
     if (res?.ok) {
+      await markRecentlyPosted(item.kind, item.id)
       posted.push({ id: item.id, kind: item.kind, title: item.title, year: item.year })
     } else {
       lastErr = res?.description || 'Telegram API error'
     }
   }
 
-  return { ok: posted.length > 0, posted, telegramError: lastErr }
+  return { ok: posted.length > 0, posted, dedupedPoolSize: freshPool.length, telegramError: lastErr }
 }

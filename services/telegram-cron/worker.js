@@ -28,16 +28,33 @@ export default {
       ok: true,
       service: 'fourmovie-telegram-cron',
       schedules: [
-        { cron: '30 4 * * *', ist: '10:00 AM IST', mode: 'trending', count: 2, indexNow: true },
-        { cron: '30 13 * * *', ist: '07:00 PM IST', mode: 'hindi', count: 1, indexNow: false },
+        { cron: '30 4 * * *', ist: '10:00 AM IST daily', mode: 'trending', count: 2, indexNow: true },
+        { cron: '30 9 * * 5,6,0', ist: '03:00 PM IST Fri/Sat/Sun', mode: 'fresh', count: 2, indexNow: false },
+        { cron: '30 13 * * *', ist: '07:00 PM IST daily', mode: 'hindi', count: 1, indexNow: false },
+        { cron: '0 16 * * 5,6', ist: '09:30 PM IST Fri/Sat', mode: 'fresh', count: 1, indexNow: false },
       ],
     })
   },
 
   async scheduled(event, env, ctx) {
-    const isEveningHindi = event.cron === '30 13 * * *'
-    const mode = isEveningHindi ? 'hindi' : 'trending'
-    const count = isEveningHindi ? 1 : 2
+    let mode = 'trending'
+    let count = 2
+    let runIndexNow = false
+
+    if (event.cron === '30 13 * * *') {
+      mode = 'hindi'
+      count = 1
+    } else if (event.cron === '30 9 * * 5,6,0') {
+      mode = 'fresh'
+      count = 2
+    } else if (event.cron === '0 16 * * 5,6') {
+      mode = 'fresh'
+      count = 1
+    } else {
+      mode = 'trending'
+      count = 2
+      runIndexNow = true
+    }
 
     const tasks = [
       callProtectedEndpoint(env, `/api/telegram/autopost?mode=${encodeURIComponent(mode)}&count=${encodeURIComponent(count)}`)
@@ -45,7 +62,7 @@ export default {
         .catch((err) => console.error(`[cron:${event.cron}:tg] error:`, err?.message || err)),
     ]
 
-    if (!isEveningHindi) {
+    if (runIndexNow) {
       tasks.push(
         callProtectedEndpoint(env, '/api/seo/indexnow?action=submit')
           .then((result) => console.log(`[cron:${event.cron}:indexnow]`, result))

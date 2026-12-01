@@ -1,4 +1,4 @@
-import { isAdminAuthorized, postChannelDrop, tgCall } from '@/lib/telegramBot'
+import { isAdminAuthorized, postChannelDrop, postChannelWelcomeAndPin, tgCall } from '@/lib/telegramBot'
 
 export const runtime = 'edge'
 export const dynamic = 'force-dynamic'
@@ -22,6 +22,7 @@ async function handleAutopost(request) {
     )
   }
 
+  const action = url.searchParams.get('action') || 'drop'
   const mode = url.searchParams.get('mode') || 'trending'
   const count = url.searchParams.get('count') || '2'
   const tmdbId = url.searchParams.get('tmdbId') || null
@@ -31,6 +32,11 @@ async function handleAutopost(request) {
   if (!botUsername) {
     const me = await tgCall(token, 'getMe').catch(() => null)
     botUsername = me?.result?.username || ''
+  }
+
+  if (action === 'pin_welcome') {
+    const welcomeRes = await postChannelWelcomeAndPin({ token, channelId, botUsername })
+    return Response.json(welcomeRes, { status: welcomeRes.ok ? 200 : 502 })
   }
 
   const result = await postChannelDrop({
