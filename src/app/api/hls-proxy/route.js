@@ -250,7 +250,7 @@ async function fetchUpstream(url, extra = {}) {
         headers,
         redirect: "follow",
         signal: AbortSignal.timeout(12000),
-        cf: { cacheTtl: 86400, cacheEverything: true },
+        ...(!extra.range ? { cf: { cacheTtl: 3600, cacheEverything: true } } : {}),
       });
       if (last.ok || last.status === 206) return last;
     } catch {
@@ -486,15 +486,26 @@ export async function GET(request) {
   }
 
   // Media segment: stream directly to player with edge caching
-  const isMp4 = parsed.pathname.endsWith(".mp4") || target.includes(".mp4");
-  const isMkv = parsed.pathname.endsWith(".mkv") || target.includes(".mkv") || target.includes("googleusercontent.com");
-  const isWebm = parsed.pathname.endsWith(".webm") || target.includes(".webm");
-  const isDirectVideo = isMp4 || isMkv || isWebm;
+  const upCt = (upstream.headers.get("content-type") || "").toLowerCase();
+  const isMp4 = parsed.pathname.endsWith(".mp4") || targetLower.includes(".mp4") || upCt.startsWith("video/mp4");
+  const isMkv = parsed.pathname.endsWith(".mkv") || targetLower.includes(".mkv") || targetLower.includes("googleusercontent.com") || upCt.includes("matroska");
+  const isWebm = parsed.pathname.endsWith(".webm") || targetLower.includes(".webm") || upCt.startsWith("video/webm");
+  const isMpegTs = upCt.includes("mp2t") || parsed.pathname.endsWith(".ts") || targetLower.includes(".ts?");
+  const clNum = Number(upstream.headers.get("content-length") || 0);
+  const isDirectVideo =
+    isMp4 ||
+    isMkv ||
+    isWebm ||
+    !isMpegTs ||
+    Boolean(rangeHeader) ||
+    clNum > 15 * 1024 * 1024;
   headers["Content-Type"] = upstream.headers.get("content-type") || (isMp4 ? "video/mp4" : (isWebm ? "video/webm" : (isMkv ? "video/x-matroska" : "video/mp2t")));
-  headers["Cache-Control"] = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
+  headers["Cache-Control"] = isDirectVideo
+    ? "public, max-age=3600, s-maxage=3600"
+    : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
-  // If a specific audio track language or audioIndex is requested and segment is MPEG-TS, prioritize it in the PMT table
-  if ((audio || audioIndex != null) && !isDirectVideo) {
+  // Only inspect PMT audio tracks on genuine MPEG-TS HLS segments (never buffer full MP4/MKV files)
+  if ((audio || audioIndex != null) && !isDirectVideo && isMpegTs) {
     const arrBuf = await upstream.arrayBuffer();
     const u8 = new Uint8Array(arrBuf);
     selectAudioTrackInTs(u8, audio, audioIndex);

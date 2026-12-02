@@ -99,7 +99,7 @@ function buildPlayUrl(rawUrl, headers = {}) {
 function normalizeStream(raw, providerId, providerLabel, idx) {
   const rawUrl = String(raw?.url || "").trim();
   if (!rawUrl.startsWith("http")) return null;
-  if (/\.html?(\?|$)/i.test(rawUrl) || /preview|greenmotors\.club|play4u\.org/i.test(rawUrl)) return null;
+  if (/\.html?(\?|$)/i.test(rawUrl) || /preview|greenmotors\.club|play4u\.org|sssrr\.org/i.test(rawUrl)) return null;
 
   const headers = raw.headers || {};
   const isM3u8 = /\.m3u8(\?|$)/i.test(rawUrl) || rawUrl.toLowerCase().includes("/hls");
