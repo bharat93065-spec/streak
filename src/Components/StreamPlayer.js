@@ -947,6 +947,52 @@ export default function StreamPlayer({
       },
     })
 
+    // Picture Brightness / Boost Selector (Never dims below 100%, boosts dark mobile/TV screens)
+    const BRIGHTNESS_MODES = [
+      { html: '100% (Original)', value: '1.0', filter: 'none' },
+      { html: '115% (Clear)', value: '1.15', filter: 'brightness(1.15)' },
+      { html: '130% (Bright TV/Mobile)', value: '1.3', filter: 'brightness(1.3)' },
+      { html: '145% (Ultra Bright)', value: '1.45', filter: 'brightness(1.45)' },
+      { html: 'Vivid (120% + Contrast)', value: 'vivid', filter: 'brightness(1.2) contrast(1.08) saturate(1.08)' },
+    ]
+    let savedBrightness = '1.0'
+    try {
+      const storedB = localStorage.getItem('streak.videoBrightness')
+      if (storedB && BRIGHTNESS_MODES.some((m) => m.value === storedB)) savedBrightness = storedB
+    } catch {}
+    let currentBrightness = savedBrightness
+
+    const applyBrightnessMode = (value, showNotice = true) => {
+      const mode = BRIGHTNESS_MODES.find((m) => m.value === value) || BRIGHTNESS_MODES[0]
+      currentBrightness = mode.value
+      try { localStorage.setItem('streak.videoBrightness', mode.value) } catch {}
+      if (!art || art.isDestroy) return
+      if (art.video) {
+        art.video.style.filter = mode.filter === 'none' ? '' : mode.filter
+      }
+      try { art.setting?.update?.({ name: 'brightness', tooltip: mode.html }) } catch {}
+      if (showNotice && art.notice) {
+        art.notice.show = `Brightness: ${mode.html}`
+      }
+    }
+
+    const activeBrightnessObj = BRIGHTNESS_MODES.find((m) => m.value === currentBrightness) || BRIGHTNESS_MODES[0]
+    settingsList.push({
+      name: 'brightness',
+      width: 280,
+      html: 'Brightness',
+      tooltip: activeBrightnessObj.html,
+      selector: BRIGHTNESS_MODES.map((m) => ({
+        html: m.html,
+        value: m.value,
+        default: m.value === currentBrightness,
+      })),
+      onSelect(item) {
+        applyBrightnessMode(item.value, true)
+        return item.html
+      },
+    })
+
     // TheIntroDB Chapter & Segment Timeline Markers
     const highlightList = []
     if (introData?.intro) {
@@ -1816,6 +1862,7 @@ export default function StreamPlayer({
     art.on('ready', () => {
       handleResize()
       applyAspectMode(currentAspect, false)
+      applyBrightnessMode(currentBrightness, false)
       if (art.video && art.video.paused) {
         art.play().catch(() => {
           if (art.video) {
@@ -1830,6 +1877,7 @@ export default function StreamPlayer({
     art.on('video:playing', markFrameReady)
     art.on('video:loadedmetadata', () => {
       handleResize()
+      applyBrightnessMode(currentBrightness, false)
       if (art?.video?.videoWidth > 0) markFrameReady()
     })
 

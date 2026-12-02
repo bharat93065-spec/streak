@@ -2705,8 +2705,8 @@ body:has(:fullscreen) .HeaderNav {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 20px 28px;
-    background: linear-gradient(180deg, rgba(6, 8, 12, 0.9) 0%, rgba(6, 8, 12, 0.4) 60%, transparent 100%);
+    padding: 18px 28px;
+    background: linear-gradient(180deg, rgba(6, 8, 12, 0.68) 0%, rgba(6, 8, 12, 0.24) 65%, transparent 100%);
 }
 .watchLeftGroup {
     display: flex;
@@ -13110,15 +13110,37 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
-    padding: 0 24px 14px !important;
-    background: linear-gradient(
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 28px 24px 14px !important;
+    background: transparent !important;
+    background-image: none !important;
+    transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.streamPlayer .art-video-player.art-control-show .art-bottom,
+.streamPlayer .art-video-player.art-hover .art-bottom {
+    background-image: linear-gradient(
         0deg,
-        rgba(0, 0, 0, 0.92) 0%,
-        rgba(0, 0, 0, 0.6) 45%,
-        rgba(0, 0, 0, 0.18) 75%,
+        rgba(0, 0, 0, 0.78) 0%,
+        rgba(0, 0, 0, 0.32) 58%,
         transparent 100%
     ) !important;
-    transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    background-size: 100% 100% !important;
+    background-repeat: no-repeat !important;
+    background-position: center bottom !important;
+}
+
+.streamPlayer .art-video-player:not(.art-control-show):not(.art-hover) .art-bottom,
+.streamPlayer .art-video-player.art-mini-progress-bar:not(.art-control-show):not(.art-hover) .art-bottom,
+.streamPlayer .art-video-player.art-lock .art-bottom {
+    background: transparent !important;
+    background-image: none !important;
+    padding: 0 !important;
 }
 
 /* ==========================================================================
@@ -13501,7 +13523,7 @@ body:has(:fullscreen) .HeaderNav {
 /* Responsive adjustments for mobile and tablet */
 @media (max-width: 768px) {
     .streamPlayer .art-bottom {
-        padding: 0 12px 12px !important;
+        padding: 20px 12px 12px !important;
     }
     .streamPlayer .art-controls-left,
     .streamPlayer .art-controls-right {
