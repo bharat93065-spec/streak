@@ -16,6 +16,8 @@
     "@joeattardi/emoji-button": "^4.6.4",
     "@sparticuz/chromium": "^153.0.0",
     "artplayer": "^5.2.2",
+    "cheerio-without-node-native": "^0.20.2",
+    "crypto-js": "^4.2.0",
     "hls.js": "^1.7.3",
     "next": "^15.4.11",
     "p-limit": "^6.2.0",

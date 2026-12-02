@@ -20,6 +20,7 @@ const SERVER_KEY = 'streak.server'
 
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
+  { id: 'cb', name: 'SATURN [CB FLEET] (NO ADS)', isDirect: true },
   { id: 'venus', name: 'VENUS (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
@@ -29,6 +30,7 @@ const DIRECT_SERVERS = [
 
 function getDirectServerName(sId) {
   if (sId === 'castle') return 'EARTH'
+  if (sId === 'cb') return 'SATURN'
   if (sId === 'venus') return 'VENUS'
   if (sId === 'mars') return 'MARS'
   if (sId === 'jupiter') return 'JUPITER'
@@ -658,9 +660,9 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Strictly follow direct hierarchy: EARTH -> VENUS -> MARS -> JUPITER
+    // 1. Strictly follow direct hierarchy: EARTH -> SATURN (CB Fleet) -> VENUS -> MARS -> JUPITER
     // Note: MOON [4K UHD] is omitted from auto-failover to protect limited 4K bandwidth
-    const DIRECT_CHAIN = ['castle', 'venus', 'mars', 'jupiter']
+    const DIRECT_CHAIN = ['castle', 'cb', 'venus', 'mars', 'jupiter']
     const directCandidates = DIRECT_CHAIN.filter((sId) => !failedServersRef.current.has(sId))
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
@@ -1013,6 +1015,40 @@ export default function WatchPlayer({
         return []
       }
 
+      const tryCbFleet = async () => {
+        report({ message: 'Searching SATURN (CB Multi-Provider Fleet)…', pct: 42 })
+        const q = new URLSearchParams({
+          id: String(id),
+          type: kind === 'tv' ? 'tv' : 'movie',
+          season: String(curSeason),
+          episode: String(curEpisode),
+        })
+        try {
+          const res = await fetch(`/api/cb?${q.toString()}`, { signal: AbortSignal.timeout(9500) })
+          if (res.ok) {
+            const data = await res.json().catch(() => null)
+            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+              return data.streams
+            }
+          }
+        } catch {}
+
+        // If TV series had no live-action CB hit, check CB Anime fleet (AniZone/Reanime/AnimeWorld/AnimeSalt)
+        if (kind === 'tv') {
+          try {
+            q.set('anime', '1')
+            const res = await fetch(`/api/cb?${q.toString()}`, { signal: AbortSignal.timeout(9500) })
+            if (res.ok) {
+              const data = await res.json().catch(() => null)
+              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+                return data.streams
+              }
+            }
+          } catch {}
+        }
+        return []
+      }
+
       const tryJupiter = async () => {
         report({ message: 'Resolving JUPITER…', pct: 75 })
         const q = new URLSearchParams({
@@ -1051,18 +1087,20 @@ export default function WatchPlayer({
         return []
       }
 
-      // Strictly follow user's hierarchy: EARTH (primary) -> VENUS (secondary) -> MARS (third) -> JUPITER (fourth)
+      // Strictly follow user's hierarchy: EARTH (primary) -> SATURN (CB Fleet) -> VENUS -> MARS -> JUPITER
       // MOON [4K UHD] is only invoked if explicitly requested by user (`server === 'hubcloud'`)
       const serverOrder =
         server === 'hubcloud'
-          ? ['hubcloud', 'castle', 'venus', 'mars', 'jupiter']
+          ? ['hubcloud', 'castle', 'cb', 'venus', 'mars', 'jupiter']
+          : server === 'cb'
+          ? ['cb', 'castle', 'venus', 'mars', 'jupiter']
           : server === 'venus'
-          ? ['venus', 'castle', 'mars', 'jupiter']
+          ? ['venus', 'cb', 'castle', 'mars', 'jupiter']
           : server === 'mars'
-          ? ['mars', 'jupiter', 'castle', 'venus']
+          ? ['mars', 'cb', 'jupiter', 'castle', 'venus']
           : server === 'jupiter'
-          ? ['jupiter', 'castle', 'venus', 'mars']
-          : ['castle', 'venus', 'mars', 'jupiter']
+          ? ['jupiter', 'cb', 'castle', 'venus', 'mars']
+          : ['castle', 'cb', 'venus', 'mars', 'jupiter']
 
       try {
         for (const sId of serverOrder) {
@@ -1070,7 +1108,7 @@ export default function WatchPlayer({
           if (failedServersRef.current.has(sId)) continue
 
           if (sId === 'castle') {
-            report({ message: 'Searching EARTH (Primary Direct)…', pct: 40 })
+            report({ message: 'Searching EARTH (Primary Direct)…', pct: 35 })
             recordSourceAttempt('castle')
             const startT = performance.now()
             streams = await tryCastle()
@@ -1081,7 +1119,21 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('castle', 'Empty streams / unavailable')
               failedServersRef.current.add('castle')
-              report({ message: 'EARTH unavailable — auto shifting to VENUS (Secondary)…', pct: 50 })
+              report({ message: 'EARTH unavailable — auto shifting to SATURN (CB Fleet)…', pct: 45 })
+            }
+          } else if (sId === 'cb') {
+            report({ message: 'Searching SATURN (CB Fleet)…', pct: 45 })
+            recordSourceAttempt('cb')
+            const startT = performance.now()
+            streams = await tryCbFleet()
+            if (streams.length > 0) {
+              recordSourceSuccess('cb', Math.round(performance.now() - startT))
+              resolvedDirectServer = 'cb'
+              break
+            } else {
+              recordSourceFailure('cb', 'Empty streams / unavailable')
+              failedServersRef.current.add('cb')
+              report({ message: 'SATURN unavailable — auto shifting to VENUS (Secondary)…', pct: 55 })
             }
           } else if (sId === 'venus') {
             report({ message: 'Searching VENUS (Secondary Direct)…', pct: 50 })

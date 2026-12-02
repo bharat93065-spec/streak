@@ -347,12 +347,21 @@ export async function GET(request) {
     targetLower.includes("hitv") ||
     targetLower.includes("devcorp") ||
     targetLower.includes("onetouch") ||
+    targetLower.includes("flixcloud") ||
+    targetLower.includes("aoneroom") ||
+    targetLower.includes("imgcdn") ||
+    targetLower.includes("xin-cdn") ||
+    targetLower.includes("sssrr.org") ||
+    targetLower.includes("/sora/") ||
+    targetLower.includes("workers.dev") ||
+    targetLower.includes("r2.dev") ||
+    targetLower.includes("/download/") ||
     targetLower.includes("cdn");
   if (!isMedia) {
     return new Response("Forbidden target", { status: 403 });
   }
 
-  // Prevent forwarding token-locked / IP-bound hosts (CinePro / .space / Hitv / Direct) to external workers
+  // Prevent forwarding token-locked / IP-bound hosts (CinePro / .space / Hitv / CB / Direct) to external workers
   const isTokenLocked =
     targetLower.includes("hitv") ||
     targetLower.includes("devcorp") ||
@@ -360,6 +369,11 @@ export async function GET(request) {
     targetLower.includes("akm-cdn") ||
     targetLower.includes("hakunaymatata") ||
     targetLower.includes("netmirror") ||
+    targetLower.includes("aoneroom") ||
+    targetLower.includes("imgcdn") ||
+    targetLower.includes("flixcloud") ||
+    targetLower.includes("xin-cdn") ||
+    targetLower.includes("sssrr.org") ||
     targetLower.includes("bcdnxw") ||
     targetLower.includes(".space") ||
     targetLower.includes("stellarconductornexus") ||
