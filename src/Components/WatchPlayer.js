@@ -8,6 +8,7 @@ import { saveContinueWatching, getContinueWatching } from '../lib/continueWatchi
 import { fetchMarsDirect } from '../lib/mars'
 import { fetchJupiterDirect } from '../lib/jupiter'
 import { fetchCbClientStreams } from '../lib/cbProviders/client'
+import { getDistinctAudioTracks } from '../lib/audioTracks'
 import {
   recordSourceAttempt,
   recordSourceSuccess,
@@ -1750,60 +1751,64 @@ export default function WatchPlayer({
               )}
             </div>
 
-            {/* Audio Track Selector for multi-audio streams */}
-            {availableTracks.length > 1 && (
-              <div className="server-dropdown-wrapper">
-                <button
-                  type="button"
-                  className={`unified-server-pill ${audioMenuOpen ? 'is-active' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    showChrome(true)
-                    setModeMenuOpen(false)
-                    setServerMenuOpen(false)
-                    setAudioMenuOpen((v) => !v)
-                  }}
-                  aria-expanded={audioMenuOpen}
-                  title="Audio Language"
-                  style={{ gap: '6px' }}
-                >
-                  <Icon name="globe" size={13} />
-                  <span>{selectedTrack?.languageName || 'Audio'}</span>
-                  <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
-                </button>
-                {audioMenuOpen && (
-                  <div
-                    className="unified-server-menu audio-menu"
-                    onClick={(e) => e.stopPropagation()}
-                    onTouchStart={(e) => e.stopPropagation()}
+            {/* Audio Track Selector for multi-audio streams (only shown when >1 distinct language exists) */}
+            {(() => {
+              const audioMenuTracks = getDistinctAudioTracks(availableTracks, selectedTrack)
+              if (audioMenuTracks.length <= 1) return null
+              return (
+                <div className="server-dropdown-wrapper">
+                  <button
+                    type="button"
+                    className={`unified-server-pill ${audioMenuOpen ? 'is-active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      showChrome(true)
+                      setModeMenuOpen(false)
+                      setServerMenuOpen(false)
+                      setAudioMenuOpen((v) => !v)
+                    }}
+                    aria-expanded={audioMenuOpen}
+                    title="Audio Language"
+                    style={{ gap: '6px' }}
                   >
-                    {availableTracks.map((tr) => {
-                      const isSelected = selectedTrack
-                        ? (selectedTrack.id && tr.id
-                            ? selectedTrack.id === tr.id
-                            : (selectedTrack.language && tr.language
-                                ? selectedTrack.language === tr.language
-                                : selectedTrack.url === tr.url))
-                        : false
-                      return (
-                        <button
-                          key={tr.id || tr.language || tr.name}
-                          type="button"
-                          className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
-                          onClick={() => {
-                            handleSelectTrack(tr)
-                            setAudioMenuOpen(false)
-                          }}
-                        >
-                          <span>{tr.languageName || tr.name}</span>
-                          {isSelected && <Icon name="check" size={14} />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
+                    <Icon name="globe" size={13} />
+                    <span>{selectedTrack?.languageName || 'Audio'}</span>
+                    <Icon name="chevron-down" size={13} className="unified-dropdown-chevron" />
+                  </button>
+                  {audioMenuOpen && (
+                    <div
+                      className="unified-server-menu audio-menu"
+                      onClick={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
+                    >
+                      {audioMenuTracks.map((tr) => {
+                        const isSelected = selectedTrack
+                          ? (selectedTrack.id && tr.id
+                              ? selectedTrack.id === tr.id
+                              : (selectedTrack.languageName && tr.languageName
+                                  ? selectedTrack.languageName === tr.languageName
+                                  : selectedTrack.url === tr.url))
+                          : false
+                        return (
+                          <button
+                            key={tr.id || tr.languageName || tr.language || tr.name}
+                            type="button"
+                            className={`unified-server-item ${isSelected ? 'is-selected' : ''}`}
+                            onClick={() => {
+                              handleSelectTrack(tr)
+                              setAudioMenuOpen(false)
+                            }}
+                          >
+                            <span>{tr.languageName || tr.name}</span>
+                            {isSelected && <Icon name="check" size={14} />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
           </div>
         </div>
 

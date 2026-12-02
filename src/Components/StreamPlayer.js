@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
+import { getDistinctAudioTracks } from '../lib/audioTracks'
 
 function HlsCtor() {
   if (typeof Hls?.isSupported === 'function') return Hls
@@ -411,24 +412,25 @@ export default function StreamPlayer({
       })
     }
 
-    // In-Player Audio Language Selector
-    if (tracks.length > 1) {
+    // In-Player Audio Language Selector (only shown when >1 distinct language exists)
+    const distinctAudioTracks = getDistinctAudioTracks(tracks, currentTrack)
+    if (distinctAudioTracks.length > 1) {
       settingsList.push({
         name: 'audio',
         width: 280,
         html: 'Audio',
         tooltip: currentTrack?.languageName || currentTrack?.name || 'Original',
-        selector: tracks.map((t, idx) => ({
+        selector: distinctAudioTracks.map((t, idx) => ({
           html: t.languageName || t.name,
           trackId: t.id || `${t.language}_${idx}`,
           url: t.url,
           track: t,
           default: currentTrack
-            ? (currentTrack.id && t.id ? currentTrack.id === t.id : (currentTrack.language && t.language ? currentTrack.language === t.language : currentTrack.url === t.url))
+            ? (currentTrack.id && t.id ? currentTrack.id === t.id : (currentTrack.languageName && t.languageName ? currentTrack.languageName === t.languageName : currentTrack.url === t.url))
             : t.url === url,
         })),
         onSelect(item) {
-          const found = item.track || tracks.find((t, idx) => (t.id || `${t.language}_${idx}`) === item.trackId) || tracks.find((t) => t.url === item.url)
+          const found = item.track || distinctAudioTracks.find((t, idx) => (t.id || `${t.language}_${idx}`) === item.trackId) || distinctAudioTracks.find((t) => t.url === item.url)
           if (found) onSelectTrack?.(found)
           return item.html
         },
@@ -1274,8 +1276,8 @@ export default function StreamPlayer({
                 }
               }
 
-              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. MARS / MOON)
-              if (aTracks.length > 1 && (!tracks || tracks.length <= 1)) {
+              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. MARS / MOON / SATURN)
+              if (aTracks.length > 1 && distinctAudioTracks.length <= 1) {
                 const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
                 const audioObj = {
                   name: 'audio_lang',
