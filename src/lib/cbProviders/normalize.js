@@ -79,9 +79,9 @@ export function normalizeCbStream(raw, providerId, providerLabel, idx) {
 
   return {
     id: `cb_${providerId}_${idx}`,
-    name: `SATURN [${providerLabel} · ${labelQuality}] · ${languageName}`,
+    name: `STAR [${providerLabel} · ${labelQuality}] · ${languageName}`,
     detail: safeTitle,
-    server: "SATURN",
+    server: "STAR",
     provider: providerId,
     language,
     languageName,

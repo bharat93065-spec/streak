@@ -22,7 +22,7 @@ const SERVER_KEY = 'streak.server'
 
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
-  { id: 'cb', name: 'SATURN [CB FLEET] (NO ADS)', isDirect: true },
+  { id: 'cb', name: 'STAR (NO ADS)', isDirect: true },
   { id: 'venus', name: 'VENUS (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
@@ -32,7 +32,7 @@ const DIRECT_SERVERS = [
 
 function getDirectServerName(sId) {
   if (sId === 'castle') return 'EARTH'
-  if (sId === 'cb') return 'SATURN'
+  if (sId === 'cb') return 'STAR'
   if (sId === 'venus') return 'VENUS'
   if (sId === 'mars') return 'MARS'
   if (sId === 'jupiter') return 'JUPITER'
@@ -662,7 +662,7 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Strictly follow direct hierarchy: EARTH -> SATURN (CB Fleet) -> VENUS -> MARS -> JUPITER
+    // 1. Strictly follow direct hierarchy: EARTH -> STAR (CB Fleet) -> VENUS -> MARS -> JUPITER
     // Note: MOON [4K UHD] is omitted from auto-failover to protect limited 4K bandwidth
     const DIRECT_CHAIN = ['castle', 'cb', 'venus', 'mars', 'jupiter']
     const directCandidates = DIRECT_CHAIN.filter((sId) => !failedServersRef.current.has(sId))
@@ -1018,7 +1018,7 @@ export default function WatchPlayer({
       }
 
       const tryCbFleet = async () => {
-        report({ message: 'Searching SATURN (CB Multi-Provider Fleet)…', pct: 42 })
+        report({ message: 'Searching STAR (CB Multi-Provider Fleet)…', pct: 42 })
         const mediaType = kind === 'tv' ? 'tv' : 'movie'
         const q = new URLSearchParams({
           id: String(id),
@@ -1100,7 +1100,7 @@ export default function WatchPlayer({
         return []
       }
 
-      // Strictly follow user's hierarchy: EARTH (primary) -> SATURN (CB Fleet) -> VENUS -> MARS -> JUPITER
+      // Strictly follow user's hierarchy: EARTH (primary) -> STAR (CB Fleet) -> VENUS -> MARS -> JUPITER
       // MOON [4K UHD] is only invoked if explicitly requested by user (`server === 'hubcloud'`)
       const serverOrder =
         server === 'hubcloud'
@@ -1132,10 +1132,10 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('castle', 'Empty streams / unavailable')
               failedServersRef.current.add('castle')
-              report({ message: 'EARTH unavailable — auto shifting to SATURN (CB Fleet)…', pct: 45 })
+              report({ message: 'EARTH unavailable — auto shifting to STAR…', pct: 45 })
             }
           } else if (sId === 'cb') {
-            report({ message: 'Searching SATURN (CB Fleet)…', pct: 45 })
+            report({ message: 'Searching STAR…', pct: 45 })
             recordSourceAttempt('cb')
             const startT = performance.now()
             streams = await tryCbFleet()
@@ -1146,7 +1146,7 @@ export default function WatchPlayer({
             } else {
               recordSourceFailure('cb', 'Empty streams / unavailable')
               failedServersRef.current.add('cb')
-              report({ message: 'SATURN unavailable — auto shifting to VENUS (Secondary)…', pct: 55 })
+              report({ message: 'STAR unavailable — auto shifting to VENUS (Secondary)…', pct: 55 })
             }
           } else if (sId === 'venus') {
             report({ message: 'Searching VENUS (Secondary Direct)…', pct: 50 })

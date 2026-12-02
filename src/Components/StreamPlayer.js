@@ -1276,7 +1276,7 @@ export default function StreamPlayer({
                 }
               }
 
-              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. MARS / MOON / SATURN)
+              // In-Player Audio Language Selector for multi-audio HLS streams (e.g. MARS / MOON / STAR)
               if (aTracks.length > 1 && distinctAudioTracks.length <= 1) {
                 const curTrackIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0
                 const audioObj = {
