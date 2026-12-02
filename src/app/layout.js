@@ -272,17 +272,14 @@ export default function RootLayout({ children }) {
     function getHealthyProxies(excludeOrigin) {
       var now = Date.now();
       var alive = [];
-      var fallback = [];
       for (var i = 0; i < PROXIES.length; i++) {
         var p = PROXIES[i];
         if (p === excludeOrigin) continue;
         if (!deadProxies[p] || deadProxies[p] <= now) {
           alive.push(p);
-        } else {
-          fallback.push(p);
         }
       }
-      return alive.length ? alive : fallback;
+      return alive;
     }
 
     function rewriteProxyUrl(url, nextOrigin) {
@@ -346,6 +343,9 @@ export default function RootLayout({ children }) {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
+          if (/hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i.test(url)) {
+            return origFetch.apply(this, arguments);
+          }
           var restHls = url.slice(hlsIdx + 14);
           return fetchWithFailover(restHls, true, init);
         }

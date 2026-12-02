@@ -55,6 +55,8 @@ var __async2 = (_0x71bf3e, _0x848029, _0x295487) => {
 }, TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49", DOMAINS_URL = "https://raw.githubusercontent.com/sapariyaneel/nuvio-plugin/refs/heads/main/domains.json", FALLBACK_BASE_URL = _0x1fe5d1(462), HEADERS = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36", "Referer": "https://vidrock.net/", "Origin": "https://vidrock.net" }, STREAM_KEY_HEX = _0x1fe5d1(493), GCM_IV_LENGTH = 12, GCM_TAG_LENGTH = 16, cachedDomains = null;
 function getDomains() {
   return __async2(this, null, function* () {
+    if (typeof window !== "undefined")
+      return {};
     if (cachedDomains)
       return cachedDomains;
     try {
@@ -232,6 +234,8 @@ function buildDropdownMetadata(_0x1b2034, _0x1685fb, _0x30ab22, _0x380bec, _0x12
 function fetchTmdbDetails(_0x414fc0, _0x4b28e9, _0x5a3c22, _0x43e357) {
   const _0x17568a = { _0x7c037e: 461, _0x20009e: 481, _0x4dacb6: 474, _0x87ea79: 489, _0x4b27d4: 486, _0x1f1961: 488, _0x49f6cc: 489 };
   return __async2(this, null, function* () {
+    if (typeof window !== "undefined")
+      return { "title": "", "year": "", "runtime": "90 min" };
     const _0x442096 = _0x4bc9;
     try {
       const _0x4f1f04 = _0x4b28e9 === "tv" ? "tv" : _0x442096(_0x17568a._0x7c037e), _0x3d054c = _0x442096(_0x17568a._0x20009e) + _0x4f1f04 + "/" + _0x414fc0 + "?api_key=" + TMDB_API_KEY, _0x3256c1 = yield fetch(_0x3d054c, { "skipSizeCheck": !![] });
@@ -339,15 +343,17 @@ function buildStream(_0x54c020, _0x4536c0, _0x3dac81, _0x59316c, _0x49ae21) {
       if (!/^https?:\/\//i[_0x4912a3(485)](_0xba5a64))
         return null;
       let _0x8be275 = "1080p";
-      try {
-        const _0xeef186 = yield fetch(_0xba5a64, { "headers": HEADERS, "skipSizeCheck": !![], signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(3e3) : void 0 });
-        if (_0xeef186 && _0xeef186["ok"]) {
-          const _0x23892f = parseMasterTopVariant(yield _0xeef186["text"](), _0xba5a64);
-          if (_0x23892f) {
-            _0x8be275 = qualityLabelFromResolution(_0x23892f[_0x4912a3(479)], _0x23892f[_0x4912a3(_0x11ef00._0x31b5c9)]);
+      if (typeof window === "undefined") {
+        try {
+          const _0xeef186 = yield fetch(_0xba5a64, { "headers": HEADERS, "skipSizeCheck": !![], signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(3e3) : void 0 });
+          if (_0xeef186 && _0xeef186["ok"]) {
+            const _0x23892f = parseMasterTopVariant(yield _0xeef186["text"](), _0xba5a64);
+            if (_0x23892f) {
+              _0x8be275 = qualityLabelFromResolution(_0x23892f[_0x4912a3(479)], _0x23892f[_0x4912a3(_0x11ef00._0x31b5c9)]);
+            }
           }
+        } catch (_) {
         }
-      } catch (_) {
       }
       let _0x40441c = String(_0x54c020)["replace"](/\s*(1080p\s+)?server\s*2\s*$/gi, "")["trim"]();
       const _0x13810b = getProviderEmoji(_0x40441c), _0x39e45c = buildDropdownMetadata(_0x54c020, _0x8be275, _0x3dac81, _0x59316c, _0x49ae21, _0xba5a64);
@@ -364,7 +370,10 @@ function getStreams(_0x57e554, _0x22a367, _0x1507d9, _0x99159c) {
     try {
       let _0x5ab710 = _0x57e554;
       if (typeof _0x57e554 === "string" && _0x57e554[_0x297011(463)]()["toLowerCase"]()[_0x297011(473)]("tt")) {
-        const _0x4d49e1 = "https://api.themoviedb.org/3/find/" + _0x57e554 + _0x297011(467) + TMDB_API_KEY + _0x297011(_0x388b9c._0x2cf0d6), _0x216290 = yield (yield fetch(_0x4d49e1, { "skipSizeCheck": !![] }))[_0x297011(516)](), _0x2b085c = _0x22a367 === "tv" ? _0x216290[_0x297011(514)] : _0x216290[_0x297011(455)];
+        const _0x4d49e1 = typeof window !== "undefined"
+          ? "/api/tmdb/find/" + encodeURIComponent(_0x57e554) + "?external_source=imdb_id"
+          : "https://api.themoviedb.org/3/find/" + _0x57e554 + _0x297011(467) + TMDB_API_KEY + _0x297011(_0x388b9c._0x2cf0d6);
+        const _0x216290 = yield (yield fetch(_0x4d49e1, { "skipSizeCheck": !![] }))[_0x297011(516)](), _0x2b085c = _0x22a367 === "tv" ? _0x216290[_0x297011(514)] : _0x216290[_0x297011(455)];
         _0x5ab710 = _0x2b085c && _0x2b085c["length"] ? _0x2b085c[0]["id"] : null;
         if (!_0x5ab710)
           return [];
@@ -372,7 +381,7 @@ function getStreams(_0x57e554, _0x22a367, _0x1507d9, _0x99159c) {
       _0x5ab710 = parseInt(_0x5ab710, 10);
       if (!_0x5ab710)
         return [];
-      const _0x3f57e8 = yield getBaseUrl(), _0x14e400 = _0x22a367 === "tv", _0x57e68a = _0x14e400 ? _0x297011(_0x388b9c._0x286ec1) + _0x5ab710 + "/" + (_0x1507d9 || 1) + "/" + (_0x99159c || 1) : _0x297011(_0x388b9c._0x3b4c45) + _0x5ab710, _0x407a94 = yield fetch(_0x3f57e8 + _0x297011(_0x388b9c._0x54ae95) + _0x57e68a, { "headers": HEADERS, "skipSizeCheck": !![], "signal": typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8e3) : void 0 });
+      const _0x3f57e8 = yield getBaseUrl(), _0x14e400 = _0x22a367 === "tv", _0x57e68a = _0x14e400 ? _0x297011(_0x388b9c._0x286ec1) + _0x5ab710 + "/" + (_0x1507d9 || 1) + "/" + (_0x99159c || 1) : _0x297011(_0x388b9c._0x3b4c45) + _0x5ab710, _0x407a94 = yield fetch(_0x3f57e8 + _0x297011(_0x388b9c._0x54ae95) + _0x57e68a, Object.assign({ "skipSizeCheck": !![], "signal": typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8e3) : void 0 }, typeof window === "undefined" ? { "headers": HEADERS } : {}));
       if (!_0x407a94["ok"])
         return [];
       const _0x541513 = yield _0x407a94[_0x297011(_0x388b9c._0x34ce41)]()["catch"](() => null);
@@ -584,6 +593,13 @@ typeof module !== "undefined" && module["exports"] ? module["exports"] = { "getS
   }
   function wrappedGetStreams(tmdbId, mediaType, season, episode) {
     return __async(this, null, function* () {
+      if (typeof window !== "undefined") {
+        try {
+          return yield _origGetStreams(tmdbId, mediaType, season, episode);
+        } catch (e) {
+          return [];
+        }
+      }
       var mediaInfo = { title: "", year: "" };
       try {
         var isSeries = mediaType === "tv" || mediaType === "series";

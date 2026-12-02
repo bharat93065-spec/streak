@@ -30,7 +30,7 @@ export function inferLanguage(raw) {
   if (hasJap) return { language: "ja", languageName: "Japanese (Sub)" };
   if (/french|\bfra\b/.test(txt)) return { language: "fr", languageName: "French" };
   if (/multi/.test(txt)) return { language: "multi", languageName: "Multi-Audio" };
-  return { language: "en", languageName: "English" };
+  return { language: "und", languageName: "Original Audio" };
 }
 
 export function needsProxy(url, headers = {}) {

@@ -10,6 +10,12 @@ function HlsCtor() {
   return null
 }
 
+const DIRECT_ONLY_PROXY_RE = /hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i
+
+function isDirectOnlyProxyUrl(u) {
+  return typeof u === 'string' && DIRECT_ONLY_PROXY_RE.test(u)
+}
+
 function srtToVtt(raw) {
   let text = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim()
   if (!text) return ''
@@ -1121,20 +1127,6 @@ export default function StreamPlayer({
             const BaseLoader = Ctor.DefaultConfig?.loader
             const getPool = () => (typeof window !== 'undefined' ? window.__4movieProxyPool : null)
             const isProxyUrl = (u) => typeof u === 'string' && (u.includes('/api/hls-proxy') || u.includes('.workers.dev/hls-proxy'))
-            const isDirectOnlyProxyUrl = (u) => {
-              if (typeof u !== 'string') return false
-              const lower = u.toLowerCase()
-              return (
-                lower.includes('hitv') ||
-                lower.includes('devcorp') ||
-                lower.includes('onetouch') ||
-                lower.includes('akm-cdn') ||
-                lower.includes('hakunaymatata') ||
-                lower.includes('netmirror') ||
-                lower.includes('bcdnxw') ||
-                lower.includes('stellarconductornexus')
-              )
-            }
 
             class ProxyFailoverLoader extends (BaseLoader || Object) {
               load(context, config, callbacks) {
@@ -1467,16 +1459,7 @@ export default function StreamPlayer({
             try {
               const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
               if (pool && (src.includes('/api/hls-proxy') || src.includes('.workers.dev/hls-proxy'))) {
-                const isDirectOnly =
-                  src.includes('hitv') ||
-                  src.includes('devcorp') ||
-                  src.includes('onetouch') ||
-                  src.includes('akm-cdn') ||
-                  src.includes('hakunaymatata') ||
-                  src.includes('netmirror') ||
-                  src.includes('bcdnxw') ||
-                  src.includes('stellarconductornexus')
-                if (!isDirectOnly) {
+                if (!isDirectOnlyProxyUrl(src)) {
                   const parsed = new URL(src, window.location.origin)
                   if (parsed.pathname.startsWith('/api/hls-proxy') || pool.isDead(parsed.origin)) {
                     const healthy = pool.getHealthy(parsed.origin)
