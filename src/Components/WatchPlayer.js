@@ -7,6 +7,7 @@ import IframeWithFallback, { EMBED_SERVERS } from './IframeWithFallback'
 import { saveContinueWatching, getContinueWatching } from '../lib/continueWatching'
 import { fetchMarsDirect } from '../lib/mars'
 import { fetchJupiterDirect } from '../lib/jupiter'
+import { fetchCbClientStreams } from '../lib/cbProviders/client'
 import {
   recordSourceAttempt,
   recordSourceSuccess,
@@ -1017,23 +1018,34 @@ export default function WatchPlayer({
 
       const tryCbFleet = async () => {
         report({ message: 'Searching SATURN (CB Multi-Provider Fleet)…', pct: 42 })
+        const mediaType = kind === 'tv' ? 'tv' : 'movie'
         const q = new URLSearchParams({
           id: String(id),
-          type: kind === 'tv' ? 'tv' : 'movie',
+          type: mediaType,
           season: String(curSeason),
           episode: String(curEpisode),
         })
-        try {
-          const res = await fetch(`/api/cb?${q.toString()}`, { signal: AbortSignal.timeout(9500) })
-          if (res.ok) {
-            const data = await res.json().catch(() => null)
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              return data.streams
-            }
-          }
-        } catch {}
 
-        // If TV series had no live-action CB hit, check CB Anime fleet (AniZone/Reanime/AnimeWorld/AnimeSalt)
+        // Run browser-side VidRock (uses user IP, zero Cloudflare ASN blocks) + Edge /api/cb in parallel
+        const clientPromise = fetchCbClientStreams({
+          tmdbId: id,
+          type: mediaType,
+          season: curSeason,
+          episode: curEpisode,
+        }).catch(() => [])
+
+        const apiPromise = fetch(`/api/cb?${q.toString()}`, { signal: AbortSignal.timeout(9500) })
+          .then((res) => (res.ok ? res.json().catch(() => null) : null))
+          .then((data) => (data?.ok && Array.isArray(data.streams) ? data.streams : []))
+          .catch(() => [])
+
+        const [clientStreams, apiStreams] = await Promise.all([clientPromise, apiPromise])
+        const combined = [...clientStreams, ...apiStreams]
+        if (combined.length > 0) {
+          return combined
+        }
+
+        // If TV series had no live-action CB hit, check CB Anime fleet (AniZone/Reanime/AnimeWorld)
         if (kind === 'tv') {
           try {
             q.set('anime', '1')

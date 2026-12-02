@@ -224,6 +224,7 @@ async function fetchUpstream(url, extra = {}) {
     ? ["", extra.referer].filter((r) => r !== undefined)
     : [
         extra.referer,
+        "https://vidrock.net/",
         "https://stellarconductornexus.com/",
         "https://onetouchtv.xyz/",
         "",
@@ -350,6 +351,8 @@ export async function GET(request) {
     targetLower.includes("flixcloud") ||
     targetLower.includes("aoneroom") ||
     targetLower.includes("imgcdn") ||
+    targetLower.includes("hscow.com") ||
+    targetLower.includes("fcxmb.com") ||
     targetLower.includes("xin-cdn") ||
     targetLower.includes("sssrr.org") ||
     targetLower.includes("/sora/") ||
@@ -371,6 +374,8 @@ export async function GET(request) {
     targetLower.includes("netmirror") ||
     targetLower.includes("aoneroom") ||
     targetLower.includes("imgcdn") ||
+    targetLower.includes("hscow.com") ||
+    targetLower.includes("fcxmb.com") ||
     targetLower.includes("flixcloud") ||
     targetLower.includes("xin-cdn") ||
     targetLower.includes("sssrr.org") ||

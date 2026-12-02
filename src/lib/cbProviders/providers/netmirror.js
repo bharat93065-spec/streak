@@ -145,24 +145,6 @@ function httpGet(_0) {
 }
 function resolveApiBase() {
   return __async(this, null, function* () {
-    const now = Date.now();
-    if (cachedApiBase && now - lastApiResolveTime < 36e5) {
-      return cachedApiBase;
-    }
-    for (const d of DISCOVERY_DOMAINS) {
-      try {
-        const res = yield httpGet(`${d}/checknewtv.php`, { headers: NEWTV_HEADERS, timeout: 2500 });
-        if (res && res.token_hash) {
-          const decoded = b64Decode(res.token_hash);
-          if (decoded && decoded.startsWith("http")) {
-            cachedApiBase = decoded.trim();
-            lastApiResolveTime = now;
-            return cachedApiBase;
-          }
-        }
-      } catch (_) {
-      }
-    }
     return cachedApiBase || "https://tv.imgcdn.kim";
   });
 }
