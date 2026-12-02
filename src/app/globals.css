@@ -13110,6 +13110,7 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .streamPlayer .art-bottom {
     z-index: 30 !important;
+    overflow: visible !important;
     top: auto !important;
     bottom: 0 !important;
     left: 0 !important;
@@ -13368,9 +13369,23 @@ body:has(:fullscreen) .HeaderNav {
 /* Volume Floating Vertical Slider */
 .streamPlayer .art-control-volume {
     position: relative !important;
+    overflow: visible !important;
+}
+
+.streamPlayer .art-control-volume:hover,
+.streamPlayer .art-control-volume:active {
+    transform: none !important;
+    filter: none !important;
+}
+
+.streamPlayer .art-control-volume:hover > .art-icon {
+    color: #ffffff !important;
+    transform: scale(1.15) !important;
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.8)) !important;
 }
 
 .streamPlayer .art-volume-panel {
+    z-index: 60 !important;
     background: rgba(12, 14, 20, 0.95) !important;
     backdrop-filter: blur(20px) !important;
     -webkit-backdrop-filter: blur(20px) !important;
@@ -13378,7 +13393,7 @@ body:has(:fullscreen) .HeaderNav {
     border-radius: 12px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8) !important;
     padding: 12px 8px !important;
-    bottom: 46px !important;
+    bottom: 44px !important;
 }
 
 .streamPlayer .art-volume-inner {

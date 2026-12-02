@@ -101,6 +101,11 @@ export async function resolveCbStreams({
       ["vidrock", "anizone", "reanime"],
       ["animeworld", "animesalt", "netmirror"],
     ];
+  } else if (mediaType === "tv") {
+    waves = [
+      ["vidrock", "netmirror", "vegamovies"],
+      ["moviebox", "4khdhub", "hdhub4u", "reanime", "anizone"],
+    ];
   } else {
     waves = [
       ["vidrock", "netmirror", "vegamovies"],
