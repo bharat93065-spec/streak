@@ -332,14 +332,52 @@ export default function StreamPlayer({
 
   useEffect(() => {
     if (!el.current || !url) return
+    setIsPaused(false)
+    onPauseChange?.(false)
     const Ctor = HlsCtor()
     let hls = null
     let art = null
     let dead = false
     let mseAbort = null
+    let hasStartedPlayback = false
+    let unmuteHandler = null
     const blobs = []
 
     const getArt = () => art || artRef.current
+    const attemptAutoplay = () => {
+      if (dead || hasStartedPlayback) return
+      const inst = getArt()
+      const v = inst?.video
+      if (!inst || !v || !v.paused) return
+      inst.play().then(() => {
+        if (!dead) {
+          setIsPaused(false)
+          onPauseChange?.(false)
+        }
+      }).catch(() => {
+        if (dead || !v) return
+        v.muted = true
+        inst.play().then(() => {
+          if (dead) return
+          setIsPaused(false)
+          onPauseChange?.(false)
+          if (inst.notice) inst.notice.show = 'Muted for autoplay — tap to unmute'
+          if (!unmuteHandler) {
+            unmuteHandler = () => {
+              if (!dead && inst?.video) {
+                inst.video.muted = false
+                inst.volume = volumeRef.current || 1.0
+              }
+              window.removeEventListener('pointerdown', unmuteHandler, true)
+              window.removeEventListener('keydown', unmuteHandler, true)
+              unmuteHandler = null
+            }
+            window.addEventListener('pointerdown', unmuteHandler, true)
+            window.addEventListener('keydown', unmuteHandler, true)
+          }
+        }).catch(() => {})
+      })
+    }
 
     const decodedTarget = (() => {
       try {
@@ -1363,6 +1401,7 @@ export default function StreamPlayer({
                 const qInst = getArt()
                 if (qInst?.notice) qInst.notice.show = `Resumed from ${formatSecs(resumeTime)}`
               }
+              attemptAutoplay()
             })
 
             hls.on(Ctor.Events.LEVEL_LOADED, () => {
@@ -1848,18 +1887,22 @@ export default function StreamPlayer({
       handleResize()
       applyAspectMode(currentAspect, false)
       applyBrightnessMode(currentBrightness, false)
-      if (art.video && art.video.paused) {
-        art.play().catch(() => {
-          if (art.video) {
-            art.video.muted = true
-            art.play().catch(() => {})
-          }
-        })
-      }
+      attemptAutoplay()
     })
-    art.on('video:loadeddata', markFrameReady)
-    art.on('video:canplay', markFrameReady)
-    art.on('video:playing', markFrameReady)
+    art.on('video:loadeddata', () => {
+      markFrameReady()
+      attemptAutoplay()
+    })
+    art.on('video:canplay', () => {
+      markFrameReady()
+      attemptAutoplay()
+    })
+    art.on('video:playing', () => {
+      hasStartedPlayback = true
+      markFrameReady()
+      setIsPaused(false)
+      onPauseChange?.(false)
+    })
     art.on('video:loadedmetadata', () => {
       handleResize()
       applyBrightnessMode(currentBrightness, false)
@@ -2006,6 +2049,7 @@ export default function StreamPlayer({
 
     art.on('play', () => {
       if (dead) return
+      hasStartedPlayback = true
       setIsPaused(false)
       onPauseChange?.(false)
       onActivity?.(false)
@@ -2013,6 +2057,7 @@ export default function StreamPlayer({
 
     art.on('pause', () => {
       if (dead) return
+      if (!hasStartedPlayback) return
       const cur = art.currentTime || 0
       let dur = art.duration && isFinite(art.duration) ? art.duration : 0
       if (is4KStream && propDurationSec > 0 && Math.abs(dur - propDurationSec) > 1) {
@@ -2188,6 +2233,11 @@ export default function StreamPlayer({
       }
       if (startupWatchdog) clearTimeout(startupWatchdog)
       if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
+      if (unmuteHandler) {
+        window.removeEventListener('pointerdown', unmuteHandler, true)
+        window.removeEventListener('keydown', unmuteHandler, true)
+        unmuteHandler = null
+      }
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('orientationchange', handleResize)
       document.removeEventListener('fullscreenchange', handleResize)

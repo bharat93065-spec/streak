@@ -72,12 +72,16 @@ export default function Title({ kind, id: propId, initialData = null }) {
     setSaved(lib.includes(path))
   }, [path])
 
-  // Deep-link autoplay: hero Play lands here with ?play=1 — open the
-  // player immediately, then drop the param so refresh/back behave.
+  // Deep-link autoplay: hero Play & Continue Watching land here with ?play=1 (and optional ?s= & ?e=) —
+  // open the player immediately on that exact episode, then drop the param so refresh/back behave.
   useEffect(() => {
     try {
-      if (new URLSearchParams(window.location.search).get('play') === '1') {
-        handlePlayDirect(1, 1)
+      const qs = new URLSearchParams(window.location.search)
+      if (qs.get('play') === '1') {
+        const s = Number(qs.get('s')) || 1
+        const e = Number(qs.get('e')) || 1
+        if (isTv && s > 0) setSeason(s)
+        handlePlayDirect(s, e)
         const url = new URL(window.location.href)
         url.searchParams.delete('play')
         window.history.replaceState(null, '', url.pathname + url.search + url.hash)
@@ -335,11 +339,6 @@ export default function Title({ kind, id: propId, initialData = null }) {
                     type="button"
                     className="titlePlay"
                     onClick={() => handlePlayDirect(season || 1, 1)}
-                    onPointerDown={(e) => {
-                      if (e.button === 0 || e.pointerType === 'touch') {
-                        handlePlayDirect(season || 1, 1)
-                      }
-                    }}
                   >
                     <Icon name="play" /> Play S{season || 1} E1
                   </button>
@@ -348,11 +347,6 @@ export default function Title({ kind, id: propId, initialData = null }) {
                     type="button"
                     className="titlePlay"
                     onClick={() => handlePlayDirect(1, 1)}
-                    onPointerDown={(e) => {
-                      if (e.button === 0 || e.pointerType === 'touch') {
-                        handlePlayDirect(1, 1)
-                      }
-                    }}
                   >
                     <Icon name="play" /> Play
                   </button>
@@ -400,11 +394,6 @@ export default function Title({ kind, id: propId, initialData = null }) {
                   key={ep.n}
                   className="titleEp"
                   onClick={() => handlePlayDirect(season, ep.n)}
-                  onPointerDown={(e) => {
-                    if (e.button === 0 || e.pointerType === 'touch') {
-                      handlePlayDirect(season, ep.n)
-                    }
-                  }}
                 >
                   {ep.still ? (
                     <img src={`${STILL}${ep.still}`} alt="" loading="lazy" decoding="async" />
@@ -537,7 +526,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
 
       {player && (
         <PlayerErrorBoundary
-          resetKey={`${player.s}-${player.e}-${player.t || 0}`}
+          resetKey={`${kind}-${id}-${player.t || 0}`}
           onClose={() => setPlayer(null)}
           onRetry={() => setPlayer((prev) => (prev ? { ...prev, t: Date.now() } : null))}
         >
@@ -562,15 +551,15 @@ export default function Title({ kind, id: propId, initialData = null }) {
               onSelectSeason={(s) => setSeason(s)}
               onSelectEpisode={(s, e) => {
                 setSeason(s)
-                handlePlayDirect(s, e)
+                setPlayer((prev) => ({ ...(prev || {}), s: s || 1, e: e || 1 }))
               }}
               onClose={() => setPlayer(null)}
-              key={`${player.s}-${player.e}-${player.t || 0}`}
+              key={`${kind}-${id}-${player.t || 0}`}
               onNext={(target) => {
                 const n = target || nextEpisode(player.s, player.e)
                 if (n) {
                   setSeason(n.s)
-                  handlePlayDirect(n.s, n.e)
+                  setPlayer((prev) => ({ ...(prev || {}), s: n.s, e: n.e }))
                 }
               }}
             />

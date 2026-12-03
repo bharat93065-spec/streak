@@ -103,6 +103,7 @@ export default function WatchPlayer({
   const autoShiftTargetRef = useRef(null)
   const manualEmbedSelectedRef = useRef(false)
   const failedServersRef = useRef(new Set())
+  const preferredLangRef = useRef(null)
 
   const triggerAutoShiftNotice = useCallback(() => {}, [])
 
@@ -451,6 +452,7 @@ export default function WatchPlayer({
     }
     setNextCountdown(null)
     setIsEnded(false)
+    setCurrentPlaybackTime(0)
     onNext?.(resolvedNext)
   }, [onNext, resolvedNext])
 
@@ -546,11 +548,15 @@ export default function WatchPlayer({
     if (season != null) {
       setCurSeason(season)
       setDrawerSeason(season)
+      setCurrentPlaybackTime(0)
     }
   }, [season])
 
   useEffect(() => {
-    if (episode != null) setCurEpisode(episode)
+    if (episode != null) {
+      setCurEpisode(episode)
+      setCurrentPlaybackTime(0)
+    }
   }, [episode])
 
   useEffect(() => {
@@ -625,6 +631,11 @@ export default function WatchPlayer({
   }
 
   function handleSelectTrack(track) {
+    if (track?.languageName && track.language !== 'und') {
+      preferredLangRef.current = track.languageName
+    } else if (track?.language && track.language !== 'und') {
+      preferredLangRef.current = track.language
+    }
     setSelectedTrack(track)
     setAudioMenuOpen(false)
     let trackUrl = track.url || ''
@@ -709,10 +720,9 @@ export default function WatchPlayer({
   function handleEpisodeClick(s, e) {
     failedServersRef.current.clear()
     autoShiftTargetRef.current = null
-    manualEmbedSelectedRef.current = false
-    setServer('castle')
     setAvailableTracks([])
     setSelectedTrack(null)
+    setCurrentPlaybackTime(0)
     setCurSeason(s)
     setDrawerSeason(s)
     setCurEpisode(e)
@@ -1243,7 +1253,11 @@ export default function WatchPlayer({
         } catch {}
 
         let primary = normalized[0]
-        if (resolvedDirectServer === 'venus') {
+        const prefLang = preferredLangRef.current
+        if (prefLang) {
+          const langMatch = normalized.find((s) => s.languageName === prefLang || s.language === prefLang)
+          if (langMatch) primary = langMatch
+        } else if (resolvedDirectServer === 'venus') {
           const match1080 = normalized.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p')))
           if (match1080) primary = match1080
         } else if (resolvedDirectServer === 'hubcloud') {
@@ -1252,6 +1266,9 @@ export default function WatchPlayer({
         } else if (prefQ === '1080p') {
           const match1080 = normalized.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p')))
           if (match1080) primary = match1080
+        }
+        if (primary?.languageName && primary.language !== 'und') {
+          preferredLangRef.current = primary.languageName
         }
 
         const isDirectVid = primary.format === 'video' || primary.type === 'video' || (!primary.url?.includes('.m3u8') && !primary.rawUrl?.includes('.m3u8'))
@@ -2052,7 +2069,7 @@ export default function WatchPlayer({
             onSelectServer={pickServer}
             initialTime={initialTime}
             next={resolvedNext}
-            onNext={() => onNext?.(resolvedNext)}
+            onNext={handlePlayNextNow}
             onEnded={() => {
               setIsEnded(true)
               setIsPlayerPaused(false)
