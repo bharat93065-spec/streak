@@ -2371,6 +2371,7 @@ export default function StreamPlayer({
     let startY = 0
     let startTime = 0
     let touchIgnored = false
+    let lastTouchEndAt = 0
 
     const isInteractiveTarget = (target) =>
       Boolean(
@@ -2450,16 +2451,27 @@ export default function StreamPlayer({
     }
 
     const stopSuppressedClick = (e) => {
-      if (wasSwipingRef.current || Date.now() < suppressClickUntilRef.current) {
+      const now = Date.now()
+      if (wasSwipingRef.current || now < suppressClickUntilRef.current) {
         e.stopImmediatePropagation?.()
         e.stopPropagation()
         e.preventDefault()
+        return
+      }
+      // On touchscreens reporting a desktop UA (e.g. iPadOS Safari), match mobile behavior:
+      // keep single-tap showing controls instead of letting ArtPlayer pause on Tap #1 of a double-tap.
+      if (now - lastTouchEndAt < 450 && e.target?.closest?.('.art-video, .art-mask') && !isInteractiveTarget(e.target)) {
+        e.stopImmediatePropagation?.()
+        e.stopPropagation()
+        onActivity?.(true)
+        if (artRef.current) artRef.current.controls.show = !artRef.current.controls.show
       }
     }
 
     const onTouchEnd = (e) => {
       if (touchIgnored) return
       const now = Date.now()
+      lastTouchEndAt = now
       const elapsed = now - startTime
       const touch = e.changedTouches?.[0]
       if (!touch || elapsed >= 320) return
@@ -2520,7 +2532,7 @@ export default function StreamPlayer({
         seekComboRef.current.timer = null
       }
     }
-  }, [triggerSeekRipple, onPauseChange])
+  }, [triggerSeekRipple, onPauseChange, onActivity])
 
   // Paused Screen Metadata & Time Left calculation
   const metaParts = []
