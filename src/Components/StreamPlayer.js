@@ -315,6 +315,10 @@ export default function StreamPlayer({
   const [seekRipple, setSeekRipple] = useState({ visible: false, side: 'left', text: '' })
   const seekRippleTimerRef = useRef(null)
   const lastTapRef = useRef(null)
+  const wasSwipingRef = useRef(false)
+  const suppressClickUntilRef = useRef(0)
+  const preTapPausedRef = useRef(false)
+  const seekComboRef = useRef({ side: null, total: 0, timer: null })
 
   const triggerSeekRipple = useCallback((side, text) => {
     if (seekRippleTimerRef.current) clearTimeout(seekRippleTimerRef.current)
@@ -322,7 +326,7 @@ export default function StreamPlayer({
     seekRippleTimerRef.current = setTimeout(() => {
       setSeekRipple((prev) => ({ ...prev, visible: false }))
       seekRippleTimerRef.current = null
-    }, 650)
+    }, 700)
   }, [])
 
   // If title changes (new movie/episode), reset playback position
@@ -2355,7 +2359,7 @@ export default function StreamPlayer({
     }
   }, [introData])
 
-  // Mobile Double-tap 10s Seek Gesture Effect
+  // Mobile Double-tap 10s Seek Gesture Effect (works across left/right zones + rapid +10/+20/+30 combos)
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -2363,79 +2367,140 @@ export default function StreamPlayer({
     let startX = 0
     let startY = 0
     let startTime = 0
+    let touchIgnored = false
+
+    const isInteractiveTarget = (target) =>
+      Boolean(
+        target?.closest?.(
+          '.art-bottom, .art-controls, .art-settings, .art-contextmenu, .watchBar, .netflixSkipBtn, .autoNextCard, .unified-watch-episodes-panel, .playerPausedContent, button, select, input, a'
+        )
+      )
 
     const onTouchStart = (e) => {
-      if (e.touches.length !== 1) return
-
-      // Don't hijack touches on control bars, menus, buttons, skip prompts, or episodes drawer
-      const target = e.target
-      if (
-        target.closest(
-          '.art-bottom, .art-controls, .art-settings, .art-contextmenu, .watchBar, .netflixSkipBtn, .autoNextCard, .unified-watch-episodes-panel, button, select, input, a'
-        )
-      ) {
+      if (e.touches.length !== 1) {
+        touchIgnored = true
         return
       }
+      touchIgnored = isInteractiveTarget(e.target)
+      if (touchIgnored) return
 
       const touch = e.touches[0]
       startX = touch.clientX
       startY = touch.clientY
       startTime = Date.now()
+      wasSwipingRef.current = false
+
+      const lastTap = lastTapRef.current
+      if (!lastTap || Date.now() - lastTap.time >= 380) {
+        preTapPausedRef.current = Boolean(artRef.current?.video?.paused)
+      }
+    }
+
+    const onTouchMove = (e) => {
+      if (touchIgnored || e.touches.length !== 1) return
+      const touch = e.touches[0]
+      if (Math.abs(touch.clientX - startX) > 22 || Math.abs(touch.clientY - startY) > 22) {
+        wasSwipingRef.current = true
+      }
+    }
+
+    const applySeekDelta = (side) => {
+      const inst = artRef.current
+      if (!inst) return
+      const cur = Number(inst.currentTime || inst.video?.currentTime || 0)
+      const dur = Number(inst.duration || inst.video?.duration || 0)
+      if (side === 'left') {
+        const nextTime = Math.max(cur - 10, 0)
+        inst.currentTime = nextTime
+        lastTimeRef.current = nextTime
+      } else {
+        const targetTime = cur + 10
+        const nextTime = dur > 0 && isFinite(dur) ? Math.min(targetTime, dur) : targetTime
+        inst.currentTime = nextTime
+        lastTimeRef.current = nextTime
+      }
+
+      // Accumulate rapid taps (+10s -> +20s -> +30s / -10s -> -20s)
+      const combo = seekComboRef.current
+      if (combo.timer) clearTimeout(combo.timer)
+      const nextTotal = combo.side === side ? combo.total + 10 : 10
+      combo.side = side
+      combo.total = nextTotal
+      combo.timer = setTimeout(() => {
+        combo.side = null
+        combo.total = 0
+        combo.timer = null
+      }, 750)
+      triggerSeekRipple(side, side === 'left' ? `-${nextTotal}s` : `+${nextTotal}s`)
+
+      // Prevent Tap #1 from leaving the player paused/showing Pause overlay during a double-tap
+      if (!preTapPausedRef.current && inst.video?.paused) {
+        inst.play?.().catch(() => {})
+        setIsPaused(false)
+        onPauseChange?.(false)
+      }
     }
 
     const onTouchEnd = (e) => {
+      if (touchIgnored) return
       const now = Date.now()
       const elapsed = now - startTime
       const touch = e.changedTouches?.[0]
-      if (touch && elapsed < 300) {
-        const deltaX = Math.abs(touch.clientX - startX)
-        const deltaY = Math.abs(touch.clientY - startY)
-        if (deltaX < 18 && deltaY < 18) {
-          const lastTap = lastTapRef.current
-          if (
-            lastTap &&
-            now - lastTap.time < 320 &&
-            Math.abs(touch.clientX - lastTap.x) < 45 &&
-            Math.abs(touch.clientY - lastTap.y) < 45
-          ) {
-            lastTapRef.current = null
-            const rect = container.getBoundingClientRect()
-            const relX = (touch.clientX - rect.left) / rect.width
-            if (relX < 0.38) {
-              // 10s Rewind
-              if (artRef.current) {
-                artRef.current.currentTime = Math.max((artRef.current.currentTime || 0) - 10, 0)
-              }
-              triggerSeekRipple('left', '-10s')
-            } else if (relX > 0.62) {
-              // 10s Forward
-              if (artRef.current) {
-                const dur = artRef.current.duration || 0
-                artRef.current.currentTime = Math.min((artRef.current.currentTime || 0) + 10, dur)
-              }
-              triggerSeekRipple('right', '+10s')
-            }
-          } else {
-            lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY }
-          }
-        }
+      if (!touch || elapsed >= 320) return
+
+      const deltaX = Math.abs(touch.clientX - startX)
+      const deltaY = Math.abs(touch.clientY - startY)
+      if (deltaX >= 22 || deltaY >= 22) return
+
+      const rect = container.getBoundingClientRect()
+      if (!rect.width) return
+      const relX = (touch.clientX - rect.left) / rect.width
+      const side = relX < 0.42 ? 'left' : relX > 0.58 ? 'right' : null
+      if (!side) {
+        lastTapRef.current = null
+        return
+      }
+
+      const comboActive = seekComboRef.current.side === side && seekComboRef.current.timer
+      const lastTap = lastTapRef.current
+      const isDoubleTap =
+        lastTap &&
+        now - lastTap.time < 380 &&
+        lastTap.side === side &&
+        Math.abs(touch.clientX - lastTap.x) < 85 &&
+        Math.abs(touch.clientY - lastTap.y) < 85
+
+      if (isDoubleTap || comboActive) {
+        if (e.cancelable) e.preventDefault()
+        suppressClickUntilRef.current = now + 450
+        lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY, side }
+        applySeekDelta(side)
+      } else {
+        lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY, side }
       }
     }
 
     const onTouchCancel = () => {
-      lastTapRef.current = null
+      touchIgnored = false
+      wasSwipingRef.current = false
     }
 
     container.addEventListener('touchstart', onTouchStart, { passive: true })
-    container.addEventListener('touchend', onTouchEnd, { passive: true })
+    container.addEventListener('touchmove', onTouchMove, { passive: true })
+    container.addEventListener('touchend', onTouchEnd, { passive: false })
     container.addEventListener('touchcancel', onTouchCancel, { passive: true })
 
     return () => {
       container.removeEventListener('touchstart', onTouchStart)
+      container.removeEventListener('touchmove', onTouchMove)
       container.removeEventListener('touchend', onTouchEnd)
       container.removeEventListener('touchcancel', onTouchCancel)
+      if (seekComboRef.current.timer) {
+        clearTimeout(seekComboRef.current.timer)
+        seekComboRef.current.timer = null
+      }
     }
-  }, [triggerSeekRipple])
+  }, [triggerSeekRipple, onPauseChange])
 
   // Paused Screen Metadata & Time Left calculation
   const metaParts = []
@@ -2472,7 +2537,7 @@ export default function StreamPlayer({
       ref={containerRef}
       className="streamPlayerContainer"
       onClickCapture={(e) => {
-        if (wasSwipingRef.current) {
+        if (wasSwipingRef.current || Date.now() < suppressClickUntilRef.current) {
           e.stopPropagation()
           e.preventDefault()
         }
