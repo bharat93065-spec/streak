@@ -1139,6 +1139,9 @@ export default function StreamPlayer({
       state: '<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
     }
 
+    // Prevent ArtPlayer's built-in mobile double-tap play/pause from colliding with +-10s double-tap seek
+    Artplayer.MOBILE_DBCLICK_PLAY = false
+
     // Mount Artplayer IMMEDIATELY (Zero delay, non-blocking) with fallback resilience
     const artOptions = {
       container: el.current,
@@ -2433,11 +2436,24 @@ export default function StreamPlayer({
       }, 750)
       triggerSeekRipple(side, side === 'left' ? `-${nextTotal}s` : `+${nextTotal}s`)
 
-      // Prevent Tap #1 from leaving the player paused/showing Pause overlay during a double-tap
-      if (!preTapPausedRef.current && inst.video?.paused) {
-        inst.play?.().catch(() => {})
+      // Prevent Tap #1 / delayed click from leaving the player paused during a double-tap seek
+      const keepPlayingAfterSeek = () => {
+        if (preTapPausedRef.current) return
+        if (inst.video?.paused) {
+          inst.play?.().catch(() => {})
+        }
         setIsPaused(false)
         onPauseChange?.(false)
+      }
+      keepPlayingAfterSeek()
+      setTimeout(keepPlayingAfterSeek, 80)
+    }
+
+    const stopSuppressedClick = (e) => {
+      if (wasSwipingRef.current || Date.now() < suppressClickUntilRef.current) {
+        e.stopImmediatePropagation?.()
+        e.stopPropagation()
+        e.preventDefault()
       }
     }
 
@@ -2472,7 +2488,7 @@ export default function StreamPlayer({
 
       if (isDoubleTap || comboActive) {
         if (e.cancelable) e.preventDefault()
-        suppressClickUntilRef.current = now + 450
+        suppressClickUntilRef.current = now + 700
         lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY, side }
         applySeekDelta(side)
       } else {
@@ -2485,12 +2501,16 @@ export default function StreamPlayer({
       wasSwipingRef.current = false
     }
 
+    container.addEventListener('click', stopSuppressedClick, true)
+    container.addEventListener('dblclick', stopSuppressedClick, true)
     container.addEventListener('touchstart', onTouchStart, { passive: true })
     container.addEventListener('touchmove', onTouchMove, { passive: true })
     container.addEventListener('touchend', onTouchEnd, { passive: false })
     container.addEventListener('touchcancel', onTouchCancel, { passive: true })
 
     return () => {
+      container.removeEventListener('click', stopSuppressedClick, true)
+      container.removeEventListener('dblclick', stopSuppressedClick, true)
       container.removeEventListener('touchstart', onTouchStart)
       container.removeEventListener('touchmove', onTouchMove)
       container.removeEventListener('touchend', onTouchEnd)
