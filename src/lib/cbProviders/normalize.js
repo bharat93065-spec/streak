@@ -18,18 +18,41 @@ export function inferQuality(raw) {
   return "1080p";
 }
 
-export function inferLanguage(raw) {
-  const txt = `${raw?.name || ""} ${raw?.title || ""} ${raw?.language || ""}`.toLowerCase();
-  const hasHindi = /hindi|\bhin\b|🇮🇳|dual audio|multi-audio|multi audio/.test(txt);
-  const hasEng = /english|\beng\b|🇬🇧/.test(txt);
-  const hasJap = /japanese|\bjpn\b|🇯🇵|sub & dub/.test(txt);
+const LANGUAGE_RULES = [
+  { re: /\bhindi|\bhin\b|🇮🇳/i, code: "hi", name: "Hindi" },
+  { re: /\btamil|\btam\b/i, code: "ta", name: "Tamil" },
+  { re: /\btelugu|\btel\b/i, code: "te", name: "Telugu" },
+  { re: /\bmalayalam|\bmal\b/i, code: "ml", name: "Malayalam" },
+  { re: /\bkannada|\bkan\b/i, code: "kn", name: "Kannada" },
+  { re: /\bbengali|\bbeng?\b/i, code: "bn", name: "Bengali" },
+  { re: /\bmarathi|\bmar\b/i, code: "mr", name: "Marathi" },
+  { re: /\benglish|\beng\b|🇬🇧|🇺🇸/i, code: "en", name: "English" },
+  { re: /\bjapanese|\bjap\b|\bjpn\b|🇯🇵/i, code: "ja", name: "Japanese" },
+  { re: /\bkorean|\bkor\b|🇰🇷/i, code: "ko", name: "Korean" },
+  { re: /\bspanish|\bspa\b|\besp\b/i, code: "es", name: "Spanish" },
+  { re: /\bfrench|\bfra\b/i, code: "fr", name: "French" },
+  { re: /\bgerman|\bger\b|\bdeu\b/i, code: "de", name: "German" },
+  { re: /\bchinese|\bmandarin|\bchi\b/i, code: "zh", name: "Chinese" },
+];
 
-  if (hasHindi && hasEng) return { language: "hi", languageName: "Hindi · Dual Audio" };
-  if (hasHindi) return { language: "hi", languageName: "Hindi" };
-  if (hasJap && hasEng) return { language: "ja", languageName: "Sub & Dub (Anime)" };
-  if (hasJap) return { language: "ja", languageName: "Japanese (Sub)" };
-  if (/french|\bfra\b/.test(txt)) return { language: "fr", languageName: "French" };
+export function inferLanguage(raw) {
+  const explicitLang = String(raw?.language || "").trim();
+  const txt = `${explicitLang} ${raw?.name || ""} ${raw?.title || ""}`.toLowerCase();
+  const isDual = /dual[- ]?audio|multi[- ]?audio|multi audio/.test(txt);
+  const hasHindi = /\bhindi|\bhin\b|🇮🇳/.test(txt);
+  const hasEng = /\benglish|\beng\b|🇬🇧/.test(txt);
+  const hasJap = /\bjapanese|\bjap\b|\bjpn\b|🇯🇵/.test(txt);
+  const isSub = /\[\s*japanese\s*sub\s*\]|\[sub\]|\(sub\)|sub\s*&\s*dub/i.test(txt);
+
+  if (hasHindi && (hasEng || isDual)) return { language: "hi", languageName: "Hindi · Dual Audio" };
+  if (hasJap && isSub) {
+    return { language: "ja", languageName: hasEng ? "Sub & Dub (Anime)" : "Japanese (Sub)" };
+  }
+  for (const rule of LANGUAGE_RULES) {
+    if (rule.re.test(txt)) return { language: rule.code, languageName: rule.name };
+  }
   if (/multi/.test(txt)) return { language: "multi", languageName: "Multi-Audio" };
+  if (explicitLang) return { language: explicitLang.slice(0, 8).toLowerCase(), languageName: explicitLang };
   return { language: "und", languageName: "Original Audio" };
 }
 
@@ -42,6 +65,7 @@ export function needsProxy(url, headers = {}) {
     u.includes("imgcdn") ||
     u.includes("hscow.com") ||
     u.includes("fcxmb.com") ||
+    u.includes("planetaryodyssey") ||
     u.includes("aoneroom") ||
     u.includes("hakunaymatata") ||
     u.includes("flixcloud") ||

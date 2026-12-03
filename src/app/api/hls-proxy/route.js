@@ -353,6 +353,7 @@ export async function GET(request) {
     targetLower.includes("imgcdn") ||
     targetLower.includes("hscow.com") ||
     targetLower.includes("fcxmb.com") ||
+    targetLower.includes("planetaryodyssey") ||
     targetLower.includes("xin-cdn") ||
     targetLower.includes("sssrr.org") ||
     targetLower.includes("/sora/") ||
@@ -376,6 +377,7 @@ export async function GET(request) {
     targetLower.includes("imgcdn") ||
     targetLower.includes("hscow.com") ||
     targetLower.includes("fcxmb.com") ||
+    targetLower.includes("planetaryodyssey") ||
     targetLower.includes("flixcloud") ||
     targetLower.includes("xin-cdn") ||
     targetLower.includes("sssrr.org") ||

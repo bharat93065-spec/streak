@@ -11,7 +11,7 @@ function HlsCtor() {
   return null
 }
 
-const DIRECT_ONLY_PROXY_RE = /hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i
+const DIRECT_ONLY_PROXY_RE = /hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i
 
 function isDirectOnlyProxyUrl(u) {
   return typeof u === 'string' && DIRECT_ONLY_PROXY_RE.test(u)

@@ -12,7 +12,7 @@ function readCache(key) {
   const mem = memCache.get(key);
   if (mem && Date.now() < mem.exp) return mem.streams;
   try {
-    const raw = sessionStorage.getItem(`cb_cli_${key}`);
+    const raw = sessionStorage.getItem(`cb_cli_v2_${key}`);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Date.now() < parsed.exp && Array.isArray(parsed.streams)) {
@@ -29,7 +29,7 @@ function writeCache(key, streams) {
   const entry = { exp: Date.now() + CLIENT_CACHE_TTL_MS, streams };
   memCache.set(key, entry);
   try {
-    sessionStorage.setItem(`cb_cli_${key}`, JSON.stringify(entry));
+    sessionStorage.setItem(`cb_cli_v2_${key}`, JSON.stringify(entry));
   } catch {}
 }
 

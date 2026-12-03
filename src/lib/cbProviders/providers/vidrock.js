@@ -357,7 +357,7 @@ function buildStream(_0x54c020, _0x4536c0, _0x3dac81, _0x59316c, _0x49ae21) {
       }
       let _0x40441c = String(_0x54c020)["replace"](/\s*(1080p\s+)?server\s*2\s*$/gi, "")["trim"]();
       const _0x13810b = getProviderEmoji(_0x40441c), _0x39e45c = buildDropdownMetadata(_0x54c020, _0x8be275, _0x3dac81, _0x59316c, _0x49ae21, _0xba5a64);
-      return { "name": _0x4912a3(454) + _0x8be275 + _0x4912a3(_0x11ef00._0x5b352d) + _0x13810b + " [" + _0x40441c + "]", "title": _0x39e45c, "size": _0x39e45c, "description": _0x39e45c, "url": _0xba5a64, "quality": "", "language": "", "headers": HEADERS, "provider": "vidrock", "subtitles": [], "_serverKey": _0x54c020, "_rawQuality": _0x8be275 };
+      return { "name": _0x4912a3(454) + _0x8be275 + _0x4912a3(_0x11ef00._0x5b352d) + _0x13810b + " [" + _0x40441c + "]", "title": _0x39e45c, "size": _0x39e45c, "description": _0x39e45c, "url": _0xba5a64, "quality": "", "language": (_0x4536c0 && _0x4536c0["language"]) || "", "headers": HEADERS, "provider": "vidrock", "subtitles": [], "_serverKey": _0x54c020, "_rawQuality": _0x8be275 };
     } catch (_0x4cd41c) {
       return null;
     }
@@ -698,8 +698,8 @@ typeof module !== "undefined" && module["exports"] ? module["exports"] = { "getS
           server: detectedServer,
           quality: s.quality || "",
           size: s.size || "",
-          rawText: (s.name || "") + " " + (s.title || ""),
-          defaultLang: DEFAULT_LANG,
+          rawText: (s.language || "") + " " + (s.name || "") + " " + (s.title || ""),
+          defaultLang: s.language || "",
           url: s.url
         });
         var outObj = Object.assign({}, s, {
