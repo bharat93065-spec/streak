@@ -158,9 +158,9 @@ async function decrypt(cryptoKey, iv, encText) {
 }
 
 const DEFAULT_WORKER_URLS = [
-  "https://stream-proxy-2.bharatbansal583.workers.dev",
   "https://steep-hill-8c96.bharatbansal584.workers.dev",
   "https://streak-stream-proxy.bharat93065.workers.dev",
+  "https://stream-proxy-2.bharatbansal583.workers.dev",
 ];
 
 function getWorkerUrls() {
@@ -172,10 +172,9 @@ function getWorkerUrls() {
   return parsed.length > 0 ? parsed : DEFAULT_WORKER_URLS;
 }
 
-function pickWorkerUrl(urls, offset = 0) {
+function pickWorkerUrl(urls) {
   const list = urls && urls.length ? urls : DEFAULT_WORKER_URLS;
-  const idx = (Math.floor(Math.random() * list.length) + offset) % list.length;
-  return list[idx];
+  return list[0];
 }
 
 export async function getCastleStreams({ tmdbId, type = "movie", season = 1, episode = 1, title = null, year = null }) {

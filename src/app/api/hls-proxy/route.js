@@ -262,9 +262,9 @@ async function fetchUpstream(url, extra = {}) {
 }
 
 const DEFAULT_WORKER_URLS = [
-  "https://stream-proxy-2.bharatbansal583.workers.dev",
   "https://steep-hill-8c96.bharatbansal584.workers.dev",
   "https://streak-stream-proxy.bharat93065.workers.dev",
+  "https://stream-proxy-2.bharatbansal583.workers.dev",
 ];
 
 const rateLimitMap = new Map();
@@ -406,9 +406,10 @@ export async function GET(request) {
   const workerKey = process.env.WORKER_API_KEY || "streak_stream_secret_2026";
 
   if (backends.length > 0 && !isTokenLocked) {
-    const dedicated = backends.filter((b) => !b.includes("bharat93065")).sort(() => Math.random() - 0.5);
+    const paidFirst = backends.filter((b) => b.includes("steep-hill-8c96"));
+    const dedicated = backends.filter((b) => !b.includes("bharat93065") && !b.includes("steep-hill-8c96"));
     const shared = backends.filter((b) => b.includes("bharat93065"));
-    const ordered = [...dedicated, ...shared];
+    const ordered = [...paidFirst, ...dedicated, ...shared];
     for (const backend of ordered) {
       try {
         const pathname = backend.includes("workers.dev") ? "/hls-proxy" : "/api/hls-proxy";
