@@ -257,11 +257,9 @@ export default function RootLayout({ children }) {
   // 6. Zero-downtime Cloudflare Worker limit resilience for HLS & direct stream proxies
   try {
     var origFetch = window.fetch;
-    // Paid primary worker first; capped free / fallback workers after
+    // Connected strictly to paid bharatbansal584@gmail.com worker (same-origin /api/hls-proxy fallback if ever needed)
     var PROXIES = [
-      'https://steep-hill-8c96.bharatbansal584.workers.dev',
-      'https://streak-stream-proxy.bharat93065.workers.dev',
-      'https://stream-proxy-2.bharatbansal583.workers.dev'
+      'https://steep-hill-8c96.bharatbansal584.workers.dev'
     ];
     var deadProxies = {};
     var DEAD_TTL = 5 * 60 * 1000;
