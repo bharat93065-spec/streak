@@ -6,6 +6,7 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import ContinueWatchingRail from '../Components/ContinueWatchingRail'
+import ChristmasRail from '../Components/ChristmasRail'
 import FranchiseHubRail from '../Components/FranchiseHubRail'
 import RegionalTrendingRail from '../Components/RegionalTrendingRail'
 
@@ -659,6 +660,11 @@ export default function Home() {
 
               {hero.overview && <p className="homeOverview">{hero.overview}</p>}
 
+              <div className="winterHeroBadge" aria-hidden="true">
+                <span>❄</span>
+                <span>Holiday Spotlight</span>
+              </div>
+
               <div className="homeHeroActs">
                 <Link href={`/movie/${hero.id}?play=1`} className="homePlay">
                   <Icon name="play" /> Play
@@ -681,6 +687,7 @@ export default function Home() {
         )}
 
         <ContinueWatchingRail />
+        <ChristmasRail />
         <Rail title="Top 10" items={top10} ranked skeleton />
         <RegionalTrendingRail />
         <Rail

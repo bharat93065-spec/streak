@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import toast, { Toaster } from 'react-hot-toast'
+import { readWinterThemeEnabled, writeWinterThemeEnabled } from '../lib/winterTheme'
 
 const SERVERS = [
   {
@@ -139,6 +140,7 @@ export default function Settings() {
   const [subOffset, setSubOffset] = useState('0.0')
   const [quality, setQuality] = useState('1080p')
   const [adsBlocked, setAdsBlocked] = useState(false)
+  const [winterTheme, setWinterTheme] = useState(true)
   const [listCount, setListCount] = useState(0)
   const [syncCode, setSyncCode] = useState('')
   const [importInput, setImportInput] = useState('')
@@ -192,6 +194,7 @@ export default function Settings() {
 
       const lib = JSON.parse(localStorage.getItem('library') || '[]')
       setListCount(lib.length)
+      setWinterTheme(readWinterThemeEnabled())
     } catch {
       /* ignore */
     }
@@ -227,6 +230,13 @@ export default function Settings() {
     } catch {
       /* ignore */
     }
+  }
+
+  function handleWinterThemeToggle() {
+    const next = !winterTheme
+    setWinterTheme(next)
+    writeWinterThemeEnabled(next)
+    toast.success(next ? 'Winter & Christmas theme enabled' : 'Winter & Christmas theme disabled')
   }
 
   function handleAdsBlockedToggle() {
@@ -589,6 +599,22 @@ export default function Settings() {
                     className={`archToggleSwitch ${adsBlocked ? 'is-active' : ''}`}
                     onClick={handleAdsBlockedToggle}
                     aria-label="Toggle ad free protection"
+                  >
+                    <span className="archToggleKnob" />
+                  </button>
+                </div>
+
+                {/* Winter & Christmas Theme */}
+                <div className="archRow">
+                  <div className="archRowInfo">
+                    <span className="archRowTitle">Winter &amp; Christmas Theme</span>
+                    <span className="archRowDesc">Festive snowfall, fairy lights, Santa logo, and Christmas Classics rail (auto-hidden during video playback).</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`archToggleSwitch ${winterTheme ? 'is-active' : ''}`}
+                    onClick={handleWinterThemeToggle}
+                    aria-label="Toggle Winter and Christmas theme"
                   >
                     <span className="archToggleKnob" />
                   </button>

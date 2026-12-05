@@ -1,5 +1,6 @@
 import './globals.css'
 import ScrollReveal from '../Components/ScrollReveal'
+import WinterTheme from '../Components/WinterTheme'
 
 export const metadata = {
   metadataBase: new URL('https://4movie.in'),
@@ -406,6 +407,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <WinterTheme />
         <ScrollReveal />
         {children}
         <script
