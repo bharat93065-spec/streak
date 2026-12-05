@@ -639,15 +639,16 @@ export default function WatchPlayer({
     try {
       const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
       const originBase = typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in'
+      const apiOrigin = pool?.apiOrigin || 'https://4movie-api.pages.dev'
       const upstream = rawUpstreamUrl || trackUrl
       if (upstream.includes('myhls_mps') && pool?.rewriteUrl) {
-        return pool.rewriteUrl(trackUrl, originBase)
+        return pool.rewriteUrl(trackUrl, apiOrigin)
       }
       if (pool && trackUrl.includes('.workers.dev/hls-proxy')) {
         const parsed = new URL(trackUrl, originBase)
         if (pool.isDead?.(parsed.origin)) {
           const healthy = pool.getHealthy?.(parsed.origin) || []
-          const targetOrigin = healthy.length > 0 ? healthy[0] : originBase
+          const targetOrigin = healthy.length > 0 ? healthy[0] : apiOrigin
           return pool.rewriteUrl(trackUrl, targetOrigin)
         }
       }
@@ -870,6 +871,28 @@ export default function WatchPlayer({
         return normReq === normMatched || normMatched.includes(normReq) || normReq.includes(normMatched)
       }
 
+      const RESOLVER_API_ORIGIN = 'https://4movie-api.pages.dev'
+
+      const fetchResolverJson = async (pathAndQuery, timeoutMs = 8000) => {
+        const targets =
+          typeof window !== 'undefined' && window.location.origin !== RESOLVER_API_ORIGIN
+            ? [`${RESOLVER_API_ORIGIN}${pathAndQuery}`, pathAndQuery]
+            : [pathAndQuery]
+        for (const target of targets) {
+          try {
+            const res = await fetch(target, { signal: AbortSignal.timeout(timeoutMs) })
+            if (res.ok) {
+              const ct = res.headers.get('content-type') || ''
+              if (ct.includes('json')) {
+                const data = await res.json().catch(() => null)
+                if (data) return data
+              }
+            }
+          } catch {}
+        }
+        return null
+      }
+
       const tryCastle = async () => {
         report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
         const q = new URLSearchParams({
@@ -915,20 +938,12 @@ export default function WatchPlayer({
           }
         }
 
-        // 2. Fallback to local Edge API route (/api/castle)
-        try {
-          const res = await fetch(`/api/castle?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
-          if (res.ok) {
-            const ct = res.headers.get('content-type') || ''
-            if (ct.includes('json')) {
-              const data = await res.json().catch(() => null)
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                const validStreams = filterStreams(data.streams)
-                if (validStreams.length > 0) return validStreams
-              }
-            }
-          }
-        } catch {}
+        // 2. Fallback to Edge API route (/api/castle on bharatbansal584 4movie-api first)
+        const data = await fetchResolverJson(`/api/castle?${q.toString()}`, 5000)
+        if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+          const validStreams = filterStreams(data.streams)
+          if (validStreams.length > 0) return validStreams
+        }
 
         return []
       }
@@ -944,19 +959,11 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
 
-        // 1. Try local Edge API route (/api/hubcloud) with native 4K UHD scraper
-        try {
-          const res = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(6000) })
-          if (res.ok) {
-            const ct = res.headers.get('content-type') || ''
-            if (ct.includes('json')) {
-              const data = await res.json().catch(() => null)
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                return data.streams
-              }
-            }
-          }
-        } catch {}
+        // 1. Try Edge API route (/api/hubcloud on bharatbansal584 4movie-api first) with native 4K UHD scraper
+        const hubData = await fetchResolverJson(`/api/hubcloud?${q.toString()}`, 6000)
+        if (hubData?.ok && Array.isArray(hubData.streams) && hubData.streams.length > 0) {
+          return hubData.streams
+        }
 
         // 2. Try healthy dedicated Cloudflare Workers that support /hubcloud JSON
         const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
@@ -1034,8 +1041,7 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
 
-        const apiPromise = fetch(`/api/mars?${q.toString()}`, { signal: AbortSignal.timeout(3500) })
-          .then((res) => (res.ok ? res.json() : null))
+        const apiPromise = fetchResolverJson(`/api/mars?${q.toString()}`, 3500)
           .then((data) => (data?.ok && Array.isArray(data.streams) && data.streams.length > 0 ? data.streams : null))
           .catch(() => null)
 
@@ -1075,8 +1081,7 @@ export default function WatchPlayer({
           episode: curEpisode,
         }).catch(() => [])
 
-        const apiPromise = fetch(`/api/cb?${q.toString()}`, { signal: AbortSignal.timeout(9500) })
-          .then((res) => (res.ok ? res.json().catch(() => null) : null))
+        const apiPromise = fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
           .then((data) => (data?.ok && Array.isArray(data.streams) ? data.streams : []))
           .catch(() => [])
 
@@ -1088,16 +1093,11 @@ export default function WatchPlayer({
 
         // If TV series had no live-action CB hit, check CB Anime fleet (AniZone/Reanime/AnimeWorld)
         if (kind === 'tv') {
-          try {
-            q.set('anime', '1')
-            const res = await fetch(`/api/cb?${q.toString()}`, { signal: AbortSignal.timeout(9500) })
-            if (res.ok) {
-              const data = await res.json().catch(() => null)
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                return data.streams
-              }
-            }
-          } catch {}
+          q.set('anime', '1')
+          const data = await fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
+          if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+            return data.streams
+          }
         }
         return []
       }
@@ -1113,15 +1113,10 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
 
-        try {
-          const res = await fetch(`/api/jupiter?${q.toString()}`, { signal: AbortSignal.timeout(8000) })
-          if (res.ok) {
-            const data = await res.json().catch(() => null)
-            if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-              return data.streams
-            }
-          }
-        } catch {}
+        const jupData = await fetchResolverJson(`/api/jupiter?${q.toString()}`, 8000)
+        if (jupData?.ok && Array.isArray(jupData.streams) && jupData.streams.length > 0) {
+          return jupData.streams
+        }
 
         try {
           const clientStreams = await fetchJupiterDirect({

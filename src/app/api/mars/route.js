@@ -21,7 +21,7 @@ export async function GET(request) {
     const episode = Number(searchParams.get("episode")) || 1;
 
     if (!tmdbId && !title) {
-      return Response.json({ ok: false, error: "Missing title or id" }, { status: 400 });
+      return Response.json({ ok: false, error: "Missing title or id" }, { status: 400, headers: { "Access-Control-Allow-Origin": "*" } });
     }
 
     const cacheKey = `mars_${type}_${tmdbId || title}_${season}_${episode}`;
@@ -40,7 +40,7 @@ export async function GET(request) {
 
     const imdbId = await resolveImdbId({ tmdbId, type, title, year });
     if (!imdbId) {
-      return Response.json({ ok: false, error: "IMDB ID could not be resolved", streams: [] }, { status: 200 });
+      return Response.json({ ok: false, error: "IMDB ID could not be resolved", streams: [] }, { status: 200, headers: { "Access-Control-Allow-Origin": "*" } });
     }
 
     // Try fetching from INSERTUNIT_BASE
@@ -62,7 +62,7 @@ export async function GET(request) {
     } catch {}
 
     if (!streams.length) {
-      return Response.json({ ok: false, error: "No direct streams resolved from MARS", streams: [] }, { status: 200 });
+      return Response.json({ ok: false, error: "No direct streams resolved from MARS", streams: [] }, { status: 200, headers: { "Access-Control-Allow-Origin": "*" } });
     }
 
     streamCache.set(cacheKey, { at: Date.now(), streams });
@@ -77,6 +77,6 @@ export async function GET(request) {
       }
     );
   } catch (err) {
-    return Response.json({ ok: false, error: err?.message || "Internal error" }, { status: 500 });
+    return Response.json({ ok: false, error: err?.message || "Internal error" }, { status: 500, headers: { "Access-Control-Allow-Origin": "*" } });
   }
 }

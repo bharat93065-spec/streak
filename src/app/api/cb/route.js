@@ -3,6 +3,11 @@ export const dynamic = "force-dynamic";
 
 import { listCbProviders, resolveCbStreams } from "@/lib/cbProviders";
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+};
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const tmdbId = searchParams.get("id") || searchParams.get("tmdb") || "";
@@ -16,7 +21,7 @@ export async function GET(request) {
   if (!tmdbId) {
     return Response.json(
       { ok: false, error: "Missing id/tmdb parameter", availableProviders: listCbProviders(), streams: [] },
-      { status: 400 }
+      { status: 400, headers: CORS_HEADERS }
     );
   }
 
@@ -41,6 +46,7 @@ export async function GET(request) {
       {
         status: 200,
         headers: {
+          ...CORS_HEADERS,
           "Cache-Control": result.ok ? "public, max-age=300, s-maxage=600" : "no-store",
         },
       }
@@ -48,7 +54,7 @@ export async function GET(request) {
   } catch (err) {
     return Response.json(
       { ok: false, error: err?.message || "Failed resolving CB providers", streams: [] },
-      { status: 500 }
+      { status: 500, headers: CORS_HEADERS }
     );
   }
 }

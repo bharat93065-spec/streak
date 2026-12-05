@@ -622,9 +622,9 @@ export async function GET(request) {
 
     return Response.json(
       { ok: false, error: "No direct streams resolved from JUPITER", streams: [] },
-      { status: 200 }
+      { status: 200, headers: { "Access-Control-Allow-Origin": "*" } }
     );
   } catch (err) {
-    return Response.json({ ok: false, error: err?.message || "Internal error", streams: [] }, { status: 500 });
+    return Response.json({ ok: false, error: err?.message || "Internal error", streams: [] }, { status: 500, headers: { "Access-Control-Allow-Origin": "*" } });
   }
 }

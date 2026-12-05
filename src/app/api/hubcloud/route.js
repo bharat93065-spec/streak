@@ -830,7 +830,7 @@ export async function GET(request) {
     if (!streams.length) {
       return Response.json(
         { ok: false, error: "No direct streams resolved", streams: [], ...(searchParams.get("debug") === "1" ? { debugLogs } : {}) },
-        { status: 200 }
+        { status: 200, headers: { "Access-Control-Allow-Origin": "*" } }
       );
     }
 
@@ -846,6 +846,6 @@ export async function GET(request) {
       }
     );
   } catch (err) {
-    return Response.json({ ok: false, error: err?.message || "Internal error" }, { status: 500 });
+    return Response.json({ ok: false, error: err?.message || "Internal error" }, { status: 500, headers: { "Access-Control-Allow-Origin": "*" } });
   }
 }

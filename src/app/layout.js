@@ -311,8 +311,10 @@ export default function RootLayout({ children }) {
       }
     }
 
+    var API_ORIGIN = 'https://4movie-api.pages.dev';
     window.__4movieProxyPool = {
       proxies: PROXIES,
+      apiOrigin: API_ORIGIN,
       markDead: markProxyDead,
       getHealthy: getHealthyProxies,
       rewriteUrl: rewriteProxyUrl,
@@ -325,8 +327,13 @@ export default function RootLayout({ children }) {
       var list = getHealthyProxies(excludeOrigin);
       function tryIdx(idx) {
         if (idx >= list.length) {
-          var originRoute = (routeOverride || (isHls ? '/api/hls-proxy' : '/api/castle')) + subpath;
-          return origFetch.call(window, originRoute, init);
+          var routeBase = routeOverride || (isHls ? '/api/hls-proxy' : '/api/castle');
+          if (typeof window !== 'undefined' && window.location.origin !== API_ORIGIN && excludeOrigin !== API_ORIGIN) {
+            return origFetch.call(window, API_ORIGIN + routeBase + subpath, init).catch(function(){
+              return origFetch.call(window, routeBase + subpath, init);
+            });
+          }
+          return origFetch.call(window, routeBase + subpath, init);
         }
         var origin = list[idx];
         var route = routeOverride || (isHls ? '/hls-proxy' : '/castle');
@@ -357,6 +364,11 @@ export default function RootLayout({ children }) {
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
           if (/hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i.test(url)) {
+            if (url.indexOf(API_ORIGIN) === -1 && typeof window !== 'undefined' && window.location.origin !== API_ORIGIN) {
+              return origFetch.call(window, API_ORIGIN + url.slice(hlsIdx), init).catch(function(){
+                return origFetch.call(window, input, init);
+              });
+            }
             return origFetch.apply(this, arguments);
           }
           var restHls = url.slice(hlsIdx + 14);

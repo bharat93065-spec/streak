@@ -1198,17 +1198,25 @@ export default function StreamPlayer({
                     const parsed = new URL(context.url, window.location.origin)
                     const targetIsWorker = parsed.origin.includes('.workers.dev')
                     const targetIsMyHls = context.url.includes('myhls_mps')
+                    const fallbackOrigin = pool.apiOrigin || window.location.origin
                     if (targetIsWorker && targetIsMyHls) {
-                      context.url = pool.rewriteUrl(context.url, window.location.origin)
+                      context.url = pool.rewriteUrl(context.url, fallbackOrigin)
                     } else if (targetIsWorker && pool.isDead(parsed.origin)) {
                       const healthy = pool.getHealthy(parsed.origin)
-                      const nextOrigin = healthy.length > 0 ? healthy[0] : window.location.origin
+                      const nextOrigin = healthy.length > 0 ? healthy[0] : fallbackOrigin
                       context.url = pool.rewriteUrl(context.url, nextOrigin)
                     } else if (parsed.pathname.startsWith('/api/hls-proxy') && !isDirectOnlyProxyUrl(context.url)) {
                       const healthy = pool.getHealthy(parsed.origin)
                       if (healthy.length > 0) {
                         context.url = pool.rewriteUrl(context.url, healthy[0])
                       }
+                    } else if (
+                      parsed.pathname.startsWith('/api/hls-proxy') &&
+                      isDirectOnlyProxyUrl(context.url) &&
+                      pool.apiOrigin &&
+                      parsed.origin === window.location.origin
+                    ) {
+                      context.url = pool.rewriteUrl(context.url, pool.apiOrigin)
                     }
                     const currentOrigin = new URL(context.url, window.location.origin).origin
                     triedOrigins.add(currentOrigin)
@@ -1228,7 +1236,7 @@ export default function StreamPlayer({
                     if (failedCode === 429 || failedCode >= 500 || failedCode === 0) {
                       p.markDead(curOrigin)
                     }
-                    // For 403 upstream blocks on external workers, fail straight over to origin /api/hls-proxy
+                    // For 403 upstream blocks on external workers, fail straight over to 4movie-api / origin /api/hls-proxy
                     if (failedCode !== 403) {
                       const candidates = p.getHealthy(curOrigin).filter((o) => !triedOrigins.has(o))
                       if (candidates.length > 0) {
@@ -1239,7 +1247,13 @@ export default function StreamPlayer({
                         return true
                       }
                     }
-                    // If all worker candidates exhausted (or upstream 403), fallback to origin /api/hls-proxy
+                    if (p.apiOrigin && curOrigin !== p.apiOrigin && !triedOrigins.has(p.apiOrigin)) {
+                      triedOrigins.add(p.apiOrigin)
+                      context.url = p.rewriteUrl(context.url, p.apiOrigin)
+                      super.load(context, config, wrappedCallbacks)
+                      return true
+                    }
+                    // Final fallback to same-origin /api/hls-proxy
                     if (typeof window !== 'undefined' && curOrigin !== window.location.origin && !triedOrigins.has(window.location.origin)) {
                       triedOrigins.add(window.location.origin)
                       context.url = p.rewriteUrl(context.url, window.location.origin)
@@ -1529,18 +1543,21 @@ export default function StreamPlayer({
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             let nativeSrc = src
             const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+            const fallbackApiOrigin = pool?.apiOrigin || (typeof window !== 'undefined' ? window.location.origin : 'https://4movie-api.pages.dev')
             try {
               if (pool && (src.includes('/api/hls-proxy') || src.includes('.workers.dev/hls-proxy'))) {
                 const parsed = new URL(src, window.location.origin)
                 const isWorkerUrl = parsed.origin.includes('.workers.dev')
                 if (isWorkerUrl && src.includes('myhls_mps')) {
-                  nativeSrc = pool.rewriteUrl(src, window.location.origin)
+                  nativeSrc = pool.rewriteUrl(src, fallbackApiOrigin)
                 } else if (isWorkerUrl && pool.isDead(parsed.origin)) {
                   const healthy = pool.getHealthy(parsed.origin)
-                  nativeSrc = pool.rewriteUrl(src, healthy.length > 0 ? healthy[0] : window.location.origin)
+                  nativeSrc = pool.rewriteUrl(src, healthy.length > 0 ? healthy[0] : fallbackApiOrigin)
                 } else if (!isDirectOnlyProxyUrl(src) && parsed.pathname.startsWith('/api/hls-proxy')) {
                   const healthy = pool.getHealthy(parsed.origin)
                   if (healthy.length > 0) nativeSrc = pool.rewriteUrl(src, healthy[0])
+                } else if (isDirectOnlyProxyUrl(src) && parsed.pathname.startsWith('/api/hls-proxy') && parsed.origin === window.location.origin) {
+                  nativeSrc = pool.rewriteUrl(src, fallbackApiOrigin)
                 }
               }
             } catch {}
@@ -1602,7 +1619,7 @@ export default function StreamPlayer({
               if (dead) return
               if (!triedNativeOriginFallback && pool?.rewriteUrl && video.src.includes('.workers.dev')) {
                 triedNativeOriginFallback = true
-                const fallbackSrc = pool.rewriteUrl(video.src, window.location.origin)
+                const fallbackSrc = pool.rewriteUrl(video.src, fallbackApiOrigin)
                 if (fallbackSrc !== video.src) {
                   video.src = fallbackSrc
                   video.load()
