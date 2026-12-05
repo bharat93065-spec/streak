@@ -1696,10 +1696,14 @@ export default function StreamPlayer({
           const supportedMime = hasMSE ? testMimes.find((m) => MediaSource.isTypeSupported(m)) : null
 
           if (!hasMSE || !supportedMime) {
-            console.warn('[StreamPlayer] MSE or 4K HEVC codec not supported by this browser, showing external player options')
-            setMkvAppNotice(true)
+            console.warn('[StreamPlayer] MSE or 4K HEVC codec not supported by this browser, auto-shifting to HD stream')
             const a = getArt()
             if (a?.loading) a.loading.show = false
+            setTimeout(() => {
+              if (!dead) {
+                onError?.({ type: 'MSE_UNSUPPORTED', message: '4K MKV unsupported in this browser — switching to HD stream' })
+              }
+            }, 0)
             return
           }
 
@@ -1928,11 +1932,6 @@ export default function StreamPlayer({
         return
       }
       console.warn('[StreamPlayer] Startup black-screen timeout')
-      if (is4KStream) {
-        if (art?.loading) art.loading.show = false
-        setMkvAppNotice(true)
-        return
-      }
       try { hls?.destroy() } catch {}
       reportFatalOnce({ type: 'STARTUP_TIMEOUT', message: 'Stream timed out before video frame rendered' })
     }, 6000)
@@ -1993,21 +1992,11 @@ export default function StreamPlayer({
     art.on('error', (err) => {
       if (dead) return
       console.warn('[StreamPlayer] Artplayer error event:', err)
-      if (is4KStream) {
-        if (art?.loading) art.loading.show = false
-        setMkvAppNotice(true)
-        return
-      }
       reportFatalOnce(err)
     })
     art.on('video:error', (e) => {
       if (dead) return
       console.warn('[StreamPlayer] Video element error event:', e)
-      if (is4KStream) {
-        if (art?.loading) art.loading.show = false
-        setMkvAppNotice(true)
-        return
-      }
       reportFatalOnce(e)
     })
 
