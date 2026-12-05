@@ -286,11 +286,25 @@ export default function RootLayout({ children }) {
     function rewriteProxyUrl(url, nextOrigin) {
       try {
         var parsed = new URL(url, window.location.origin);
-        var path = parsed.pathname.indexOf('/api/hls-proxy') === 0
-          ? '/hls-proxy' + parsed.pathname.slice(14)
-          : parsed.pathname;
-        var next = new URL(path + parsed.search, nextOrigin);
-        if (!next.searchParams.has('key')) {
+        var isOriginTarget = !nextOrigin || nextOrigin === window.location.origin || nextOrigin.indexOf('.workers.dev') === -1;
+        var path = parsed.pathname;
+        if (isOriginTarget) {
+          if (path.indexOf('/hls-proxy') === 0) {
+            path = '/api/hls-proxy' + path.slice(10);
+          } else if (path.indexOf('/castle') === 0) {
+            path = '/api/castle' + path.slice(7);
+          }
+        } else {
+          if (path.indexOf('/api/hls-proxy') === 0) {
+            path = '/hls-proxy' + path.slice(14);
+          } else if (path.indexOf('/api/castle') === 0) {
+            path = '/castle' + path.slice(11);
+          }
+        }
+        var next = new URL(path + parsed.search, nextOrigin || window.location.origin);
+        if (isOriginTarget) {
+          next.searchParams.delete('key');
+        } else if (!next.searchParams.has('key')) {
           next.searchParams.set('key', 'streak_stream_secret_2026');
         }
         return next.toString();
@@ -327,7 +341,7 @@ export default function RootLayout({ children }) {
             return res;
           }
           if (res && (res.status === 403 || res.status === 404 || res.status === 429 || res.status >= 500)) {
-            if (res.status === 429 || res.status >= 500 || res.status === 403) markProxyDead(origin);
+            if (res.status === 429 || res.status >= 500) markProxyDead(origin);
             return tryIdx(idx + 1);
           }
           return res;

@@ -386,8 +386,11 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
 
         const audioIdx = typeof track.index === "number" ? track.index : idx;
         const displayLangName = (langCode === "ost" && langName === "OST") ? "Original (OST)" : langName;
-        const audioParam = `&audio=${encodeURIComponent(langCode)}&audioIndex=${audioIdx}`;
-        const chosenWorker = pickWorkerUrl(workerUrls, idx);
+        const audioParam = selectedTracks.length > 1
+          ? `&audio=${encodeURIComponent(langCode)}&audioIndex=${audioIdx}`
+          : "";
+        const needsDirectOrigin = videoUrl.includes("myhls_mps");
+        const chosenWorker = needsDirectOrigin ? "" : pickWorkerUrl(workerUrls, idx);
         const proxiedUrl = chosenWorker
           ? `${chosenWorker}/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`
           : `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}${audioParam}`;

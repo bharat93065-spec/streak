@@ -3112,6 +3112,24 @@ body:has(:fullscreen) .HeaderNav {
         height: 36px;
     }
 }
+@media (max-width: 420px) {
+    .watchBar {
+        padding: 10px 8px;
+    }
+    .unified-server-control {
+        gap: 4px;
+        max-width: calc(100% - 40px);
+    }
+    .unified-server-pill {
+        height: 30px;
+        padding: 0 7px;
+        font-size: 10.5px;
+        gap: 3px;
+    }
+    .unified-server-pill span {
+        max-width: 78px;
+    }
+}
 .playerSleepTimerWrapper {
     position: relative;
 }

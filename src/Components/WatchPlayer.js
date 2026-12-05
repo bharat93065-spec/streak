@@ -630,6 +630,31 @@ export default function WatchPlayer({
     // Never persist to global localStorage so other movies/series and simultaneous tabs always use the Strict Hierarchy!
   }
 
+  function normalizeTrackPlaybackUrl(rawTrackUrl, rawUpstreamUrl, lang, audioIdx, hasMultiTracks) {
+    let trackUrl = rawTrackUrl || ''
+    if (!trackUrl) return ''
+    if (hasMultiTracks && !trackUrl.includes('audio=')) {
+      trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang || 'und')}&audioIndex=${audioIdx}`
+    }
+    try {
+      const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+      const originBase = typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in'
+      const upstream = rawUpstreamUrl || trackUrl
+      if (upstream.includes('myhls_mps') && pool?.rewriteUrl) {
+        return pool.rewriteUrl(trackUrl, originBase)
+      }
+      if (pool && trackUrl.includes('.workers.dev/hls-proxy')) {
+        const parsed = new URL(trackUrl, originBase)
+        if (pool.isDead?.(parsed.origin)) {
+          const healthy = pool.getHealthy?.(parsed.origin) || []
+          const targetOrigin = healthy.length > 0 ? healthy[0] : originBase
+          return pool.rewriteUrl(trackUrl, targetOrigin)
+        }
+      }
+    } catch {}
+    return trackUrl
+  }
+
   function handleSelectTrack(track) {
     if (track?.languageName && track.language !== 'und') {
       preferredLangRef.current = track.languageName
@@ -638,13 +663,20 @@ export default function WatchPlayer({
     }
     setSelectedTrack(track)
     setAudioMenuOpen(false)
-    let trackUrl = track.url || ''
-    if (trackUrl && !trackUrl.includes('audio=')) {
-      const lang = track.language || 'und'
-      const audioIdx = typeof track.audioIndex === 'number' ? track.audioIndex : 0
-      trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
-    }
-    const isDirectVid = track.format === 'video' || track.type === 'video' || (!trackUrl.includes('.m3u8') && !track.rawUrl?.includes('.m3u8'))
+    const audioIdx = typeof track.audioIndex === 'number' ? track.audioIndex : 0
+    const trackUrl = normalizeTrackPlaybackUrl(
+      track.url || '',
+      track.rawUrl || '',
+      track.language || 'und',
+      audioIdx,
+      availableTracks.length > 1
+    )
+    const isDirectVid =
+      track.type !== 'hls' &&
+      track.format !== 'hls' &&
+      (track.format === 'video' ||
+        track.type === 'video' ||
+        (!trackUrl.includes('.m3u8') && !track.rawUrl?.includes('.m3u8') && !trackUrl.includes('/hls-proxy')))
     setSource((prev) => ({
       type: isDirectVid ? 'video' : 'hls',
       url: trackUrl,
@@ -1236,10 +1268,13 @@ export default function WatchPlayer({
         const normalized = streams.map((s, idx) => {
           const lang = s.language || 'und'
           const audioIdx = typeof s.audioIndex === 'number' ? s.audioIndex : idx
-          let trackUrl = s.url || ''
-          if (trackUrl && !trackUrl.includes('audio=')) {
-            trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang)}&audioIndex=${audioIdx}`
-          }
+          const trackUrl = normalizeTrackPlaybackUrl(
+            s.url || '',
+            s.rawUrl || '',
+            lang,
+            audioIdx,
+            streams.length > 1
+          )
           return {
             ...s,
             id: s.id || `${id}_${lang}_${audioIdx}`,
@@ -1271,7 +1306,12 @@ export default function WatchPlayer({
           preferredLangRef.current = primary.languageName
         }
 
-        const isDirectVid = primary.format === 'video' || primary.type === 'video' || (!primary.url?.includes('.m3u8') && !primary.rawUrl?.includes('.m3u8'))
+        const isDirectVid =
+          primary.type !== 'hls' &&
+          primary.format !== 'hls' &&
+          (primary.format === 'video' ||
+            primary.type === 'video' ||
+            (!primary.url?.includes('.m3u8') && !primary.rawUrl?.includes('.m3u8') && !primary.url?.includes('/hls-proxy')))
 
         setAvailableTracks(normalized)
         setSelectedTrack(primary)
