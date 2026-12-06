@@ -15,17 +15,19 @@ const REGIONS = [
 ]
 
 const regionalCache = new Map()
+const REGION_CACHE_TTL_MS = 30 * 60 * 1000
 
 function getCachedRegion(regionId) {
   if (regionalCache.has(regionId)) return regionalCache.get(regionId)
   if (typeof window === 'undefined') return null
   try {
-    const raw = sessionStorage.getItem(`4movie_regional_${regionId}`)
+    const raw = localStorage.getItem(`4movie_reg_${regionId}`) || sessionStorage.getItem(`4movie_regional_${regionId}`)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (parsed?.length) {
-        regionalCache.set(regionId, parsed)
-        return parsed
+      const list = Array.isArray(parsed) ? parsed : (parsed && Date.now() - (parsed.ts || 0) < REGION_CACHE_TTL_MS ? parsed.items : null)
+      if (list?.length) {
+        regionalCache.set(regionId, list)
+        return list
       }
     }
   } catch {}
@@ -36,14 +38,14 @@ function saveCachedRegion(regionId, data) {
   regionalCache.set(regionId, data)
   if (typeof window === 'undefined') return
   try {
-    sessionStorage.setItem(`4movie_regional_${regionId}`, JSON.stringify(data))
+    localStorage.setItem(`4movie_reg_${regionId}`, JSON.stringify({ ts: Date.now(), items: data }))
   } catch {}
 }
 
 export default function RegionalTrendingRail() {
   const [activeRegion, setActiveRegion] = useState(REGIONS[0].id)
-  const [items, setItems] = useState(() => getCachedRegion(REGIONS[0].id) || [])
-  const [loading, setLoading] = useState(() => !(getCachedRegion(REGIONS[0].id)?.length > 0))
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
   const scrollRef = useRef(null)
 
   useEffect(() => {
@@ -164,14 +166,13 @@ export default function RegionalTrendingRail() {
               const href = `/${item.kind}/${item.id}`
               return (
                 <article key={`${activeRegion}-${item.id}`} className="regionalCard">
-                  <Link href={href} className="regionalPosterWrap" aria-label={`Watch ${item.title}`}>
+                  <Link href={href} prefetch={false} className="regionalPosterWrap" aria-label={`Watch ${item.title}`}>
                     <img
                       src={item.img}
                       srcSet={`https://image.tmdb.org/t/p/w185${item.posterPath} 185w, https://image.tmdb.org/t/p/w342${item.posterPath} 342w, https://image.tmdb.org/t/p/w500${item.posterPath} 500w`}
                       sizes="(max-width: 768px) 130px, 160px"
                       alt={item.title}
-                      loading={idx < 4 ? 'eager' : 'lazy'}
-                      fetchPriority={idx < 4 ? 'high' : 'auto'}
+                      loading="lazy"
                       decoding="async"
                       className="regionalPosterImg"
                       onError={(e) => {
@@ -189,7 +190,7 @@ export default function RegionalTrendingRail() {
                       </span>
                     )}
                   </Link>
-                  <Link href={href} className="regionalTitleLink" title={item.title}>
+                  <Link href={href} prefetch={false} className="regionalTitleLink" title={item.title}>
                     <h3 className="regionalTitle">{item.title}</h3>
                   </Link>
                   {item.year ? <span className="regionalYear">{item.year}</span> : null}

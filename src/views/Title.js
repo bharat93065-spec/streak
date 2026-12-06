@@ -1,16 +1,17 @@
 'use client'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import { Toaster, toast } from 'react-hot-toast'
-import WatchPlayer from '../Components/WatchPlayer'
 import PlayerErrorBoundary from '../Components/PlayerErrorBoundary'
 
-import PersonModal from '../Components/PersonModal'
-import ShareModal from '../Components/ShareModal'
+const WatchPlayer = dynamic(() => import('../Components/WatchPlayer'), { ssr: false })
+const PersonModal = dynamic(() => import('../Components/PersonModal'), { ssr: false })
+const ShareModal = dynamic(() => import('../Components/ShareModal'), { ssr: false })
 import BrandLogo from '../Components/BrandLogo'
 
 const API = '/api/tmdb'

@@ -55,17 +55,34 @@ export default function ScrollReveal() {
       { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
     )
 
+    const pendingNodes = new Set()
     let rafId = null
-    const scan = () => {
-      document.querySelectorAll(SELECTOR).forEach(reveal)
+    const flushReveal = () => {
+      rafId = null
+      pendingNodes.forEach((node) => {
+        if (!node.isConnected) return
+        if (node.matches?.(SELECTOR)) reveal(node)
+        node.querySelectorAll?.(SELECTOR).forEach(reveal)
+      })
+      pendingNodes.clear()
     }
-    const debouncedScan = () => {
-      if (rafId) cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(scan)
+    const queueScan = (mutations) => {
+      let hasNew = false
+      for (const m of mutations) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1) {
+            pendingNodes.add(n)
+            hasNew = true
+          }
+        }
+      }
+      if (!hasNew || rafId) return
+      rafId = requestAnimationFrame(flushReveal)
     }
-    scan()
 
-    const mo = new MutationObserver(debouncedScan)
+    document.querySelectorAll(SELECTOR).forEach(reveal)
+
+    const mo = new MutationObserver(queueScan)
     mo.observe(document.body, { childList: true, subtree: true })
 
     // Temporary field diagnostic: visit ?scrolldbg to overlay live row

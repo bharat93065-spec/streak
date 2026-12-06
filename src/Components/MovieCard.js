@@ -13,6 +13,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
     return (
       <Link
         href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
+        prefetch={false}
         className={`movieCard has-no-poster ${landscape ? 'is-landscape' : ''}`}
         aria-label={label}
         draggable={false}
@@ -34,6 +35,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
     return (
       <Link
         href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
+        prefetch={false}
         className="movieCard is-landscape"
         aria-label={label}
         draggable={false}
@@ -69,6 +71,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
   return (
     <Link
       href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
+      prefetch={false}
       className="movieCard"
       aria-label={label}
       draggable={false}

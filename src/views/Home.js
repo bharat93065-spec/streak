@@ -74,7 +74,7 @@ function readList(key) {
   }
 }
 
-const Rail = React.memo(function Rail({ title, href, items, show, large, ranked, skeleton }) {
+const Rail = React.memo(function Rail({ title, href, items, show, large, ranked, skeleton, priority = false }) {
   const empty = !items?.length
   if (empty && !skeleton) return null
 
@@ -193,7 +193,7 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
                   rank={ranked ? i + 1 : undefined}
                   title={m.title}
                   landscape
-                  priority={i < 4}
+                  priority={priority && i < 4}
                 />
               ))}
         </div>
@@ -202,17 +202,18 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
   )
 })
 
-const HOME_CACHE_KEY = '4movie_home_cache_v3'
+const HOME_CACHE_KEY = '4movie_home_cache_v4'
+const HOME_CACHE_TTL_MS = 30 * 60 * 1000
 let memoryCache = null
 
 function getCachedHome() {
-  if (memoryCache) return memoryCache
+  if (memoryCache && Date.now() - (memoryCache.ts || 0) < HOME_CACHE_TTL_MS) return memoryCache
   if (typeof window === 'undefined') return null
   try {
-    const raw = sessionStorage.getItem(HOME_CACHE_KEY)
+    const raw = localStorage.getItem(HOME_CACHE_KEY) || sessionStorage.getItem('4movie_home_cache_v3')
     if (raw) {
       const data = JSON.parse(raw)
-      if (data && Date.now() - (data.ts || 0) < 60 * 60 * 1000) {
+      if (data && Date.now() - (data.ts || 0) < HOME_CACHE_TTL_MS) {
         memoryCache = data
         return data
       }
@@ -235,7 +236,7 @@ function saveHomeCache(partial) {
     }
     const updated = { ...current, ...trimmed, ts: Date.now() }
     memoryCache = updated
-    sessionStorage.setItem(HOME_CACHE_KEY, JSON.stringify(updated))
+    localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(updated))
   } catch {}
 }
 
@@ -287,11 +288,14 @@ export default function Home() {
     async function load() {
       try {
         const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
-        // Primary rails: now playing and weekly trending
-        const [nowData, trendingData] = await Promise.all([
-          get(`${API}/movie/now_playing`),
-          get(`${API}/trending/all/week`),
-        ])
+        // Launch all 5 core TMDB rail requests in parallel immediately (Hero/Top10 still apply as soon as first 2 resolve)
+        const nowP = get(`${API}/movie/now_playing`)
+        const trendingP = get(`${API}/trending/all/week`)
+        const popularP = get(`${API}/movie/top_rated`)
+        const latestP = get(`${API}/trending/tv/week`)
+        const popularTP = get(`${API}/tv/top_rated`)
+
+        const [nowData, trendingData] = await Promise.all([nowP, trendingP])
         if (cancelled) return
 
         const results = (nowData?.results || []).filter((r) => !r.adult)
@@ -366,11 +370,11 @@ export default function Home() {
         setTop10(top10Cards)
         saveHomeCache({ hero: pickHero, trending: trendingCards, top10: top10Cards })
 
-        // Immediately fetch remaining core rails in parallel without artificial delays!
+        // Collect remaining parallel core rail fetches without waiting an extra waterfall roundtrip
         const [popularData, latestData, popularTData] = await Promise.all([
-          get(`${API}/movie/top_rated`),
-          get(`${API}/trending/tv/week`),
-          get(`${API}/tv/top_rated`),
+          popularP,
+          latestP,
+          popularTP,
         ])
         if (cancelled) return
         const popularCards = cards(popularData?.results)
@@ -430,7 +434,7 @@ export default function Home() {
           io.disconnect()
         }
       },
-      { rootMargin: '1200px' }
+      { rootMargin: '500px' }
     )
     io.observe(genreRef.current)
     return () => io.disconnect()
@@ -688,7 +692,7 @@ export default function Home() {
 
         <ContinueWatchingRail />
         <ChristmasRail />
-        <Rail title="Top 10" items={top10} ranked skeleton />
+        <Rail title="Top 10" items={top10} ranked skeleton priority />
         <RegionalTrendingRail />
         <Rail
           title="In theaters"

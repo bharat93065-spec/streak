@@ -19,7 +19,8 @@ const CHRISTMAS_PICKS = [
   { id: 17979, title: 'A Christmas Carol' },
 ]
 
-const CACHE_KEY = '4movie_christmas_rail_v1'
+const CACHE_KEY = '4movie_christmas_rail_v2'
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 export default function ChristmasRail() {
   const enabled = useWinterTheme()
@@ -31,11 +32,11 @@ export default function ChristmasRail() {
     let cancelled = false
 
     try {
-      const raw = sessionStorage.getItem(CACHE_KEY)
+      const raw = localStorage.getItem(CACHE_KEY) || sessionStorage.getItem(CACHE_KEY)
       if (raw) {
         const parsed = JSON.parse(raw)
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems(parsed)
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0 && Date.now() - (parsed.ts || 0) < CACHE_TTL_MS) {
+          setItems(parsed.items)
           return
         }
       }
@@ -63,7 +64,7 @@ export default function ChristmasRail() {
       if (valid.length > 0) {
         setItems(valid)
         try {
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify(valid))
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: valid }))
         } catch {}
       }
     })
@@ -103,6 +104,7 @@ export default function ChristmasRail() {
           <Link
             key={item.id}
             href={`/movie/${item.id}`}
+            prefetch={false}
             className="movieCard winterMovieCard"
             aria-label={`Watch ${item.title}`}
             draggable={false}
@@ -113,7 +115,7 @@ export default function ChristmasRail() {
               alt={item.title}
               width={200}
               height={300}
-              loading={idx < 4 ? 'eager' : 'lazy'}
+              loading={idx < 2 ? 'eager' : 'lazy'}
               decoding="async"
             />
             <span className="cardPlay" aria-hidden="true">

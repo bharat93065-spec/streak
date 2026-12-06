@@ -1111,6 +1111,8 @@ a {
 /* ---- Rails ---- */
 .homeRail {
     margin: 0 0 2.8rem;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 290px;
 }
 .homeRailHead {
     display: flex;
@@ -13708,6 +13710,7 @@ html.winter-theme .brandLogoText {
     z-index: 1010;
     pointer-events: none;
     overflow: visible;
+    contain: layout style;
     background: linear-gradient(180deg, rgba(186, 230, 253, 0.1) 0%, transparent 100%);
 }
 
@@ -13745,6 +13748,7 @@ html.winter-theme .brandLogoText {
     pointer-events: none;
     z-index: 40;
     overflow: hidden;
+    contain: strict;
 }
 
 @keyframes winterSnowFall {
@@ -13796,6 +13800,11 @@ html.winter-theme .winterHeroBadge {
 html.winter-theme .homePlay,
 html.winter-theme .moviesBtnPlay {
     box-shadow: 0 0 24px rgba(186, 230, 253, 0.28);
+}
+
+.winterRailSection {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 290px;
 }
 
 .winterRailSection .trendingHead h2 {

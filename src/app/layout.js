@@ -407,22 +407,10 @@ export default function RootLayout({ children }) {
           }}
         />
         <link rel="manifest" href="/manifest.json" />
-        <link rel="preconnect" href="https://vidlink.pro" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidlink.pro" />
-        <link rel="preconnect" href="https://vidsrc.su" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vidsrc.su" />
-        <link rel="preconnect" href="https://autoembed.me" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://autoembed.me" />
-        <link rel="preconnect" href="https://player.vidqueen.st" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://player.vidqueen.st" />
-        <link rel="preconnect" href="https://atlantic.st" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://atlantic.st" />
-        <link rel="preconnect" href="https://www.vidy.st" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://www.vidy.st" />
-        <link rel="preconnect" href="https://yapgrid.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://yapgrid.com" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
+        <link rel="preconnect" href="https://steep-hill-8c96.bharatbansal584.workers.dev" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://4movie-api.pages.dev" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

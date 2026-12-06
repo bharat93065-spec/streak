@@ -17,7 +17,7 @@ function trimPosterList(results, limit = 20) {
     }))
 }
 
-async function fetchTmdbJson(path, params = {}, timeoutMs = 4500) {
+async function fetchTmdbJson(path, params = {}, timeoutMs = 2800) {
   const apiKey = process.env.TMDB_API_KEY
   if (!apiKey) return null
   try {
@@ -55,6 +55,7 @@ async function fetchTmdbJson(path, params = {}, timeoutMs = 4500) {
     }
     const res = await fetch(url.href, {
       headers: { Accept: 'application/json', 'User-Agent': '4movie-ssr/1.0' },
+      cf: { cacheTtl: 86400, cacheEverything: true },
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!res.ok) return null

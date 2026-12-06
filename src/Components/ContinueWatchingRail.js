@@ -90,7 +90,7 @@ export default function ContinueWatchingRail({ onPlay }) {
 
           return (
             <article key={`${item.kind}-${item.id}`} className="continueCard">
-              <Link href={href} className="continueThumbWrap">
+              <Link href={href} prefetch={false} className="continueThumbWrap">
                 {imgUrl ? (
                   <img
                     src={imgUrl}
@@ -150,7 +150,7 @@ export default function ContinueWatchingRail({ onPlay }) {
               </Link>
 
               <div className="continueMeta">
-                <Link href={href} className="continueTitleLink" title={item.title}>
+                <Link href={href} prefetch={false} className="continueTitleLink" title={item.title}>
                   <h3 className="continueTitle">{item.title}</h3>
                 </Link>
                 <span className="continueTimeLabel">{timeLabel}</span>
