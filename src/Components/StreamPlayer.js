@@ -273,7 +273,6 @@ export default function StreamPlayer({
 
   // Paused Screen Overlay State
   const [isPaused, setIsPaused] = useState(false)
-  const [isAutoMuted, setIsAutoMuted] = useState(false)
   const [artPlayerEl, setArtPlayerEl] = useState(null)
   const [videoTime, setVideoTime] = useState(initialTime || 0)
   const [videoDuration, setVideoDuration] = useState(0)
@@ -333,7 +332,6 @@ export default function StreamPlayer({
   useEffect(() => {
     if (!el.current || !url) return
     setIsPaused(false)
-    setIsAutoMuted(false)
     onPauseChange?.(false)
     const Ctor = HlsCtor()
     let hls = null
@@ -365,7 +363,6 @@ export default function StreamPlayer({
       inst.play().then(() => {
         if (!dead) {
           setIsPaused(false)
-          setIsAutoMuted(false)
           onPauseChange?.(false)
         }
       }).catch(() => {
@@ -374,9 +371,7 @@ export default function StreamPlayer({
         inst.play().then(() => {
           if (dead) return
           setIsPaused(false)
-          setIsAutoMuted(true)
           onPauseChange?.(false)
-          if (inst.notice) inst.notice.show = 'Muted for autoplay — tap to unmute'
           if (!unmuteHandler) {
             unmuteHandler = () => {
               if (!dead && inst?.video) {
@@ -385,7 +380,6 @@ export default function StreamPlayer({
                 inst.volume = volumeRef.current || 1.0
                 if (inst.video.paused) inst.play().catch(() => {})
               }
-              if (!dead) setIsAutoMuted(false)
               removeUnmuteListeners()
             }
             window.addEventListener('touchend', unmuteHandler, true)
@@ -2700,45 +2694,6 @@ export default function StreamPlayer({
       })()}
 
       {/* Double-Tap 10s Seek Ripple */}
-      {isAutoMuted && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            const inst = artRef.current
-            if (inst?.video) {
-              inst.video.muted = false
-              inst.video.removeAttribute('muted')
-              inst.volume = volumeRef.current || 1.0
-              if (inst.video.paused) inst.play().catch(() => {})
-            }
-            setIsAutoMuted(false)
-          }}
-          style={{
-            position: 'absolute',
-            bottom: '84px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 85,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 16px',
-            borderRadius: '999px',
-            background: 'rgba(12, 14, 20, 0.88)',
-            border: '1px solid rgba(255, 255, 255, 0.28)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-            color: '#fff',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
-          }}
-        >
-          <span>🔇 Tap to Unmute</span>
-        </button>
-      )}
       {seekRipple.visible && (
         <div className={`seekRipple is-${seekRipple.side}`}>
           {seekRipple.side === 'left' ? (
