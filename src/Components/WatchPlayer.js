@@ -1064,7 +1064,7 @@ export default function WatchPlayer({
       }
 
       const tryCbFleet = async () => {
-        report({ message: 'Searching STAR (CB Multi-Provider Fleet)…', pct: 42 })
+        report({ message: 'Searching STAR (Direct)…', pct: 42 })
         const mediaType = kind === 'tv' ? 'tv' : 'movie'
         const q = new URLSearchParams({
           id: String(id),
