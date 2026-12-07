@@ -331,6 +331,12 @@ export async function GET(request) {
     targetLower.includes(".mkv") ||
     targetLower.includes(".vtt") ||
     targetLower.includes("/hls") ||
+    targetLower.includes("/m3u8") ||
+    targetLower.includes("/anime/") ||
+    targetLower.includes("bakayaro") ||
+    targetLower.includes("nexabloom") ||
+    targetLower.includes("crystaldrift") ||
+    targetLower.includes("mysubsplay") ||
     targetLower.includes("/pl/") ||
     targetLower.includes("/content/") ||
     targetLower.includes("video") ||
@@ -389,7 +395,11 @@ export async function GET(request) {
     targetLower.includes("googleusercontent.com") ||
     targetLower.includes("cryptonewz") ||
     targetLower.includes("pixeldrain") ||
-    targetLower.includes("hubcloud");
+    targetLower.includes("hubcloud") ||
+    targetLower.includes("bakayaro") ||
+    targetLower.includes("nexabloom") ||
+    targetLower.includes("crystaldrift") ||
+    targetLower.includes("mysubsplay");
 
   // Optional: proxy to multiple backends / external workers with load balancing & failover
   const backendsRaw = process.env.BACKEND_URL || process.env.WORKER_STREAM_PROXY_URL || "";
@@ -460,6 +470,7 @@ export async function GET(request) {
   const isPlaylist =
     parsed.pathname.endsWith(".m3u8") ||
     target.includes(".m3u8") ||
+    parsed.pathname.includes("/m3u8") ||
     parsed.pathname.includes("/pl/") ||
     target.includes("/pl/") ||
     ct.includes("mpegurl") ||

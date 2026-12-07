@@ -8,6 +8,8 @@ import * as fourKhdHub from "./providers/4khdhub.js";
 import * as hdhub4u from "./providers/hdhub4u.js";
 import * as moviesmod from "./providers/moviesmod.js";
 import * as vegamovies from "./providers/vegamovies.js";
+import * as anikage from "./providers/anikage.js";
+import * as anizen from "./providers/anizen.js";
 import * as anizone from "./providers/anizone.js";
 import * as reanime from "./providers/reanime.js";
 import * as animeworld from "./providers/animeworld.js";
@@ -22,6 +24,8 @@ const PROVIDERS = {
   hdhub4u: { mod: hdhub4u, label: "HDHub4u", anime: false, timeoutMs: 8500 },
   moviesmod: { mod: moviesmod, label: "MoviesMod", anime: false, timeoutMs: 8500 },
   vegamovies: { mod: vegamovies, label: "VegaMovies", anime: false, timeoutMs: 8500 },
+  anikage: { mod: anikage, label: "AniKage", anime: true, timeoutMs: 7500 },
+  anizen: { mod: anizen, label: "AniZen", anime: true, timeoutMs: 8000 },
   anizone: { mod: anizone, label: "AniZone", anime: true, timeoutMs: 5500 },
   reanime: { mod: reanime, label: "Reanime", anime: true, timeoutMs: 7500 },
   animeworld: { mod: animeworld, label: "AnimeWorld", anime: true, timeoutMs: 6500 },
@@ -103,8 +107,8 @@ export async function resolveCbStreams({
   }
   if (!waves && isAnime) {
     waves = [
-      ["vidrock", "anizone", "reanime"],
-      ["animeworld", "animesalt", "netmirror"],
+      ["anikage", "anizen", "anizone"],
+      ["vidrock", "reanime", "animeworld"],
     ];
   } else if (!waves && mediaType === "tv") {
     waves = [

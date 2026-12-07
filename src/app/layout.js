@@ -363,6 +363,9 @@ export default function RootLayout({ children }) {
         var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
         var hlsIdx = url.indexOf('/api/hls-proxy');
         if(hlsIdx !== -1){
+          if (/bakayaro|nexabloom|crystaldrift|mysubsplay/i.test(url)) {
+            return origFetch.apply(this, arguments);
+          }
           if (/hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i.test(url)) {
             if (url.indexOf(API_ORIGIN) === -1 && typeof window !== 'undefined' && window.location.origin !== API_ORIGIN) {
               return origFetch.call(window, API_ORIGIN + url.slice(hlsIdx), init).catch(function(){

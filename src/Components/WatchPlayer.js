@@ -1131,18 +1131,24 @@ export default function WatchPlayer({
         }).catch(() => [])
       }
 
-      // NOVA: Dedicated Anime Direct (Browser HLS Sub/Hindi/Telugu/Tamil + Edge AniZone/Reanime)
+      // NOVA: Dedicated Anime Direct (AniKage + AniZen 1080p .m3u8 HLS + Browser VidRock HLS + Reanime fallback)
       const tryNova = async () => {
-        report({ message: 'Searching NOVA [Anime] (Direct)…', pct: 55 })
+        report({ message: 'Searching NOVA [Anime] (1080p HLS)…', pct: 55 })
         const mediaType = kind === 'tv' ? 'tv' : 'movie'
-        const q = new URLSearchParams({
+        const baseParams = {
           id: String(id),
           type: mediaType,
           season: String(curSeason),
           episode: String(curEpisode),
-          anime: '1',
-        })
-        const [clientAnime, edgeAnime] = await Promise.all([
+        }
+        const qHlsAnime = new URLSearchParams({ ...baseParams, provider: 'anikage,anizen' })
+        const qEdgeAnime = new URLSearchParams({ ...baseParams, anime: '1' })
+
+        const [hlsEdgeAnime, clientAnime] = await Promise.all([
+          fetch(`/api/cb?${qHlsAnime.toString()}`, { signal: AbortSignal.timeout(9000) })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => (d?.ok && Array.isArray(d.streams) ? rebrandStreams(d.streams, 'NOVA') : []))
+            .catch(() => []),
           fetchCbClientStreams({
             tmdbId: id,
             type: mediaType,
@@ -1150,12 +1156,16 @@ export default function WatchPlayer({
             episode: curEpisode,
             mode: 'nova',
           }).catch(() => []),
-          fetchResolverJson(`/api/cb?${q.toString()}`, 8500)
-            .then((d) => (d?.ok && Array.isArray(d.streams) ? rebrandStreams(d.streams, 'NOVA') : []))
-            .catch(() => []),
         ])
-        // Browser-playable .m3u8 HLS tracks come first, followed by Edge Reanime/AniZone streams
-        return [...clientAnime, ...edgeAnime]
+
+        const combinedHls = [...hlsEdgeAnime, ...clientAnime]
+        if (combinedHls.length > 0) return combinedHls
+
+        // Last resort: Edge Reanime / AniZone via 4movie-api
+        const fallbackAnime = await fetchResolverJson(`/api/cb?${qEdgeAnime.toString()}`, 8500)
+          .then((d) => (d?.ok && Array.isArray(d.streams) ? rebrandStreams(d.streams, 'NOVA') : []))
+          .catch(() => [])
+        return fallbackAnime
       }
 
       const tryJupiter = async () => {

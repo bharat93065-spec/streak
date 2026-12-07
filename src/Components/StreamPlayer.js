@@ -12,9 +12,14 @@ function HlsCtor() {
 }
 
 const DIRECT_ONLY_PROXY_RE = /hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i
+const SAME_ORIGIN_ONLY_PROXY_RE = /bakayaro|nexabloom|crystaldrift|mysubsplay/i
 
 function isDirectOnlyProxyUrl(u) {
   return typeof u === 'string' && DIRECT_ONLY_PROXY_RE.test(u)
+}
+
+function isSameOriginOnlyProxyUrl(u) {
+  return typeof u === 'string' && SAME_ORIGIN_ONLY_PROXY_RE.test(u)
 }
 
 function srtToVtt(raw) {
@@ -1193,7 +1198,11 @@ export default function StreamPlayer({
                     const targetIsWorker = parsed.origin.includes('.workers.dev')
                     const targetIsMyHls = context.url.includes('myhls_mps')
                     const fallbackOrigin = pool.apiOrigin || window.location.origin
-                    if (targetIsWorker && targetIsMyHls) {
+                    if (isSameOriginOnlyProxyUrl(context.url)) {
+                      if (parsed.origin !== window.location.origin) {
+                        context.url = pool.rewriteUrl(context.url, window.location.origin)
+                      }
+                    } else if (targetIsWorker && targetIsMyHls) {
                       context.url = pool.rewriteUrl(context.url, fallbackOrigin)
                     } else if (targetIsWorker && pool.isDead(parsed.origin)) {
                       const healthy = pool.getHealthy(parsed.origin)

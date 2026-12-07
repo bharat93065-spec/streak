@@ -4,11 +4,11 @@ const BLOCKED_NON_VIDEO_RE = /preview|greenmotors\.club|play4u\.org|sssrr\.org|v
 
 export function inferQuality(raw) {
   const urlStr = String(raw?.url || "").toLowerCase();
-  if (/\/2160\/|2160p|4k/i.test(urlStr)) return "4K";
-  if (/\/1080\/|1080p/i.test(urlStr)) return "1080p";
-  if (/\/720\/|720p/i.test(urlStr)) return "720p";
-  if (/\/480\/|480p/i.test(urlStr)) return "480p";
-  if (/\/360\/|360p/i.test(urlStr)) return "360p";
+  if (/\/2160\/|(?:^|[/._-])(?:2160p|4k)(?:$|[/._-])/i.test(urlStr)) return "4K";
+  if (/\/1080\/|(?:^|[/._-])1080p(?:$|[/._-])/i.test(urlStr)) return "1080p";
+  if (/\/720\/|(?:^|[/._-])720p(?:$|[/._-])/i.test(urlStr)) return "720p";
+  if (/\/480\/|(?:^|[/._-])480p(?:$|[/._-])/i.test(urlStr)) return "480p";
+  if (/\/360\/|(?:^|[/._-])360p(?:$|[/._-])/i.test(urlStr)) return "360p";
   const txt = `${raw?.quality || ""} ${raw?.name || ""} ${raw?.title || ""}`.toLowerCase();
   if (/2160p|4k|uhd/.test(txt)) return "4K";
   if (/1080p|fhd/.test(txt)) return "1080p";
@@ -89,8 +89,14 @@ export function normalizeCbStream(raw, providerId, providerLabel, idx) {
   if (/\.html?(\?|$)/i.test(rawUrl) || BLOCKED_NON_VIDEO_RE.test(rawUrl)) return null;
 
   const headers = raw.headers || {};
-  const isM3u8 = /\.m3u8(\?|$)/i.test(rawUrl) || rawUrl.toLowerCase().includes("/hls");
-  const isMkv = /\.mkv(\?|$)/i.test(rawUrl) || rawUrl.toLowerCase().includes("flixcloud.cc");
+  const urlLower = rawUrl.toLowerCase();
+  const isM3u8 =
+    /\.m3u8(\?|$)/i.test(rawUrl) ||
+    urlLower.includes("/hls") ||
+    urlLower.includes("/m3u8") ||
+    raw?.type === "m3u8" ||
+    raw?.format === "m3u8";
+  const isMkv = /\.mkv(\?|$)/i.test(rawUrl) || urlLower.includes("flixcloud.cc");
   const quality = inferQuality(raw);
   const { language, languageName } = inferLanguage(raw);
   const labelQuality = quality === "4K" && !isMkv ? "4K" : quality;
@@ -102,6 +108,22 @@ export function normalizeCbStream(raw, providerId, providerLabel, idx) {
   const is4kMkv = quality === "4K" && isMkv;
   const isHevcMkv = isMkv && /\b(?:x265|hevc|h\.?265|10-?bit)\b/i.test(safeTitle);
   const isAvc = /\b(?:x264|avc|h\.?264)\b/i.test(safeTitle);
+  const normalizedSubs = Array.isArray(raw.subtitles)
+    ? raw.subtitles
+        .map((sub) => {
+          const sUrl = sub?.url || sub?.file || "";
+          if (!sUrl) return null;
+          const sName = sub?.name || sub?.label || sub?.language || "Subtitle";
+          return {
+            ...sub,
+            url: sUrl,
+            name: sName,
+            label: sName,
+            language: sub?.language || "en",
+          };
+        })
+        .filter(Boolean)
+    : [];
 
   return {
     id: `cb_${providerId}_${idx}`,
@@ -116,11 +138,13 @@ export function normalizeCbStream(raw, providerId, providerLabel, idx) {
     rawUrl,
     type: is4kMkv ? "fmp4" : isM3u8 ? "hls" : "video",
     format: is4kMkv ? "fmp4" : isM3u8 ? "hls" : "video",
-    subtitles: Array.isArray(raw.subtitles) ? raw.subtitles : [],
+    subtitles: normalizedSubs,
     audioTracks: [languageName],
     _score:
       (isM3u8 ? 60 : 0) +
       (isHevcMkv ? -40 : isAvc ? 12 : 0) +
+      (providerId === "anikage" ? 42 : 0) +
+      (providerId === "anizen" ? 40 : 0) +
       (providerId === "vidrock" ? 38 : 0) +
       (providerId === "anizone" ? 35 : 0) +
       (providerId === "netmirror" ? 32 : 0) +
