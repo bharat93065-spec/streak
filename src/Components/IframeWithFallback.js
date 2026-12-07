@@ -204,10 +204,7 @@ export default function IframeWithFallback({
   const hasShiftedRef = useRef(false)
   const triedRef = useRef(new Set())
   const titleKeyRef = useRef(`${kind}-${id}-${season}-${episode}`)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const [showControls, setShowControls] = useState(true)
-  const hideTimerRef = useRef(null)
 
   // Match current server by initialSrc or ID
   const getCurrentServerIndex = useCallback(() => {
@@ -247,22 +244,6 @@ export default function IframeWithFallback({
     setServerIdx(resolved)
     triedRef.current.add(resolved)
   }, [initialSrc, kind, id, season, episode, getCurrentServerIndex])
-
-  const resetHideTimer = useCallback(() => {
-    setShowControls(true)
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current)
-    hideTimerRef.current = setTimeout(() => {
-      setShowControls(false)
-      setMenuOpen(false)
-    }, 4500)
-  }, [])
-
-  useEffect(() => {
-    resetHideTimer()
-    return () => {
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current)
-    }
-  }, [resetHideTimer])
 
   const shiftToNextWorkingEmbed = useCallback((isManual = false, reasonText = '') => {
     if (hasShiftedRef.current) return
@@ -312,26 +293,6 @@ export default function IframeWithFallback({
     )
     onFallback?.(nextServer.name, nextUrl, nextServer.id)
   }, [serverIdx, kind, id, season, episode, triggerToast, onFallback, onAllExhausted])
-
-  const switchToServer = useCallback((targetIdx) => {
-    if (targetIdx < 0 || targetIdx >= EMBED_SERVERS.length) return
-    const target = EMBED_SERVERS[targetIdx]
-    let nextUrl = ''
-    try {
-      nextUrl = target.url(kind, id, season, episode)
-    } catch {
-      return
-    }
-    triedRef.current.add(targetIdx)
-    setServerIdx(targetIdx)
-    setSrc(nextUrl)
-    hasLoadedRef.current = false
-    hasConfirmedMediaRef.current = false
-    hasShiftedRef.current = false
-    setMenuOpen(false)
-    triggerToast(`Switched to ${target.label || target.name}`)
-    onFallback?.(target.name, nextUrl, target.id)
-  }, [kind, id, season, episode, triggerToast, onFallback])
 
   useEffect(() => {
     const iframe = iframeRef.current
@@ -453,14 +414,8 @@ export default function IframeWithFallback({
     }
   }, [src, serverIdx, shiftToNextWorkingEmbed, onLoad])
 
-  const currentServer = EMBED_SERVERS[serverIdx] || EMBED_SERVERS[0]
-
   return (
-    <div
-      style={{ position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden' }}
-      onMouseMove={resetHideTimer}
-      onTouchStart={resetHideTimer}
-    >
+    <div style={{ position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden' }}>
       <iframe
         ref={iframeRef}
         src={src}
@@ -473,195 +428,32 @@ export default function IframeWithFallback({
         style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
       />
 
-      {/* Floating Quick Mirror Switcher Bar (pointer-events-none container with clickable buttons) */}
-      <div
-        className={`embedMirrorBarWrap ${showControls ? 'is-visible' : 'is-faded'}`}
-        style={{
-          position: 'absolute',
-          top: '68px',
-          left: '16px',
-          zIndex: 30,
-          pointerEvents: 'none',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          alignItems: 'flex-start',
-          transition: 'opacity 0.3s ease, transform 0.3s ease',
-          opacity: showControls ? 1 : 0.25,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', pointerEvents: 'auto' }}>
-          {/* Active Mirror Pill */}
-          <button
-            type="button"
-            className="embedMirrorPill"
-            onClick={() => setMenuOpen((v) => !v)}
-            title="Click to switch mirror"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '6px 12px',
-              borderRadius: '9999px',
-              background: 'rgba(12, 16, 24, 0.85)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#fff',
-              fontSize: '12px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <span
-              style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: '#10b981',
-                boxShadow: '0 0 6px #10b981',
-                display: 'inline-block',
-              }}
-            />
-            <span>Mirror: <strong style={{ color: '#fff' }}>{currentServer.label || currentServer.name}</strong></span>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              style={{ transform: menuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-
-          {/* Quick "Next Mirror" Button */}
-          <button
-            type="button"
-            onClick={() => shiftToNextWorkingEmbed(true)}
-            title="Try next mirror if stream is buffering or unavailable"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '6px 12px',
-              borderRadius: '9999px',
-              background: 'rgba(229, 9, 20, 0.9)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              color: '#fff',
-              fontSize: '11px',
-              fontWeight: '700',
-              letterSpacing: '0.02em',
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(229, 9, 20, 0.35)',
-              transition: 'transform 0.15s ease, background 0.15s ease',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.04)' }}
-            onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)' }}
-          >
-            Next Mirror ⏭
-          </button>
+      {toast && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '68px',
+            left: '16px',
+            zIndex: 30,
+            pointerEvents: 'none',
+            padding: '6px 14px',
+            borderRadius: '8px',
+            background: 'rgba(10, 14, 20, 0.92)',
+            border: '1px solid rgba(16, 185, 129, 0.4)',
+            color: '#fff',
+            fontSize: '11px',
+            fontWeight: '600',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            animation: 'fadeIn 0.2s ease',
+          }}
+        >
+          <span style={{ color: '#10b981' }}>✓</span>
+          <span>{toast}</span>
         </div>
-
-        {/* Dropdown Mirror Selector */}
-        {menuOpen && (
-          <div
-            style={{
-              pointerEvents: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
-              padding: '8px',
-              minWidth: '220px',
-              maxHeight: '280px',
-              overflowY: 'auto',
-              background: 'rgba(15, 20, 30, 0.95)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              borderRadius: '12px',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)',
-              animation: 'fadeIn 0.15s ease',
-            }}
-          >
-            <div style={{ fontSize: '10px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)', padding: '4px 8px', letterSpacing: '0.08em', fontWeight: 700 }}>
-              Available HD Mirrors
-            </div>
-            {EMBED_SERVERS.map((server, idx) => {
-              const isActive = idx === serverIdx
-              return (
-                <button
-                  key={server.id}
-                  type="button"
-                  onClick={() => switchToServer(idx)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    background: isActive ? 'rgba(229, 9, 20, 0.2)' : 'transparent',
-                    border: isActive ? '1px solid rgba(229, 9, 20, 0.4)' : '1px solid transparent',
-                    color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.8)',
-                    fontSize: '12px',
-                    fontWeight: isActive ? '700' : '500',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'background 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)' }}
-                  onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span
-                      style={{
-                        width: '6px',
-                        height: '6px',
-                        borderRadius: '50%',
-                        background: isActive ? '#e50914' : '#10b981',
-                      }}
-                    />
-                    <span>{server.label || server.name}</span>
-                  </div>
-                  {isActive && (
-                    <span style={{ fontSize: '10px', color: '#e50914', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 800 }}>
-                      Active
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {/* Temporary Notification Toast */}
-        {toast && (
-          <div
-            style={{
-              pointerEvents: 'auto',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              background: 'rgba(10, 14, 20, 0.92)',
-              border: '1px solid rgba(16, 185, 129, 0.4)',
-              color: '#fff',
-              fontSize: '11px',
-              fontWeight: '600',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              animation: 'fadeIn 0.2s ease',
-            }}
-          >
-            <span style={{ color: '#10b981' }}>✓</span>
-            <span>{toast}</span>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   )
 }
