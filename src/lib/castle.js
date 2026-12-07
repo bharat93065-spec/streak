@@ -159,6 +159,8 @@ async function decrypt(cryptoKey, iv, encText) {
 
 const DEFAULT_WORKER_URLS = [
   "https://steep-hill-8c96.bharatbansal584.workers.dev",
+  "https://streak-stream-proxy.bharat93065.workers.dev",
+  "https://fourmovie-proxy-2.bharat93065.workers.dev",
 ];
 
 function getWorkerUrls() {
@@ -170,9 +172,9 @@ function getWorkerUrls() {
   return parsed.length > 0 ? parsed : DEFAULT_WORKER_URLS;
 }
 
-function pickWorkerUrl(urls) {
+function pickWorkerUrl(urls, idx = 0) {
   const list = urls && urls.length ? urls : DEFAULT_WORKER_URLS;
-  return list[0];
+  return list[Math.abs(Number(idx) || 0) % list.length];
 }
 
 export async function getCastleStreams({ tmdbId, type = "movie", season = 1, episode = 1, title = null, year = null }) {

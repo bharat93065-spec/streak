@@ -56,11 +56,147 @@ function readServer() {
   if (typeof window === 'undefined') return 'castle'
   try {
     const s = localStorage.getItem(SERVER_KEY)
-    if (s && s !== 'castle') {
-      localStorage.setItem(SERVER_KEY, 'castle')
-    }
+    if (s && SERVERS.some((sv) => sv.id === s)) return s
   } catch {}
   return 'castle'
+}
+
+const FALLBACK_WORKERS = [
+  'https://steep-hill-8c96.bharatbansal584.workers.dev',
+  'https://streak-stream-proxy.bharat93065.workers.dev',
+  'https://fourmovie-proxy-2.bharat93065.workers.dev',
+]
+
+function getActiveWorkers() {
+  const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+  return pool?.getHealthy ? pool.getHealthy() : FALLBACK_WORKERS
+}
+
+function isTitleCompatible(reqTitle, matchedTitle) {
+  if (!reqTitle || !matchedTitle) return true
+  const normReq = reqTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const normMatched = matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!normReq || !normMatched) return true
+  return normReq === normMatched || normMatched.includes(normReq) || normReq.includes(normMatched)
+}
+
+const RESOLVER_API_ORIGIN = 'https://4movie-api.pages.dev'
+
+async function fetchResolverJson(pathAndQuery, timeoutMs = 8000) {
+  const targets =
+    typeof window !== 'undefined' && window.location.origin !== RESOLVER_API_ORIGIN
+      ? [`${RESOLVER_API_ORIGIN}${pathAndQuery}`, pathAndQuery]
+      : [pathAndQuery]
+  for (const target of targets) {
+    try {
+      const res = await fetch(target, { signal: AbortSignal.timeout(timeoutMs) })
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || ''
+        if (ct.includes('json')) {
+          const data = await res.json().catch(() => null)
+          if (data) return data
+        }
+      }
+    } catch {}
+  }
+  return null
+}
+
+async function resolveCastleStreams({ id, kind, season, episode, title, year }) {
+  const q = new URLSearchParams({
+    tmdb: String(id),
+    type: kind,
+    season: String(season),
+    episode: String(episode),
+  })
+  if (title) q.set('title', title)
+  if (year) q.set('year', String(year))
+  q.set('key', 'streak_stream_secret_2026')
+
+  const filterStreams = (arr) =>
+    (arr || []).filter((s) => {
+      const u = (s.rawUrl || s.url || '').toLowerCase()
+      return u && !u.includes('preview') && !u.includes('_preview_')
+    })
+
+  // 1. Try healthy dedicated Cloudflare Workers first (avoids burning Pages quota)
+  const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
+  for (const workerOrigin of getActiveWorkers()) {
+    try {
+      const res = await fetch(`${workerOrigin}/castle?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
+      if (res.status === 429 || res.status >= 500) {
+        pool?.markDead?.(workerOrigin)
+        continue
+      }
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || ''
+        if (!ct.includes('json')) continue
+        const data = await res.json().catch(() => null)
+        if (data && Array.isArray(data.streams) && !data.error) {
+          if (data.streams.length === 0) return []
+          if (data.ok) {
+            if (!isTitleCompatible(title, data.matchedTitle)) {
+              console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+              return []
+            }
+            const validStreams = filterStreams(data.streams)
+            if (validStreams.length > 0) return validStreams
+            return []
+          }
+        }
+      }
+    } catch {
+      pool?.markDead?.(workerOrigin)
+    }
+  }
+
+  // 2. Fallback to Edge API route (/api/castle on 4movie-api first)
+  const data = await fetchResolverJson(`/api/castle?${q.toString()}`, 5000)
+  if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+    if (!isTitleCompatible(title, data.matchedTitle)) {
+      console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+      return []
+    }
+    const validStreams = filterStreams(data.streams)
+    if (validStreams.length > 0) return validStreams
+  }
+  return []
+}
+
+async function resolveCbFleetStreams({ id, kind, season, episode }) {
+  const mediaType = kind === 'tv' ? 'tv' : 'movie'
+  const q = new URLSearchParams({
+    id: String(id),
+    type: mediaType,
+    season: String(season),
+    episode: String(episode),
+  })
+
+  // Run browser-side VidRock + Edge /api/cb in parallel
+  const clientPromise = fetchCbClientStreams({
+    tmdbId: id,
+    type: mediaType,
+    season,
+    episode,
+    mode: 'star',
+  }).catch(() => [])
+
+  const apiPromise = fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
+    .then((data) => (data?.ok && Array.isArray(data.streams) ? data.streams : []))
+    .catch(() => [])
+
+  const [clientStreams, apiStreams] = await Promise.all([clientPromise, apiPromise])
+  const combined = [...clientStreams, ...apiStreams]
+  if (combined.length > 0) return combined
+
+  if (kind === 'tv') {
+    q.set('anime', '1')
+    const data = await fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
+    if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+      return data.streams
+    }
+  }
+  return []
 }
 
 function formatDuration(mins) {
@@ -108,9 +244,11 @@ export default function WatchPlayer({
   const [retryNonce, setRetryNonce] = useState(0)
   const autoShiftNoticeTimerRef = useRef(null)
   const autoShiftTargetRef = useRef(null)
-  const manualEmbedSelectedRef = useRef(false)
+  const manualEmbedSelectedRef = useRef(EMBED_SERVERS.some((s) => s.id === readServer()))
   const failedServersRef = useRef(new Set())
   const preferredLangRef = useRef(null)
+  const prefetchedEpisodesRef = useRef(new Map())
+  const prefetchInFlightRef = useRef(new Set())
 
   const triggerAutoShiftNotice = useCallback(() => {}, [])
 
@@ -218,15 +356,17 @@ export default function WatchPlayer({
     }
   }, [])
 
-  // Reset episode end, intro, and countdown states on episode change — always prefer direct servers first
+  // Reset episode end, intro, and countdown states on episode change — restore user's preferred server if auto-shifted
   useEffect(() => {
-    manualEmbedSelectedRef.current = false
+    const pref = readServer()
+    const prefIsEmbed = EMBED_SERVERS.some((x) => x.id === pref)
+    manualEmbedSelectedRef.current = prefIsEmbed
     failedServersRef.current.clear()
     autoShiftTargetRef.current = null
-    // If previous episode auto-shifted to embed, restore preferred direct server for the new episode
-    if (EMBED_SERVERS.some((x) => x.id === server)) {
-      const s = readServer()
-      setServer(DIRECT_SERVERS.some((d) => d.id === s) ? s : 'castle')
+    if (prefIsEmbed) {
+      if (server !== pref) setServer(pref)
+    } else if (EMBED_SERVERS.some((x) => x.id === server)) {
+      setServer(DIRECT_SERVERS.some((d) => d.id === pref) ? pref : 'castle')
     }
     setIsEnded(false)
     setCancelledAutoNext(false)
@@ -540,16 +680,56 @@ export default function WatchPlayer({
     }
   }
 
-  // Always prefer direct servers when opening media
+  // Load user's saved default server from /settings when opening a title
   useEffect(() => {
-    manualEmbedSelectedRef.current = false
-    const s = readServer()
-    if (DIRECT_SERVERS.some((d) => d.id === s)) {
-      setServer(s)
-    } else {
-      setServer('castle')
-    }
+    const pref = readServer()
+    manualEmbedSelectedRef.current = EMBED_SERVERS.some((e) => e.id === pref)
+    setServer(pref)
   }, [id, kind])
+
+  // Background pre-resolve next TV episode during final ~65s of playback for instant transitions
+  useEffect(() => {
+    if (!hasEpisodes || !isDirectMode || !resolvedNext || videoDuration <= 90) return
+    if (videoDuration - currentPlaybackTime > 65) return
+    const nextS = resolvedNext.s ?? resolvedNext.season ?? resolvedNext.season_number
+    const nextE = resolvedNext.e ?? resolvedNext.episode ?? resolvedNext.episode_number
+    if (!nextS || !nextE) return
+    if (nextS === curSeason && nextE === curEpisode) return
+
+    const cacheKey = `${id}:${nextS}:${nextE}`
+    if (prefetchedEpisodesRef.current.has(cacheKey) || prefetchInFlightRef.current.has(cacheKey)) return
+    prefetchInFlightRef.current.add(cacheKey)
+
+    let cancelled = false
+    ;(async () => {
+      try {
+        let resolvedServer = server === 'cb' ? 'cb' : 'castle'
+        let nextStreams =
+          resolvedServer === 'cb'
+            ? await resolveCbFleetStreams({ id, kind, season: nextS, episode: nextE })
+            : await resolveCastleStreams({ id, kind, season: nextS, episode: nextE, title, year })
+
+        if (!cancelled && (!nextStreams || nextStreams.length === 0) && resolvedServer === 'castle') {
+          resolvedServer = 'cb'
+          nextStreams = await resolveCbFleetStreams({ id, kind, season: nextS, episode: nextE })
+        }
+
+        if (!cancelled && Array.isArray(nextStreams) && nextStreams.length > 0) {
+          prefetchedEpisodesRef.current.set(cacheKey, {
+            streams: nextStreams,
+            resolvedDirectServer: resolvedServer,
+            at: Date.now(),
+          })
+        }
+      } catch {} finally {
+        prefetchInFlightRef.current.delete(cacheKey)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [hasEpisodes, isDirectMode, resolvedNext, videoDuration, currentPlaybackTime, id, kind, curSeason, curEpisode, title, year, server])
 
   useEffect(() => {
     if (season != null) {
@@ -856,114 +1036,21 @@ export default function WatchPlayer({
         return
       }
 
-      // Default & Primary Path: Always prefer direct servers first (EARTH, MOON, MARS)
+      // Default & Primary Path: Always prefer direct servers first (EARTH, STAR, MILKY WAY, VENUS, MARS, JUPITER)
       // If media is not available on direct servers, auto shift to embed mirrors
       let streams = []
       let resolvedDirectServer = null
 
-      const FALLBACK_WORKERS = [
-        'https://steep-hill-8c96.bharatbansal584.workers.dev',
-      ]
-
-      const getActiveWorkers = () => {
-        const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
-        return pool?.getHealthy ? pool.getHealthy() : FALLBACK_WORKERS
-      }
-
-      const isTitleCompatible = (matchedTitle) => {
-        if (!title || !matchedTitle) return true
-        const normReq = title.toLowerCase().replace(/[^a-z0-9]/g, '')
-        const normMatched = matchedTitle.toLowerCase().replace(/[^a-z0-9]/g, '')
-        if (!normReq || !normMatched) return true
-        return normReq === normMatched || normMatched.includes(normReq) || normReq.includes(normMatched)
-      }
-
-      const RESOLVER_API_ORIGIN = 'https://4movie-api.pages.dev'
-
-      const fetchResolverJson = async (pathAndQuery, timeoutMs = 8000) => {
-        const targets =
-          typeof window !== 'undefined' && window.location.origin !== RESOLVER_API_ORIGIN
-            ? [`${RESOLVER_API_ORIGIN}${pathAndQuery}`, pathAndQuery]
-            : [pathAndQuery]
-        for (const target of targets) {
-          try {
-            const res = await fetch(target, { signal: AbortSignal.timeout(timeoutMs) })
-            if (res.ok) {
-              const ct = res.headers.get('content-type') || ''
-              if (ct.includes('json')) {
-                const data = await res.json().catch(() => null)
-                if (data) return data
-              }
-            }
-          } catch {}
-        }
-        return null
-      }
-
       const tryCastle = async () => {
         report({ message: 'Resolving EARTH (Primary Direct)…', pct: 30 })
-        const q = new URLSearchParams({
-          tmdb: String(id),
-          type: kind,
-          season: String(curSeason),
-          episode: String(curEpisode),
+        return await resolveCastleStreams({
+          id,
+          kind,
+          season: curSeason,
+          episode: curEpisode,
+          title,
+          year,
         })
-        if (title) q.set('title', title)
-        if (year) q.set('year', String(year))
-        q.set('key', 'streak_stream_secret_2026')
-
-        const filterStreams = (arr) =>
-          (arr || []).filter((s) => {
-            const u = (s.rawUrl || s.url || '').toLowerCase()
-            return u && !u.includes('preview') && !u.includes('_preview_')
-          })
-
-        // 1. Try healthy dedicated Cloudflare Workers first (fast, avoids burning Pages quota)
-        const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
-        for (const workerOrigin of getActiveWorkers()) {
-          try {
-            const res = await fetch(`${workerOrigin}/castle?${q.toString()}`, { signal: AbortSignal.timeout(5000) })
-            if (res.status === 429 || res.status >= 500) {
-              pool?.markDead?.(workerOrigin)
-              continue
-            }
-            if (res.ok) {
-              const ct = res.headers.get('content-type') || ''
-              if (!ct.includes('json')) continue
-              const data = await res.json().catch(() => null)
-              if (data && Array.isArray(data.streams) && !data.error) {
-                if (data.streams.length === 0) {
-                  // Castle already returned an authoritative miss; skip redundant retries against identical backends
-                  return []
-                }
-                if (data.ok) {
-                  if (!isTitleCompatible(data.matchedTitle)) {
-                    console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-                    return []
-                  }
-                  const validStreams = filterStreams(data.streams)
-                  if (validStreams.length > 0) return validStreams
-                  return []
-                }
-              }
-            }
-          } catch {
-            pool?.markDead?.(workerOrigin)
-          }
-        }
-
-        // 2. Fallback to Edge API route (/api/castle on bharatbansal584 4movie-api first)
-        const data = await fetchResolverJson(`/api/castle?${q.toString()}`, 5000)
-        if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-          if (!isTitleCompatible(data.matchedTitle)) {
-            console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-            return []
-          }
-          const validStreams = filterStreams(data.streams)
-          if (validStreams.length > 0) return validStreams
-        }
-
-        return []
       }
 
       const tryHubCloudRaw = async () => {
@@ -997,7 +1084,7 @@ export default function WatchPlayer({
               if (!ct.includes('json')) continue
               const data = await res.json().catch(() => null)
               if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                if (!isTitleCompatible(data.matchedTitle)) {
+                if (!isTitleCompatible(title, data.matchedTitle)) {
                   console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
                   continue
                 }
@@ -1091,42 +1178,12 @@ export default function WatchPlayer({
 
       const tryCbFleet = async () => {
         report({ message: 'Searching STAR (Direct)…', pct: 42 })
-        const mediaType = kind === 'tv' ? 'tv' : 'movie'
-        const q = new URLSearchParams({
-          id: String(id),
-          type: mediaType,
-          season: String(curSeason),
-          episode: String(curEpisode),
-        })
-
-        // Run browser-side VidRock (uses user IP, zero Cloudflare ASN blocks) + Edge /api/cb in parallel
-        const clientPromise = fetchCbClientStreams({
-          tmdbId: id,
-          type: mediaType,
+        return await resolveCbFleetStreams({
+          id,
+          kind,
           season: curSeason,
           episode: curEpisode,
-          mode: 'star',
-        }).catch(() => [])
-
-        const apiPromise = fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
-          .then((data) => (data?.ok && Array.isArray(data.streams) ? data.streams : []))
-          .catch(() => [])
-
-        const [clientStreams, apiStreams] = await Promise.all([clientPromise, apiPromise])
-        const combined = [...clientStreams, ...apiStreams]
-        if (combined.length > 0) {
-          return combined
-        }
-
-        // If TV series had no live-action CB hit, check CB Anime fleet (AniZone/Reanime/AnimeWorld)
-        if (kind === 'tv') {
-          q.set('anime', '1')
-          const data = await fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
-          if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-            return data.streams
-          }
-        }
-        return []
+        })
       }
 
       // MILKY WAY: Browser-side Regional / Secondary HLS CDN (Hindi, Tamil, Telugu & hscow mirrors)
@@ -1229,31 +1286,75 @@ export default function WatchPlayer({
         hubcloud: { label: 'MOON [4K UHD]', pct: 50, nextPct: 60, nextName: 'EARTH', run: tryMoon4K },
       }
 
-      try {
-        for (const sId of serverOrder) {
-          if (cancelled) return
-          if (failedServersRef.current.has(sId)) continue
-          const runner = DIRECT_RUNNERS[sId]
-          if (!runner) continue
+      // Use background pre-resolved streams if the user transitioned from a TV episode whose next episode was prefetched
+      const prefetchKey = `${id}:${curSeason}:${curEpisode}`
+      const prefetched = hasEpisodes ? prefetchedEpisodesRef.current.get(prefetchKey) : null
+      if (
+        prefetched &&
+        Date.now() - prefetched.at < 12 * 60 * 1000 &&
+        Array.isArray(prefetched.streams) &&
+        prefetched.streams.length > 0 &&
+        (server === 'castle' || server === 'auto' || server === prefetched.resolvedDirectServer) &&
+        !failedServersRef.current.has(prefetched.resolvedDirectServer)
+      ) {
+        prefetchedEpisodesRef.current.delete(prefetchKey)
+        streams = prefetched.streams
+        resolvedDirectServer = prefetched.resolvedDirectServer
+        recordSourceSuccess(resolvedDirectServer, 0)
+      }
 
-          report({ message: `Searching ${runner.label}…`, pct: runner.pct })
-          recordSourceAttempt(sId)
-          const startT = performance.now()
-          streams = await runner.run()
-          if (streams.length > 0) {
-            recordSourceSuccess(sId, Math.round(performance.now() - startT))
-            resolvedDirectServer = sId
-            break
+      if (streams.length === 0) {
+        let hedgedCbPromise = null
+        try {
+          for (const sId of serverOrder) {
+            if (cancelled) return
+            if (failedServersRef.current.has(sId)) continue
+            const runner = DIRECT_RUNNERS[sId]
+            if (!runner) continue
+
+            report({ message: `Searching ${runner.label}…`, pct: runner.pct })
+            recordSourceAttempt(sId)
+            const startT = performance.now()
+
+            if (sId === 'castle' && serverOrder.includes('cb') && !failedServersRef.current.has('cb') && !hedgedCbPromise) {
+              // Staggered parallel hedge: if EARTH hasn't resolved after 1.5s, warm STAR in background
+              const hedgeTimer = setTimeout(() => {
+                if (!cancelled && !hedgedCbPromise) {
+                  hedgedCbPromise = resolveCbFleetStreams({
+                    id,
+                    kind,
+                    season: curSeason,
+                    episode: curEpisode,
+                  }).catch(() => [])
+                }
+              }, 1500)
+              try {
+                streams = await runner.run()
+              } finally {
+                clearTimeout(hedgeTimer)
+              }
+            } else if (sId === 'cb' && hedgedCbPromise) {
+              streams = await hedgedCbPromise
+              hedgedCbPromise = null
+            } else {
+              streams = await runner.run()
+            }
+
+            if (streams.length > 0) {
+              recordSourceSuccess(sId, Math.round(performance.now() - startT))
+              resolvedDirectServer = sId
+              break
+            }
+            recordSourceFailure(sId, 'Empty streams / unavailable')
+            failedServersRef.current.add(sId)
+            report({
+              message: `${getDirectServerName(sId)} unavailable — auto shifting to ${runner.nextName}…`,
+              pct: runner.nextPct,
+            })
           }
-          recordSourceFailure(sId, 'Empty streams / unavailable')
-          failedServersRef.current.add(sId)
-          report({
-            message: `${getDirectServerName(sId)} unavailable — auto shifting to ${runner.nextName}…`,
-            pct: runner.nextPct,
-          })
+        } catch (e) {
+          console.warn('Direct stream fetch failed:', e)
         }
-      } catch (e) {
-        console.warn('Direct stream fetch failed:', e)
       }
 
       if (cancelled) return

@@ -257,9 +257,10 @@ export default function RootLayout({ children }) {
   // 6. Zero-downtime Cloudflare Worker limit resilience for HLS & direct stream proxies
   try {
     var origFetch = window.fetch;
-    // Connected strictly to paid bharatbansal584@gmail.com worker (same-origin /api/hls-proxy fallback if ever needed)
     var PROXIES = [
-      'https://steep-hill-8c96.bharatbansal584.workers.dev'
+      'https://steep-hill-8c96.bharatbansal584.workers.dev',
+      'https://streak-stream-proxy.bharat93065.workers.dev',
+      'https://fourmovie-proxy-2.bharat93065.workers.dev'
     ];
     var deadProxies = {};
     var DEAD_TTL = 5 * 60 * 1000;
@@ -413,6 +414,8 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
         <link rel="preconnect" href="https://steep-hill-8c96.bharatbansal584.workers.dev" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://streak-stream-proxy.bharat93065.workers.dev" />
+        <link rel="dns-prefetch" href="https://fourmovie-proxy-2.bharat93065.workers.dev" />
         <link rel="dns-prefetch" href="https://4movie-api.pages.dev" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -427,7 +430,7 @@ export default function RootLayout({ children }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}localStorage.setItem('streak.server','castle');var q=localStorage.getItem('streak_preferred_quality');if(q&&(q.includes('4K')||q.includes('2160')))localStorage.removeItem('streak_preferred_quality');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');window.addEventListener('error',function(e){if(e&&e.message&&/loading chunk|chunkloaderror/i.test(e.message)){try{if(!sessionStorage.getItem('streak_chunk_reload')){sessionStorage.setItem('streak_chunk_reload','1');window.location.reload();}}catch(err){window.location.reload();}}});}catch(e){}`,
+            __html: `try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister()})});if(window.caches){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k)})})}}var sv=localStorage.getItem('streak.server');if(sv==='pluto'||sv==='earth'||sv==='vidsrc')localStorage.setItem('streak.server','castle');var q=localStorage.getItem('streak_preferred_quality');if(q&&(q.includes('4K')||q.includes('2160')))localStorage.removeItem('streak_preferred_quality');var m=localStorage.getItem('streak.modules.engine');if(m&&(m.includes('vidsrcme')||m.includes('3.2.0')||m.includes('3.3.0')))localStorage.removeItem('streak.modules.engine');window.addEventListener('error',function(e){if(e&&e.message&&/loading chunk|chunkloaderror/i.test(e.message)){try{if(!sessionStorage.getItem('streak_chunk_reload')){sessionStorage.setItem('streak_chunk_reload','1');window.location.reload();}}catch(err){window.location.reload();}}});}catch(e){}`,
           }}
         />
       </body>

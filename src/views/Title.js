@@ -56,9 +56,6 @@ export default function Title({ kind, id: propId, initialData = null }) {
   const path = `/${kind}/${id}`
 
   const handlePlayDirect = (s = 1, e = 1) => {
-    try {
-      localStorage.setItem('streak.server', 'castle')
-    } catch {}
     setPlayer({ s: s || 1, e: e || 1, t: Date.now() })
   }
 

@@ -6,6 +6,8 @@
  *  2. /hls-proxy - Rewrites M3U8 playlists & proxies video segments with CORS & edge caching.
  */
 
+import { selectAudioTrackInTs } from '../src/lib/tsAudioSelect.js';
+
 const BASE_URL = 'https://api.hlowb.com';
 const CHANNEL = 'IndiaA';
 const CLIENT_TYPE = '1';
@@ -14,125 +16,6 @@ const PACKAGE_NAME = 'com.external.castle';
 const APK_SIGN_KEY = 'ED0955EB04E67A1D9F3305B95454FED485261475';
 const SUFFIX = 'T!BgJB';
 const LANG_PRIORITY = ['hi', 'en', 'ost', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa', 'es', 'ja', 'ko'];
-
-const LANG_MAP = {
-  hi: 'hin', en: 'eng', ta: 'tam', te: 'tel',
-  ml: 'mal', kn: 'kan', bn: 'ben', mr: 'mar',
-  pa: 'pan', es: 'spa', fr: 'fra', de: 'deu',
-  it: 'ita', pt: 'por', ru: 'rus', ja: 'jpn',
-  ko: 'kor', zh: 'zho', ar: 'ara', tr: 'tur',
-  ost: 'eng', und: 'und', original: 'eng',
-};
-
-function mpegTsCrc32(data, start, end) {
-  let crc = 0xffffffff;
-  for (let i = start; i < end; i++) {
-    const byte = data[i];
-    for (let j = 0; j < 8; j++) {
-      const bit = ((byte >> (7 - j)) & 1) === 1;
-      const c31 = ((crc >> 31) & 1) === 1;
-      crc = (crc << 1) >>> 0;
-      if (c31 ^ bit) {
-        crc = (crc ^ 0x04c11db7) >>> 0;
-      }
-    }
-  }
-  return crc;
-}
-
-function selectAudioTrackInTs(data, targetLang, targetAudioIndex = null) {
-  if (data.length < 188 * 2) return data;
-  const target3 = targetLang ? (LANG_MAP[targetLang.toLowerCase()] || targetLang.toLowerCase()).slice(0, 3) : null;
-  const numIndex = targetAudioIndex != null && !isNaN(Number(targetAudioIndex)) ? Number(targetAudioIndex) : null;
-
-  let pmtPid = null;
-  const searchLimit = Math.min(data.length, 188 * 40);
-  for (let i = 0; i < searchLimit; i += 188) {
-    if (data[i] !== 0x47) continue;
-    const pid = ((data[i + 1] & 0x1f) << 8) | data[i + 2];
-    if (pid === 0) {
-      let offset = i + 4;
-      if ((data[i + 1] & 0x40) !== 0) offset += data[offset] + 1;
-      if (offset + 12 <= i + 188) {
-        pmtPid = ((data[offset + 10] & 0x1f) << 8) | data[offset + 11];
-      }
-      break;
-    }
-  }
-  if (!pmtPid) return data;
-
-  for (let i = 0; i < searchLimit; i += 188) {
-    if (data[i] !== 0x47) continue;
-    const pid = ((data[i + 1] & 0x1f) << 8) | data[i + 2];
-    if (pid === pmtPid) {
-      let offset = i + 4;
-      if ((data[i + 1] & 0x40) !== 0) offset += data[offset] + 1;
-      if (offset + 12 > i + 188) break;
-      const sectionLength = ((data[offset + 1] & 0x0f) << 8) | data[offset + 2];
-      const progInfoLen = ((data[offset + 10] & 0x0f) << 8) | data[offset + 11];
-      const esStart = offset + 12 + progInfoLen;
-      const tableEnd = offset + 3 + sectionLength - 4;
-      if (tableEnd > i + 188 || esStart >= tableEnd) break;
-
-      const streams = [];
-      let cur = esStart;
-      while (cur < tableEnd) {
-        const type = data[cur];
-        const esPid = ((data[cur + 1] & 0x1f) << 8) | data[cur + 2];
-        const esInfoLen = ((data[cur + 3] & 0x0f) << 8) | data[cur + 4];
-        const totalLen = 5 + esInfoLen;
-        if (cur + totalLen > tableEnd) break;
-
-        let lang = '';
-        for (let d = cur + 5; d < cur + totalLen; ) {
-          const tag = data[d];
-          const len = data[d + 1];
-          if (tag === 0x0a && len >= 4) {
-            lang = String.fromCharCode(data[d + 2], data[d + 3], data[d + 4]).toLowerCase();
-          }
-          d += 2 + len;
-        }
-        const isAudio = type === 0x0f || type === 0x03 || type === 0x04 || type === 0x81 || type === 0x87 || type === 0x11;
-        streams.push({ type, esPid, lang, isAudio, bytes: data.slice(cur, cur + totalLen) });
-        cur += totalLen;
-      }
-
-      const audioStreams = streams.filter((s) => s.isAudio);
-      if (audioStreams.length <= 1) break;
-
-      let targetAudio = null;
-      if (target3) {
-        targetAudio = audioStreams.find((s) => s.lang === target3 || s.lang.startsWith(target3.slice(0, 2)));
-      }
-      if (!targetAudio && numIndex != null && numIndex >= 0 && numIndex < audioStreams.length) {
-        targetAudio = audioStreams[numIndex];
-      }
-      if (!targetAudio) break;
-
-      const nonAudio = streams.filter((s) => !s.isAudio);
-      const otherAudios = audioStreams.filter((s) => s !== targetAudio);
-
-      for (const s of otherAudios) {
-        s.bytes[0] = 0x06; // mask as private data so demuxers ignore it
-      }
-
-      const reordered = [...nonAudio, targetAudio, ...otherAudios];
-      let writePos = esStart;
-      for (const s of reordered) {
-        data.set(s.bytes, writePos);
-        writePos += s.bytes.length;
-      }
-
-      const newCrc = mpegTsCrc32(data, offset, tableEnd);
-      data[tableEnd] = (newCrc >>> 24) & 0xff;
-      data[tableEnd + 1] = (newCrc >>> 16) & 0xff;
-      data[tableEnd + 2] = (newCrc >>> 8) & 0xff;
-      data[tableEnd + 3] = newCrc & 0xff;
-      break;
-    }
-  }
-  return data;
-}
 
 // In-memory worker caches
 let cachedKey = null;
@@ -1187,8 +1070,11 @@ export default {
       const isMp4 = parsed.pathname.endsWith('.mp4') || target.includes('.mp4');
       const isTs = !isMp4 && (parsed.pathname.endsWith('.ts') || target.includes('.ts') || mime === 'video/mp2t' || buf[0] === 0x47 || /\.(jpg|jpeg|png|webp)($|\?)/i.test(parsed.pathname));
 
-      if ((audio || audioIndex != null) && isTs) {
-        selectAudioTrackInTs(buf, audio, audioIndex);
+      if (isTs && buf[0] === 0x47) {
+        selectAudioTrackInTs(buf, audio || '', audioIndex, {
+          selectAudio: Boolean(audio || audioIndex != null),
+          compactMultiPacket: true,
+        });
       }
 
       respHeaders['Content-Type'] = mime;

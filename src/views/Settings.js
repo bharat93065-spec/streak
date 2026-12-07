@@ -18,6 +18,22 @@ const SERVERS = [
     desc: 'Multi-audio stream with Hindi, English, and Tamil tracks.',
   },
   {
+    id: 'cb',
+    name: 'Star (Direct)',
+    type: 'direct',
+    badge: 'Zero Ads',
+    speed: 'Ultra Fast',
+    desc: 'Multi-provider direct HLS engine with instant fallback coverage.',
+  },
+  {
+    id: 'saturn',
+    name: 'Milky Way (Direct)',
+    type: 'direct',
+    badge: 'Zero Ads',
+    speed: 'Ultra Fast',
+    desc: 'Regional & multi-audio direct HLS CDN (Hindi, Tamil, Telugu, English).',
+  },
+  {
     id: 'venus',
     name: 'Venus (Direct)',
     type: 'direct',
@@ -40,6 +56,14 @@ const SERVERS = [
     badge: 'Zero Ads',
     speed: 'Ultra Fast',
     desc: 'Multi-provider direct scraper engine with direct HD streams.',
+  },
+  {
+    id: 'nova',
+    name: 'Nova [Anime] (Direct)',
+    type: 'direct',
+    badge: 'Anime 1080p',
+    speed: 'Fast',
+    desc: 'Dedicated anime 1080p HLS engine powered by AniKage & AniZen.',
   },
   {
     id: 'hubcloud',
