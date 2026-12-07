@@ -23,11 +23,10 @@ const SERVER_KEY = 'streak.server'
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
   { id: 'cb', name: 'STAR (NO ADS)', isDirect: true },
-  { id: 'saturn', name: 'SATURN (REGIONAL / HLS)', isDirect: true },
+  { id: 'saturn', name: 'MILKY WAY (NO ADS)', isDirect: true },
   { id: 'venus', name: 'VENUS (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
-  { id: 'pluto', name: 'PLUTO (DUAL AUDIO)', isDirect: true },
   { id: 'nova', name: 'NOVA [ANIME] (NO ADS)', isDirect: true },
   { id: 'hubcloud', name: 'MOON [4K UHD] (NO ADS)', isDirect: true },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
@@ -36,11 +35,10 @@ const DIRECT_SERVERS = [
 const DIRECT_SERVER_NAMES = {
   castle: 'EARTH',
   cb: 'STAR',
-  saturn: 'SATURN',
+  saturn: 'MILKY WAY',
   venus: 'VENUS',
   mars: 'MARS',
   jupiter: 'JUPITER',
-  pluto: 'PLUTO',
   nova: 'NOVA [ANIME]',
   hubcloud: 'MOON [4K UHD]',
 }
@@ -715,9 +713,9 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Strictly follow direct hierarchy: EARTH -> STAR -> SATURN -> VENUS -> MARS -> JUPITER -> PLUTO
+    // 1. Strictly follow direct hierarchy: EARTH -> STAR -> MILKY WAY -> VENUS -> MARS -> JUPITER
     // Note: MOON [4K UHD] and NOVA [ANIME] are omitted from general auto-failover
-    const DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter', 'pluto']
+    const DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter']
     const directCandidates = DIRECT_CHAIN.filter((sId) => !failedServersRef.current.has(sId))
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
@@ -1120,9 +1118,9 @@ export default function WatchPlayer({
         return []
       }
 
-      // SATURN: Browser-side Regional / Secondary HLS CDN (Hindi, Tamil, Telugu & hscow mirrors)
-      const trySaturn = async () => {
-        report({ message: 'Searching SATURN (Regional Direct HLS)…', pct: 48 })
+      // MILKY WAY: Browser-side Regional / Secondary HLS CDN (Hindi, Tamil, Telugu & hscow mirrors)
+      const tryMilkyWay = async () => {
+        report({ message: 'Searching MILKY WAY (Direct HLS)…', pct: 48 })
         const mediaType = kind === 'tv' ? 'tv' : 'movie'
         return await fetchCbClientStreams({
           tmdbId: id,
@@ -1131,35 +1129,6 @@ export default function WatchPlayer({
           episode: curEpisode,
           mode: 'saturn',
         }).catch(() => [])
-      }
-
-      // PLUTO: Dual-Audio Hindi/English direct mirror (VegaMovies + 4KHDHub + HDHub4u)
-      const tryPluto = async () => {
-        report({ message: 'Searching PLUTO (Dual Audio Direct)…', pct: 78 })
-        const mediaType = kind === 'tv' ? 'tv' : 'movie'
-        const baseParams = {
-          id: String(id),
-          type: mediaType,
-          season: String(curSeason),
-          episode: String(curEpisode),
-        }
-        const qPrimary = new URLSearchParams({ ...baseParams, provider: 'vegamovies' })
-        const apiData = await fetchResolverJson(`/api/cb?${qPrimary.toString()}`, 8500)
-        if (apiData?.ok && Array.isArray(apiData.streams) && apiData.streams.length > 0) {
-          return rebrandStreams(apiData.streams, 'PLUTO')
-        }
-        // Fallback to local /api/cb multi-provider race when primary returns empty
-        try {
-          const qLocal = new URLSearchParams({ ...baseParams, provider: 'vegamovies,4khdhub,hdhub4u' })
-          const res = await fetch(`/api/cb?${qLocal.toString()}`, { signal: AbortSignal.timeout(9000) })
-          if (res.ok) {
-            const localData = await res.json().catch(() => null)
-            if (localData?.ok && Array.isArray(localData.streams) && localData.streams.length > 0) {
-              return rebrandStreams(localData.streams, 'PLUTO')
-            }
-          }
-        } catch {}
-        return []
       }
 
       // NOVA: Dedicated Anime Direct (Browser HLS Sub/Hindi/Telugu/Tamil + Edge AniZone/Reanime)
@@ -1222,20 +1191,19 @@ export default function WatchPlayer({
         return []
       }
 
-      // Strictly follow direct hierarchy; dedicated servers (SATURN, PLUTO, NOVA, MOON) try selected first
-      const BASE_DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter', 'pluto']
+      // Strictly follow direct hierarchy; dedicated servers (MILKY WAY, NOVA, MOON) try selected first
+      const BASE_DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter']
       const serverOrder = DIRECT_SERVER_NAMES[server]
         ? [server, ...BASE_DIRECT_CHAIN.filter((sId) => sId !== server)]
         : BASE_DIRECT_CHAIN
 
       const DIRECT_RUNNERS = {
         castle: { label: 'EARTH (Primary Direct)', pct: 35, nextPct: 45, nextName: 'STAR', run: tryCastle },
-        cb: { label: 'STAR', pct: 45, nextPct: 50, nextName: 'SATURN', run: tryCbFleet },
-        saturn: { label: 'SATURN (Regional HLS)', pct: 50, nextPct: 55, nextName: 'VENUS', run: trySaturn },
+        cb: { label: 'STAR', pct: 45, nextPct: 50, nextName: 'MILKY WAY', run: tryCbFleet },
+        saturn: { label: 'MILKY WAY (Direct HLS)', pct: 50, nextPct: 55, nextName: 'VENUS', run: tryMilkyWay },
         venus: { label: 'VENUS (Secondary Direct)', pct: 55, nextPct: 65, nextName: 'MARS', run: tryVenus },
         mars: { label: 'MARS (Third Direct)', pct: 65, nextPct: 75, nextName: 'JUPITER', run: tryMars },
-        jupiter: { label: 'JUPITER (Fourth Direct)', pct: 75, nextPct: 80, nextName: 'PLUTO', run: tryJupiter },
-        pluto: { label: 'PLUTO (Dual Audio)', pct: 80, nextPct: 85, nextName: 'mirror', run: tryPluto },
+        jupiter: { label: 'JUPITER (Fourth Direct)', pct: 75, nextPct: 85, nextName: 'mirror', run: tryJupiter },
         nova: { label: 'NOVA [Anime]', pct: 50, nextPct: 60, nextName: 'EARTH', run: tryNova },
         hubcloud: { label: 'MOON [4K UHD]', pct: 50, nextPct: 60, nextName: 'EARTH', run: tryMoon4K },
       }

@@ -85,8 +85,8 @@ export async function fetchCbClientStreams({ tmdbId, type = "movie", season = 1,
       .map((st, idx) => ({
         ...st,
         id: `saturn_${idx}_${st.id}`,
-        server: "SATURN",
-        name: st.name.replace(/^STAR\b/, "SATURN"),
+        server: "MILKY WAY",
+        name: st.name.replace(/^STAR\b/, "MILKY WAY"),
         _saturnRank:
           (st.language === "hi" ? 40 : st.language && st.language !== "en" && st.language !== "und" ? 25 : 0) +
           (st.rawUrl?.includes("hscow") ? 15 : 0),

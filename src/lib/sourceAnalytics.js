@@ -6,11 +6,10 @@ export const ANALYTICS_KEY = 'streak.source_analytics'
 export const MONITORED_SOURCES = [
   { id: 'castle', name: 'EARTH', label: 'EARTH (Primary Direct)', type: 'direct', badge: 'Primary Direct', speed: 'Ultra Fast' },
   { id: 'cb', name: 'STAR', label: 'STAR (Direct HLS)', type: 'direct', badge: 'Direct HLS', speed: 'Ultra Fast' },
-  { id: 'saturn', name: 'SATURN', label: 'SATURN (Regional / HLS)', type: 'direct', badge: 'Regional Direct', speed: 'Ultra Fast' },
+  { id: 'saturn', name: 'MILKY WAY', label: 'MILKY WAY (Direct HLS)', type: 'direct', badge: 'Regional Direct', speed: 'Ultra Fast' },
   { id: 'venus', name: 'VENUS', label: 'VENUS (Secondary Direct)', type: 'direct', badge: 'Secondary Direct', speed: 'Fast' },
   { id: 'mars', name: 'MARS', label: 'MARS (Tertiary Direct)', type: 'direct', badge: 'Tertiary Direct', speed: 'Ultra Fast' },
   { id: 'jupiter', name: 'JUPITER', label: 'JUPITER (Direct)', type: 'direct', badge: 'Quaternary Direct', speed: 'Ultra Fast' },
-  { id: 'pluto', name: 'PLUTO', label: 'PLUTO (Dual Audio Direct)', type: 'direct', badge: 'Dual Audio', speed: 'Fast' },
   { id: 'nova', name: 'NOVA', label: 'NOVA [Anime Direct]', type: 'direct', badge: 'Anime Direct', speed: 'Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON [4K UHD]', type: 'direct', badge: '4K UHD Direct', speed: 'Ultra Fast' },
   { id: 'vidlink', name: 'VidLink', label: 'VidLink (Ultra Fast)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
