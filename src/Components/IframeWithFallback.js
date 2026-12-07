@@ -8,18 +8,10 @@ import {
 
 export const EMBED_SERVERS = [
   {
-    id: 'vidlink',
-    name: 'Apollo (ads)',
-    label: 'Apollo',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&autoplay=true`
-        : `https://vidlink.pro/movie/${id}?primaryColor=e50914&autoplay=true`,
-  },
-  {
     id: 'cinesrc',
     name: 'Valhalla (ads)',
     label: 'Valhalla',
+    verifyMediaViaPostMessage: true,
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
@@ -29,10 +21,31 @@ export const EMBED_SERVERS = [
     id: 'vidrock',
     name: 'Titan (ads)',
     label: 'Titan',
+    verifyMediaViaPostMessage: true,
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidrock.net/tv/${id}/${s}/${e}?autoplay=true`
         : `https://vidrock.net/movie/${id}?autoplay=true`,
+  },
+  {
+    id: 'vidlink',
+    name: 'Apollo (ads)',
+    label: 'Apollo',
+    verifyMediaViaPostMessage: true,
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&autoplay=true`
+        : `https://vidlink.pro/movie/${id}?primaryColor=e50914&autoplay=true`,
+  },
+  {
+    id: 'vidzee',
+    name: 'Hermes (ads)',
+    label: 'Hermes',
+    verifyMediaViaPostMessage: true,
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.vidzee.wtf/embed/tv/${id}/${s}/${e}`
+        : `https://player.vidzee.wtf/embed/movie/${id}`,
   },
   {
     id: 'vidsrcsu',
@@ -42,15 +55,6 @@ export const EMBED_SERVERS = [
       kind === 'tv'
         ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`
         : `https://vidsrc.su/embed/movie/${id}`,
-  },
-  {
-    id: 'vidzee',
-    name: 'Hermes (ads)',
-    label: 'Hermes',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.vidzee.wtf/embed/tv/${id}/${s}/${e}`
-        : `https://player.vidzee.wtf/embed/movie/${id}`,
   },
   {
     id: 'autoembed',
@@ -126,6 +130,63 @@ export const EMBED_SERVERS = [
   },
 ]
 
+function classifyEmbedMessage(raw) {
+  let msg = raw
+  if (typeof raw === 'string') {
+    const s = raw.trim()
+    if (!s || s[0] !== '{') return 'ignore'
+    try {
+      msg = JSON.parse(s)
+    } catch {
+      return 'ignore'
+    }
+  }
+  if (!msg || typeof msg !== 'object') return 'ignore'
+
+  // Ignore ad/analytics handshakes (e.g. VidLink __yminfo / initToParent)
+  if (msg.__yminfo || msg.data?.type === 'initToParent') return 'ignore'
+
+  const type = String(msg.type || '').toLowerCase()
+  const evt = String(msg.event || msg.data?.event || '').toLowerCase()
+
+  if (
+    type === 'error' ||
+    type === 'media_error' ||
+    type === 'player_error' ||
+    type === 'no_sources' ||
+    type === 'not_found' ||
+    type === 'cinesrc:error' ||
+    type === 'cinesrc:nosources' ||
+    evt === 'error' ||
+    evt === 'media_error' ||
+    evt === 'not_found'
+  ) {
+    return 'error'
+  }
+
+  if (type === 'cinesrc:sourceused' || type === 'cinesrc:ready' || type === 'cinesrc:play') {
+    return 'media_ready'
+  }
+
+  if (type === 'player_event') {
+    const dur = Number(msg.data?.duration || 0)
+    const ct = Number(msg.data?.currentTime || 0)
+    // Ignore 0-duration play events emitted before a stream actually resolves
+    if (dur > 0 || ct > 0 || evt === 'loadedmetadata' || evt === 'loadeddata' || evt === 'canplay') {
+      return 'media_ready'
+    }
+    return 'ignore'
+  }
+
+  if (type === 'media_data' && msg.data && typeof msg.data === 'object') {
+    if (Array.isArray(msg.data) ? msg.data.length > 0 : Object.keys(msg.data).length > 0) {
+      return 'media_ready'
+    }
+  }
+
+  return 'ignore'
+}
+
 export default function IframeWithFallback({
   src: initialSrc,
   kind,
@@ -139,8 +200,10 @@ export default function IframeWithFallback({
   const [src, setSrc] = useState(initialSrc)
   const iframeRef = useRef(null)
   const hasLoadedRef = useRef(false)
+  const hasConfirmedMediaRef = useRef(false)
   const hasShiftedRef = useRef(false)
   const triedRef = useRef(new Set())
+  const titleKeyRef = useRef(`${kind}-${id}-${season}-${episode}`)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [showControls, setShowControls] = useState(true)
@@ -171,13 +234,19 @@ export default function IframeWithFallback({
   }, [])
 
   useEffect(() => {
+    const titleKey = `${kind}-${id}-${season}-${episode}`
+    if (titleKeyRef.current !== titleKey) {
+      titleKeyRef.current = titleKey
+      triedRef.current.clear()
+    }
     setSrc(initialSrc)
     hasLoadedRef.current = false
+    hasConfirmedMediaRef.current = false
     hasShiftedRef.current = false
     const resolved = getCurrentServerIndex()
     setServerIdx(resolved)
     triedRef.current.add(resolved)
-  }, [initialSrc, getCurrentServerIndex])
+  }, [initialSrc, kind, id, season, episode, getCurrentServerIndex])
 
   const resetHideTimer = useCallback(() => {
     setShowControls(true)
@@ -195,12 +264,15 @@ export default function IframeWithFallback({
     }
   }, [resetHideTimer])
 
-  const shiftToNextWorkingEmbed = useCallback((force = false) => {
-    if (hasShiftedRef.current || (!force && hasLoadedRef.current)) return
+  const shiftToNextWorkingEmbed = useCallback((isManual = false, reasonText = '') => {
+    if (hasShiftedRef.current) return
+    if (!isManual && hasConfirmedMediaRef.current) return
     hasShiftedRef.current = true
 
     const current = EMBED_SERVERS[serverIdx] || EMBED_SERVERS[0]
-    recordSourceFailure(current.id, 'Embed failed or unreachable')
+    if (!isManual) {
+      recordSourceFailure(current.id, reasonText || 'Embed failed or has no media')
+    }
 
     // Find next untried embed server
     let nextIdx = -1
@@ -227,12 +299,17 @@ export default function IframeWithFallback({
       return
     }
 
-    console.log(`[IframeWithFallback] Auto-shifting from ${current.name} to ${nextServer.name}`)
+    console.log(`[IframeWithFallback] ${isManual ? 'Manual' : 'Auto'}-shifting from ${current.name} to ${nextServer.name}`)
     setServerIdx(nextIdx)
     setSrc(nextUrl)
     hasLoadedRef.current = false
+    hasConfirmedMediaRef.current = false
     hasShiftedRef.current = false
-    triggerToast(`Auto-shifted to ${nextServer.label || nextServer.name} (${nextIdx + 1}/${EMBED_SERVERS.length})`)
+    triggerToast(
+      reasonText
+        ? `${reasonText} → ${nextServer.label || nextServer.name}`
+        : `Auto-shifted to ${nextServer.label || nextServer.name} (${nextIdx + 1}/${EMBED_SERVERS.length})`
+    )
     onFallback?.(nextServer.name, nextUrl, nextServer.id)
   }, [serverIdx, kind, id, season, episode, triggerToast, onFallback, onAllExhausted])
 
@@ -245,9 +322,11 @@ export default function IframeWithFallback({
     } catch {
       return
     }
+    triedRef.current.add(targetIdx)
     setServerIdx(targetIdx)
     setSrc(nextUrl)
     hasLoadedRef.current = false
+    hasConfirmedMediaRef.current = false
     hasShiftedRef.current = false
     setMenuOpen(false)
     triggerToast(`Switched to ${target.label || target.name}`)
@@ -262,6 +341,7 @@ export default function IframeWithFallback({
     const currentServer = EMBED_SERVERS[serverIdx] || EMBED_SERVERS[0]
     recordSourceAttempt(currentServer.id)
     hasLoadedRef.current = false
+    hasConfirmedMediaRef.current = false
     hasShiftedRef.current = false
 
     // Fast network reachability probe (4.5s HEAD) to catch dead DNS, TLS, or refused connections
@@ -282,63 +362,94 @@ export default function IframeWithFallback({
       })
       .catch((err) => {
         clearTimeout(probeTimer)
-        if (!active || hasLoadedRef.current || err?.name === 'AbortError' || probeCtrl?.signal?.aborted) return
+        if (!active || hasConfirmedMediaRef.current || err?.name === 'AbortError' || probeCtrl?.signal?.aborted) return
         console.warn(`[IframeWithFallback] ${currentServer.name} unreachable on probe, shifting`)
-        shiftToNextWorkingEmbed(true)
+        shiftToNextWorkingEmbed(false, `${currentServer.label} unreachable`)
       })
 
-    // Safety timeout: if iframe fails to load or handshake within 6s, auto-shift to next mirror
+    // Stage 1: iframe HTML load timeout (6s)
     const failTimer = setTimeout(() => {
-      if (active && !hasLoadedRef.current) {
+      if (active && !hasLoadedRef.current && !hasConfirmedMediaRef.current) {
         console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 6s, shifting`)
-        shiftToNextWorkingEmbed(true)
+        shiftToNextWorkingEmbed(false, `${currentServer.label} timed out`)
       }
     }, 6000)
+
+    // Stage 2: for telemetry-aware embeds, verify media actually resolves within 11s; never shift if confirmed
+    const mediaVerifyTimer = currentServer.verifyMediaViaPostMessage
+      ? setTimeout(() => {
+          if (active && !hasConfirmedMediaRef.current) {
+            console.warn(`[IframeWithFallback] ${currentServer.name} reported no media within 11s, shifting`)
+            shiftToNextWorkingEmbed(false, `No media on ${currentServer.label}`)
+          }
+        }, 11000)
+      : null
 
     const handleLoad = () => {
       if (!active) return
       hasLoadedRef.current = true
       clearTimeout(failTimer)
-      recordSourceSuccess(currentServer.id, 800)
+      if (!currentServer.verifyMediaViaPostMessage) {
+        // Non-telemetry embeds: stay once loaded unless an explicit error arrives
+        hasConfirmedMediaRef.current = true
+        recordSourceSuccess(currentServer.id, 800)
+      }
       onLoad?.()
     }
 
     const handleError = () => {
-      if (!active) return
+      if (!active || hasConfirmedMediaRef.current) return
       clearTimeout(failTimer)
+      if (mediaVerifyTimer) clearTimeout(mediaVerifyTimer)
       console.warn(`[IframeWithFallback] ${currentServer.name} reported error, shifting`)
-      shiftToNextWorkingEmbed(true)
+      shiftToNextWorkingEmbed(false, `${currentServer.label} error`)
     }
 
-    // Embed players frequently postMessage events (e.g. error, ready, playback)
+    // If user actively clicks inside the iframe (e.g. picking an internal server), keep them on it
+    const handleWindowBlur = () => {
+      if (!active) return
+      if (document.activeElement === iframe && !hasConfirmedMediaRef.current) {
+        hasConfirmedMediaRef.current = true
+        if (mediaVerifyTimer) clearTimeout(mediaVerifyTimer)
+      }
+    }
+
+    // Verify media-ready vs error postMessage events accurately
     const handleMsg = (e) => {
       if (!active) return
-      if (e.source === iframe.contentWindow) {
-        try {
-          const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data
-          if (d?.event === 'error' || d?.type === 'error' || d?.type === 'MEDIA_ERROR') {
-            clearTimeout(failTimer)
-            shiftToNextWorkingEmbed(true)
-            return
-          }
-        } catch {}
-        hasLoadedRef.current = true
+      if (e.source !== iframe.contentWindow) return
+      const verdict = classifyEmbedMessage(e.data)
+      if (verdict === 'error') {
+        if (hasConfirmedMediaRef.current) return
         clearTimeout(failTimer)
+        if (mediaVerifyTimer) clearTimeout(mediaVerifyTimer)
+        shiftToNextWorkingEmbed(false, `No media on ${currentServer.label}`)
+        return
+      }
+      if (verdict === 'media_ready') {
+        hasLoadedRef.current = true
+        hasConfirmedMediaRef.current = true
+        clearTimeout(failTimer)
+        if (mediaVerifyTimer) clearTimeout(mediaVerifyTimer)
+        recordSourceSuccess(currentServer.id, 800)
       }
     }
 
     iframe.addEventListener('load', handleLoad)
     iframe.addEventListener('error', handleError)
     window.addEventListener('message', handleMsg)
+    window.addEventListener('blur', handleWindowBlur)
 
     return () => {
       active = false
       clearTimeout(failTimer)
+      if (mediaVerifyTimer) clearTimeout(mediaVerifyTimer)
       clearTimeout(probeTimer)
       try { probeCtrl?.abort() } catch {}
       iframe.removeEventListener('load', handleLoad)
       iframe.removeEventListener('error', handleError)
       window.removeEventListener('message', handleMsg)
+      window.removeEventListener('blur', handleWindowBlur)
     }
   }, [src, serverIdx, shiftToNextWorkingEmbed, onLoad])
 

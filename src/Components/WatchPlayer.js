@@ -102,7 +102,7 @@ export default function WatchPlayer({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
-    return !DIRECT_SERVERS.some((d) => d.id === s) ? s : 'vidlink'
+    return !DIRECT_SERVERS.some((d) => d.id === s) ? s : 'cinesrc'
   })
   const [autoShiftNotice, setAutoShiftNotice] = useState('')
   const [retryNonce, setRetryNonce] = useState(0)
@@ -198,7 +198,7 @@ export default function WatchPlayer({
       pickServer('castle')
     } else {
       manualEmbedSelectedRef.current = true
-      pickServer(lastEmbedServer || 'vidlink')
+      pickServer(lastEmbedServer || 'cinesrc')
     }
   }
 
