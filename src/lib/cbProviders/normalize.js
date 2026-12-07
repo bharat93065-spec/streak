@@ -100,6 +100,8 @@ export function normalizeCbStream(raw, providerId, providerLabel, idx) {
     .replace(/\s+/g, " ")
     .trim();
   const is4kMkv = quality === "4K" && isMkv;
+  const isHevcMkv = isMkv && /\b(?:x265|hevc|h\.?265|10-?bit)\b/i.test(safeTitle);
+  const isAvc = /\b(?:x264|avc|h\.?264)\b/i.test(safeTitle);
 
   return {
     id: `cb_${providerId}_${idx}`,
@@ -118,6 +120,7 @@ export function normalizeCbStream(raw, providerId, providerLabel, idx) {
     audioTracks: [languageName],
     _score:
       (isM3u8 ? 60 : 0) +
+      (isHevcMkv ? -40 : isAvc ? 12 : 0) +
       (providerId === "vidrock" ? 38 : 0) +
       (providerId === "anizone" ? 35 : 0) +
       (providerId === "netmirror" ? 32 : 0) +

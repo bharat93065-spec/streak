@@ -23,21 +23,30 @@ const SERVER_KEY = 'streak.server'
 const DIRECT_SERVERS = [
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
   { id: 'cb', name: 'STAR (NO ADS)', isDirect: true },
+  { id: 'saturn', name: 'SATURN (REGIONAL / HLS)', isDirect: true },
   { id: 'venus', name: 'VENUS (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
+  { id: 'pluto', name: 'PLUTO (DUAL AUDIO)', isDirect: true },
+  { id: 'nova', name: 'NOVA [ANIME] (NO ADS)', isDirect: true },
   { id: 'hubcloud', name: 'MOON [4K UHD] (NO ADS)', isDirect: true },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
 ]
 
+const DIRECT_SERVER_NAMES = {
+  castle: 'EARTH',
+  cb: 'STAR',
+  saturn: 'SATURN',
+  venus: 'VENUS',
+  mars: 'MARS',
+  jupiter: 'JUPITER',
+  pluto: 'PLUTO',
+  nova: 'NOVA [ANIME]',
+  hubcloud: 'MOON [4K UHD]',
+}
+
 function getDirectServerName(sId) {
-  if (sId === 'castle') return 'EARTH'
-  if (sId === 'cb') return 'STAR'
-  if (sId === 'venus') return 'VENUS'
-  if (sId === 'mars') return 'MARS'
-  if (sId === 'jupiter') return 'JUPITER'
-  if (sId === 'hubcloud') return 'MOON [4K UHD]'
-  return 'Direct'
+  return DIRECT_SERVER_NAMES[sId] || 'Direct'
 }
 
 const SERVERS = [
@@ -706,9 +715,9 @@ export default function WatchPlayer({
     // Register this server as failed for this media title
     failedServersRef.current.add(server)
 
-    // 1. Strictly follow direct hierarchy: EARTH -> STAR (CB Fleet) -> VENUS -> MARS -> JUPITER
-    // Note: MOON [4K UHD] is omitted from auto-failover to protect limited 4K bandwidth
-    const DIRECT_CHAIN = ['castle', 'cb', 'venus', 'mars', 'jupiter']
+    // 1. Strictly follow direct hierarchy: EARTH -> STAR -> SATURN -> VENUS -> MARS -> JUPITER -> PLUTO
+    // Note: MOON [4K UHD] and NOVA [ANIME] are omitted from general auto-failover
+    const DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter', 'pluto']
     const directCandidates = DIRECT_CHAIN.filter((sId) => !failedServersRef.current.has(sId))
     if (directCandidates.length > 0) {
       const nextServerId = directCandidates[0]
@@ -1063,6 +1072,14 @@ export default function WatchPlayer({
         return []
       }
 
+      const rebrandStreams = (arr, serverLabel) =>
+        (arr || []).map((s, idx) => ({
+          ...s,
+          id: `${serverLabel.toLowerCase()}_${idx}_${s.id || idx}`,
+          server: serverLabel,
+          name: s.name ? s.name.replace(/^STAR\b/, serverLabel) : `${serverLabel} [Direct]`,
+        }))
+
       const tryCbFleet = async () => {
         report({ message: 'Searching STAR (Direct)…', pct: 42 })
         const mediaType = kind === 'tv' ? 'tv' : 'movie'
@@ -1079,6 +1096,7 @@ export default function WatchPlayer({
           type: mediaType,
           season: curSeason,
           episode: curEpisode,
+          mode: 'star',
         }).catch(() => [])
 
         const apiPromise = fetchResolverJson(`/api/cb?${q.toString()}`, 9500)
@@ -1100,6 +1118,75 @@ export default function WatchPlayer({
           }
         }
         return []
+      }
+
+      // SATURN: Browser-side Regional / Secondary HLS CDN (Hindi, Tamil, Telugu & hscow mirrors)
+      const trySaturn = async () => {
+        report({ message: 'Searching SATURN (Regional Direct HLS)…', pct: 48 })
+        const mediaType = kind === 'tv' ? 'tv' : 'movie'
+        return await fetchCbClientStreams({
+          tmdbId: id,
+          type: mediaType,
+          season: curSeason,
+          episode: curEpisode,
+          mode: 'saturn',
+        }).catch(() => [])
+      }
+
+      // PLUTO: Dual-Audio Hindi/English direct mirror (VegaMovies + 4KHDHub + HDHub4u)
+      const tryPluto = async () => {
+        report({ message: 'Searching PLUTO (Dual Audio Direct)…', pct: 78 })
+        const mediaType = kind === 'tv' ? 'tv' : 'movie'
+        const baseParams = {
+          id: String(id),
+          type: mediaType,
+          season: String(curSeason),
+          episode: String(curEpisode),
+        }
+        const qPrimary = new URLSearchParams({ ...baseParams, provider: 'vegamovies' })
+        const apiData = await fetchResolverJson(`/api/cb?${qPrimary.toString()}`, 8500)
+        if (apiData?.ok && Array.isArray(apiData.streams) && apiData.streams.length > 0) {
+          return rebrandStreams(apiData.streams, 'PLUTO')
+        }
+        // Fallback to local /api/cb multi-provider race when primary returns empty
+        try {
+          const qLocal = new URLSearchParams({ ...baseParams, provider: 'vegamovies,4khdhub,hdhub4u' })
+          const res = await fetch(`/api/cb?${qLocal.toString()}`, { signal: AbortSignal.timeout(9000) })
+          if (res.ok) {
+            const localData = await res.json().catch(() => null)
+            if (localData?.ok && Array.isArray(localData.streams) && localData.streams.length > 0) {
+              return rebrandStreams(localData.streams, 'PLUTO')
+            }
+          }
+        } catch {}
+        return []
+      }
+
+      // NOVA: Dedicated Anime Direct (Browser HLS Sub/Hindi/Telugu/Tamil + Edge AniZone/Reanime)
+      const tryNova = async () => {
+        report({ message: 'Searching NOVA [Anime] (Direct)…', pct: 55 })
+        const mediaType = kind === 'tv' ? 'tv' : 'movie'
+        const q = new URLSearchParams({
+          id: String(id),
+          type: mediaType,
+          season: String(curSeason),
+          episode: String(curEpisode),
+          anime: '1',
+        })
+        const [clientAnime, edgeAnime] = await Promise.all([
+          fetchCbClientStreams({
+            tmdbId: id,
+            type: mediaType,
+            season: curSeason,
+            episode: curEpisode,
+            mode: 'nova',
+          }).catch(() => []),
+          fetchResolverJson(`/api/cb?${q.toString()}`, 8500)
+            .then((d) => (d?.ok && Array.isArray(d.streams) ? rebrandStreams(d.streams, 'NOVA') : []))
+            .catch(() => []),
+        ])
+        // Browser-playable .m3u8 HLS tracks come first, followed by Edge Reanime/AniZone streams
+        return [...clientAnime, ...edgeAnime]
       }
 
       const tryJupiter = async () => {
@@ -1135,111 +1222,46 @@ export default function WatchPlayer({
         return []
       }
 
-      // Strictly follow user's hierarchy: EARTH (primary) -> STAR (CB Fleet) -> VENUS -> MARS -> JUPITER
-      // MOON [4K UHD] is only invoked if explicitly requested by user (`server === 'hubcloud'`)
-      const serverOrder =
-        server === 'hubcloud'
-          ? ['hubcloud', 'castle', 'cb', 'venus', 'mars', 'jupiter']
-          : server === 'cb'
-          ? ['cb', 'castle', 'venus', 'mars', 'jupiter']
-          : server === 'venus'
-          ? ['venus', 'cb', 'castle', 'mars', 'jupiter']
-          : server === 'mars'
-          ? ['mars', 'cb', 'jupiter', 'castle', 'venus']
-          : server === 'jupiter'
-          ? ['jupiter', 'cb', 'castle', 'venus', 'mars']
-          : ['castle', 'cb', 'venus', 'mars', 'jupiter']
+      // Strictly follow direct hierarchy; dedicated servers (SATURN, PLUTO, NOVA, MOON) try selected first
+      const BASE_DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter', 'pluto']
+      const serverOrder = DIRECT_SERVER_NAMES[server]
+        ? [server, ...BASE_DIRECT_CHAIN.filter((sId) => sId !== server)]
+        : BASE_DIRECT_CHAIN
+
+      const DIRECT_RUNNERS = {
+        castle: { label: 'EARTH (Primary Direct)', pct: 35, nextPct: 45, nextName: 'STAR', run: tryCastle },
+        cb: { label: 'STAR', pct: 45, nextPct: 50, nextName: 'SATURN', run: tryCbFleet },
+        saturn: { label: 'SATURN (Regional HLS)', pct: 50, nextPct: 55, nextName: 'VENUS', run: trySaturn },
+        venus: { label: 'VENUS (Secondary Direct)', pct: 55, nextPct: 65, nextName: 'MARS', run: tryVenus },
+        mars: { label: 'MARS (Third Direct)', pct: 65, nextPct: 75, nextName: 'JUPITER', run: tryMars },
+        jupiter: { label: 'JUPITER (Fourth Direct)', pct: 75, nextPct: 80, nextName: 'PLUTO', run: tryJupiter },
+        pluto: { label: 'PLUTO (Dual Audio)', pct: 80, nextPct: 85, nextName: 'mirror', run: tryPluto },
+        nova: { label: 'NOVA [Anime]', pct: 50, nextPct: 60, nextName: 'EARTH', run: tryNova },
+        hubcloud: { label: 'MOON [4K UHD]', pct: 50, nextPct: 60, nextName: 'EARTH', run: tryMoon4K },
+      }
 
       try {
         for (const sId of serverOrder) {
           if (cancelled) return
           if (failedServersRef.current.has(sId)) continue
+          const runner = DIRECT_RUNNERS[sId]
+          if (!runner) continue
 
-          if (sId === 'castle') {
-            report({ message: 'Searching EARTH (Primary Direct)…', pct: 35 })
-            recordSourceAttempt('castle')
-            const startT = performance.now()
-            streams = await tryCastle()
-            if (streams.length > 0) {
-              recordSourceSuccess('castle', Math.round(performance.now() - startT))
-              resolvedDirectServer = 'castle'
-              break
-            } else {
-              recordSourceFailure('castle', 'Empty streams / unavailable')
-              failedServersRef.current.add('castle')
-              report({ message: 'EARTH unavailable — auto shifting to STAR…', pct: 45 })
-            }
-          } else if (sId === 'cb') {
-            report({ message: 'Searching STAR…', pct: 45 })
-            recordSourceAttempt('cb')
-            const startT = performance.now()
-            streams = await tryCbFleet()
-            if (streams.length > 0) {
-              recordSourceSuccess('cb', Math.round(performance.now() - startT))
-              resolvedDirectServer = 'cb'
-              break
-            } else {
-              recordSourceFailure('cb', 'Empty streams / unavailable')
-              failedServersRef.current.add('cb')
-              report({ message: 'STAR unavailable — auto shifting to VENUS (Secondary)…', pct: 55 })
-            }
-          } else if (sId === 'venus') {
-            report({ message: 'Searching VENUS (Secondary Direct)…', pct: 50 })
-            recordSourceAttempt('venus')
-            const startT = performance.now()
-            streams = await tryVenus()
-            if (streams.length > 0) {
-              recordSourceSuccess('venus', Math.round(performance.now() - startT))
-              resolvedDirectServer = 'venus'
-              break
-            } else {
-              recordSourceFailure('venus', 'Empty streams / unavailable')
-              failedServersRef.current.add('venus')
-              report({ message: 'VENUS unavailable — auto shifting to MARS (Third Direct)…', pct: 65 })
-            }
-          } else if (sId === 'mars') {
-            report({ message: 'Searching MARS (Third Direct)…', pct: 65 })
-            recordSourceAttempt('mars')
-            const startT = performance.now()
-            streams = await tryMars()
-            if (streams.length > 0) {
-              recordSourceSuccess('mars', Math.round(performance.now() - startT))
-              resolvedDirectServer = 'mars'
-              break
-            } else {
-              recordSourceFailure('mars', 'Empty streams / unavailable')
-              failedServersRef.current.add('mars')
-              report({ message: 'MARS unavailable — auto shifting to JUPITER (Fourth Direct)…', pct: 75 })
-            }
-          } else if (sId === 'jupiter') {
-            report({ message: 'Searching JUPITER (Fourth Direct)…', pct: 75 })
-            recordSourceAttempt('jupiter')
-            const startT = performance.now()
-            streams = await tryJupiter()
-            if (streams.length > 0) {
-              recordSourceSuccess('jupiter', Math.round(performance.now() - startT))
-              resolvedDirectServer = 'jupiter'
-              break
-            } else {
-              recordSourceFailure('jupiter', 'Empty streams / unavailable')
-              failedServersRef.current.add('jupiter')
-              report({ message: 'Direct servers unavailable — auto shifting to mirror…', pct: 85 })
-            }
-          } else if (sId === 'hubcloud') {
-            report({ message: 'Searching MOON [4K UHD] (Direct)…', pct: 50 })
-            recordSourceAttempt('hubcloud')
-            const startT = performance.now()
-            streams = await tryMoon4K()
-            if (streams.length > 0) {
-              recordSourceSuccess('hubcloud', Math.round(performance.now() - startT))
-              resolvedDirectServer = 'hubcloud'
-              break
-            } else {
-              recordSourceFailure('hubcloud', 'Empty streams / unavailable')
-              failedServersRef.current.add('hubcloud')
-              report({ message: 'MOON [4K UHD] unavailable — auto shifting to EARTH (Primary Direct)…', pct: 60 })
-            }
+          report({ message: `Searching ${runner.label}…`, pct: runner.pct })
+          recordSourceAttempt(sId)
+          const startT = performance.now()
+          streams = await runner.run()
+          if (streams.length > 0) {
+            recordSourceSuccess(sId, Math.round(performance.now() - startT))
+            resolvedDirectServer = sId
+            break
           }
+          recordSourceFailure(sId, 'Empty streams / unavailable')
+          failedServersRef.current.add(sId)
+          report({
+            message: `${getDirectServerName(sId)} unavailable — auto shifting to ${runner.nextName}…`,
+            pct: runner.nextPct,
+          })
         }
       } catch (e) {
         console.warn('Direct stream fetch failed:', e)

@@ -94,19 +94,24 @@ export async function resolveCbStreams({
   }
 
   let waves;
-  if (provider && provider !== "all" && PROVIDERS[provider]) {
-    waves = [[provider]];
-  } else if (isAnime) {
+  if (provider && provider !== "all") {
+    const requested = String(provider)
+      .split(",")
+      .map((p) => p.trim())
+      .filter((p) => PROVIDERS[p]);
+    waves = requested.length > 0 ? [requested] : null;
+  }
+  if (!waves && isAnime) {
     waves = [
       ["vidrock", "anizone", "reanime"],
       ["animeworld", "animesalt", "netmirror"],
     ];
-  } else if (mediaType === "tv") {
+  } else if (!waves && mediaType === "tv") {
     waves = [
       ["vidrock", "netmirror", "vegamovies"],
       ["moviebox", "4khdhub", "hdhub4u", "reanime", "anizone"],
     ];
-  } else {
+  } else if (!waves) {
     waves = [
       ["vidrock", "netmirror", "vegamovies"],
       ["moviebox", "4khdhub", "hdhub4u"],

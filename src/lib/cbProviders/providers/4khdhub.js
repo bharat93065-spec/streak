@@ -256,14 +256,15 @@ function fetchLatestDomain() {
 }
 function fetchText(_0) {
   return __async(this, arguments, function* (url, options = {}) {
-    const retries = options.retries !== void 0 ? options.retries : 2;
-    const delay = options.delay !== void 0 ? options.delay : 1e3;
+    const retries = options.retries !== void 0 ? options.retries : 0;
+    const delay = options.delay !== void 0 ? options.delay : 400;
     for (let i = 0; i <= retries; i++) {
       try {
         const response = yield fetch(url, {
           headers: __spreadValues2({
             "User-Agent": USER_AGENT
-          }, options.headers)
+          }, options.headers),
+          signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(4500) : void 0
         });
         return yield response.text();
       } catch (err) {
@@ -607,8 +608,8 @@ function getStreams(tmdbId, type, season, episode) {
           itemsToProcess.push(el);
         });
       }
-      console.log(`[4KHDHub] Processing ${itemsToProcess.length} items`);
-      const streamPromises = itemsToProcess.map((item) => __async(this, null, function* () {
+      console.log(`[4KHDHub] Processing ${itemsToProcess.length} items (capping to 4)`);
+      const streamPromises = itemsToProcess.slice(0, 4).map((item) => __async(this, null, function* () {
         try {
           const sourceResult = yield extractSourceResults($, item);
           if (sourceResult && sourceResult.url) {
