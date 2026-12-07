@@ -931,13 +931,20 @@ export default function WatchPlayer({
               const ct = res.headers.get('content-type') || ''
               if (!ct.includes('json')) continue
               const data = await res.json().catch(() => null)
-              if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
-                if (!isTitleCompatible(data.matchedTitle)) {
-                  console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
-                  continue
+              if (data && Array.isArray(data.streams) && !data.error) {
+                if (data.streams.length === 0) {
+                  // Castle already returned an authoritative miss; skip redundant retries against identical backends
+                  return []
                 }
-                const validStreams = filterStreams(data.streams)
-                if (validStreams.length > 0) return validStreams
+                if (data.ok) {
+                  if (!isTitleCompatible(data.matchedTitle)) {
+                    console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+                    return []
+                  }
+                  const validStreams = filterStreams(data.streams)
+                  if (validStreams.length > 0) return validStreams
+                  return []
+                }
               }
             }
           } catch {
@@ -948,6 +955,10 @@ export default function WatchPlayer({
         // 2. Fallback to Edge API route (/api/castle on bharatbansal584 4movie-api first)
         const data = await fetchResolverJson(`/api/castle?${q.toString()}`, 5000)
         if (data?.ok && Array.isArray(data.streams) && data.streams.length > 0) {
+          if (!isTitleCompatible(data.matchedTitle)) {
+            console.warn(`[WatchPlayer] Rejecting mismatched film: "${data.matchedTitle}" for "${title}"`)
+            return []
+          }
           const validStreams = filterStreams(data.streams)
           if (validStreams.length > 0) return validStreams
         }
