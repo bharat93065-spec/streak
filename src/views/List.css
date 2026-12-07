@@ -1,0 +1,699 @@
+/* ==========================================================================
+   MINIMALIST ARCHITECTURAL / LINEAR MY LIST
+   ========================================================================== */
+.archListPage {
+    padding: 84px 0 64px;
+    min-height: 100vh;
+    background: #08090d;
+    color: #f1f3f9;
+}
+
+.archListContainer {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+}
+
+.archListTopRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.archListBackBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archListBackBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+}
+
+.archListBackBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateX(-2px);
+}
+
+.archListLiveBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+.archListHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.archListHeaderContent {
+    flex: 1;
+    min-width: 260px;
+}
+
+.archListEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 6px;
+}
+
+.archListTitle {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 6px;
+    line-height: 1.15;
+}
+
+.archListSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.archListActionButtons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.archListShareBtn,
+.archListExportBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archListShareBtn svg,
+.archListExportBtn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.archListShareBtn:hover,
+.archListExportBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Controls Bar */
+.archListControlsBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    background: rgba(13, 14, 18, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+.archListFilterTabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.archListTabBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: rgba(255, 255, 255, 0.55);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.archListTabBtn svg {
+    width: 12px;
+    height: 12px;
+}
+
+.archListTabBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.archListTabBtn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    font-weight: 600;
+}
+
+.archListTabBtn.is-fav.is-active {
+    border-color: rgba(234, 179, 8, 0.4);
+    color: #facc15;
+}
+
+.archListFilterInputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.archListSearchInputWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 10px;
+    width: 180px;
+    transition: width 0.2s ease, border-color 0.2s ease;
+}
+
+.archListSearchInputWrap:focus-within {
+    width: 220px;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.archListSearchInputWrap svg {
+    width: 13px;
+    height: 13px;
+    color: rgba(255, 255, 255, 0.45);
+    flex-shrink: 0;
+}
+
+.archListSearchInputWrap input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 12px;
+    width: 100%;
+}
+
+.archListSearchInputWrap input::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 11px;
+}
+
+.archListSearchClear {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.6);
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+}
+
+.archListSearchClear svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archListSortSelectWrap select {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: rgba(255, 255, 255, 0.7);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.archListSortSelectWrap select:focus,
+.archListSortSelectWrap select:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+/* My List Cards Grid */
+.archListGrid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.archListCard {
+    display: flex;
+    flex-direction: column;
+    background: #121319;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.archListCard:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+}
+
+.archListPosterWrap {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    background: #0d0e14;
+}
+
+.archListPosterLink {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.archListPosterWrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archListCard:hover .archListPosterWrap img {
+    transform: scale(1.04);
+}
+
+.archListQuickBadges {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+}
+
+.archListFavStarBtn {
+    pointer-events: auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    background: rgba(8, 9, 13, 0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.archListFavStarBtn svg {
+    width: 12px;
+    height: 12px;
+}
+
+.archListFavStarBtn:hover,
+.archListFavStarBtn.is-fav {
+    color: #facc15;
+    background: rgba(8, 9, 13, 0.95);
+    border-color: rgba(250, 204, 21, 0.5);
+}
+
+.archListTypeTag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    background: rgba(8, 9, 13, 0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.85);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.archListCardMeta {
+    padding: 8px 10px 4px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.archListCardTitleLink {
+    text-decoration: none;
+}
+
+.archListCardTitle {
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.archListCardSubMeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.archListVoteScore {
+    color: #eab308;
+    font-weight: 700;
+}
+
+.archListCardActions {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px 8px;
+    gap: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.archListPlayAction {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    transition: all 0.18s ease;
+}
+
+.archListPlayAction svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archListPlayAction:hover {
+    background: #ffffff;
+    color: #08090d;
+    border-color: #ffffff;
+}
+
+.archListRemoveAction {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.45);
+    padding: 5px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s ease;
+}
+
+.archListRemoveAction svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archListRemoveAction:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* Empty Card in List */
+.archListEmptyCard {
+    text-align: center;
+    padding: 60px 24px;
+    background: rgba(13, 14, 18, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 20px 0;
+}
+
+.archListEmptyCard svg {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 14px;
+    opacity: 0.4;
+}
+
+.archListEmptyActions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+/* Share Modal */
+.archShareModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: archModalFade 0.2s ease;
+}
+
+@keyframes archModalFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.archShareModalCard {
+    background: #0d0e14;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 20px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.archShareModalHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.archShareModalBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 4px;
+}
+
+.archShareModalBadge svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archShareModalTitleGroup h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+}
+
+.archShareModalClose {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.6);
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.archShareModalClose:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.archShareModalClose svg {
+    width: 12px;
+    height: 12px;
+}
+
+.archShareModalDesc {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.6);
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.archShareInputRow {
+    display: flex;
+    gap: 8px;
+}
+
+.archShareUrlInput {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: rgba(255, 255, 255, 0.85);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    outline: none;
+}
+
+.archShareCopyBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #08090d;
+    border: none;
+    border-radius: 6px;
+    padding: 0 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.archShareCopyBtn:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.archShareCopyBtn svg {
+    width: 12px;
+    height: 12px;
+}
+
+@media (max-width: 1440px) {
+    .archListGrid {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .archListGrid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+    }
+}
+
+@media (max-width: 960px) {
+    .archListGrid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    .archListPage {
+        padding: 70px 0 90px;
+    }
+    .archListTitle {
+        font-size: 22px;
+    }
+    .archListGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+    .archListControlsBar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .archListFilterInputs {
+        justify-content: space-between;
+    }
+    .archListSearchInputWrap {
+        flex: 1;
+        width: auto;
+    }
+}

@@ -1,128 +1,165 @@
 'use client'
-import { EmojiButton } from '@joeattardi/emoji-button';
-import { useEffect, useState } from 'react';
-import Footer from '../Components/Footer';
-import { useRouter } from 'next/navigation';
-import toastify from 'toastify-js';
-import "toastify-js/src/toastify.css"
+import { useEffect, useState } from 'react'
+import Footer from '../Components/Footer'
+import { useRouter } from 'next/navigation'
+import toast, { Toaster } from 'react-hot-toast'
+
+const PROFILE_EMOJIS = [
+  '🧑🏻‍🦱', '🎬', '🍿', '🦊', '🐱', '🦁',
+  '🐼', '🐨', '🐸', '🦋', '🐉', '🦄',
+  '🚀', '🌙', '⭐', '⚡', '🔥', '❄️',
+  '🎮', '🎧', '👑', '💎', '🛸', '🥷',
+]
 
 export default function Login() {
-    var navigate = useRouter()
-    const [mounted, setMounted] = useState(false)
-    useEffect(() => { setMounted(true) }, [])
-    function startWatching () {
-        if(document.querySelector(".User input").value.length==4 && localStorage.getItem("UserEmoji")){
-            document.querySelector(".User h1").style.border = "1px solid green"
-            document.querySelector(".User input").style.border = "1px solid green"
-            localStorage.setItem("UserPIN", document.querySelector(".User input").value)
-            sessionStorage.setItem("L", true)
-            setTimeout(() => {
-                navigate.push('/')
-            }, 500);
-        } else if(!localStorage.getItem("UserEmoji")){
-            toastify({
-                text: "Select Your Emoji.",
-                duration: 3000,
-                gravity: "top",
-                position: "center",
-                stopOnFocus: true,
-                style: {
-                  background: "white",
-                  color:'black',
-                  borderRadius: '1vh'
-                },
-                onClick: function(){}
-              }).showToast();
-            document.querySelector(".User h1").style.border = "1px solid red"
-        }
-        else {
-            toastify({
-                text: "Enter a 4 digits pin for your profile.",
-                duration: 3000,
-                gravity: "top",
-                position: "center",
-                stopOnFocus: true,
-                style: {
-                  background: "white",
-                  color:'black',
-                  borderRadius: '1vh'
-                },
-                onClick: function(){}
-              }).showToast();
-            document.querySelector(".User input").style.border = '1px solid red'
-        }
+  const navigate = useRouter()
+  const [mounted, setMounted] = useState(false)
+  const [hasPin, setHasPin] = useState(false)
+  const [emoji, setEmoji] = useState('🧑🏻‍🦱')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [pin, setPin] = useState('')
+  const [fieldError, setFieldError] = useState('')
+
+  useEffect(() => {
+    setMounted(true)
+    try {
+      const savedPin = localStorage.getItem('UserPIN')
+      const savedEmoji = localStorage.getItem('UserEmoji')
+      setHasPin(Boolean(savedPin))
+      if (savedEmoji) setEmoji(savedEmoji)
+    } catch {}
+  }, [])
+
+  function pickEmoji(em) {
+    setEmoji(em)
+    setPickerOpen(false)
+    setFieldError('')
+    try {
+      localStorage.setItem('UserEmoji', em)
+    } catch {}
+  }
+
+  function startWatching() {
+    if (!emoji) {
+      setFieldError('emoji')
+      toast.error('Select your emoji.')
+      return
     }
-    function login(){
-        if((document.querySelector(".User input").value==localStorage.getItem("UserPIN")) && localStorage.getItem("UserEmoji")){
-            document.querySelector(".User input").style.border = '1px solid green'
-            document.querySelector(".User h1").style.border = "1px solid green"
-            sessionStorage.clear()
-            setTimeout(() => {
-                navigate.push('/')
-            }, 500);
-        } else {
-            document.querySelector(".User input").style.border = '1px solid red'
-            toastify({
-                text: "Incorrect PIN, Try again.",
-                duration: 3000,
-                gravity: "top",
-                position: "center",
-                stopOnFocus: true,
-                style: {
-                  background: "white",
-                  color:'black',
-                  borderRadius: '1vh'
-                },
-                onClick: function(){}
-              }).showToast();
-        }
+    if (pin.length !== 4) {
+      setFieldError('pin')
+      toast.error('Enter a 4-digit PIN for your profile.')
+      return
     }
-    useEffect(()=>{
-        const picker = new EmojiButton();
-        const trigger = document.querySelector('.trigger');
-        picker.on('emoji', selection => {
-            trigger.innerHTML = selection.emoji;
-            localStorage.setItem("UserEmoji", selection.emoji)
-        });
-        if(trigger){
-            trigger.addEventListener('click', () => {
-                picker.togglePicker(trigger)
-            });
-        }
-    }, [])
-    if (!mounted) return null
-    if(!localStorage.getItem("UserPIN")){
-        return(
-            <div className='loginContainer'>
-                <div className='User'>
-                    <p style={{marginBottom:'5vh'}}>Create Your Watching Profile</p>
-                    <h1 className='trigger'>🧑🏻‍🦱</h1>
-                    <input type='password' maxLength={4} placeholder='4 Digits Code' id='pinCode'></input>
-                    <button onClick={()=>startWatching()}>Start Watching</button>
-                </div>
-                <Footer style={{position:'fixed', bottom:0}}/>
-            </div>
-        )
+    setFieldError('')
+    try {
+      localStorage.setItem('UserEmoji', emoji)
+      localStorage.setItem('UserPIN', pin)
+      sessionStorage.setItem('L', 'true')
+    } catch {}
+    setTimeout(() => navigate.push('/'), 350)
+  }
+
+  function login() {
+    let savedPin = ''
+    try {
+      savedPin = localStorage.getItem('UserPIN') || ''
+    } catch {}
+    if (pin === savedPin && emoji) {
+      setFieldError('')
+      try {
+        sessionStorage.clear()
+      } catch {}
+      setTimeout(() => navigate.push('/'), 350)
+    } else {
+      setFieldError('pin')
+      toast.error('Incorrect PIN, try again.')
     }
-    else {
-        useEffect(()=>{
-            document.querySelector("#createNewProfile").addEventListener('click', function(){
-                localStorage.clear()
-                sessionStorage.clear()
-                window.location.reload()
-            })
-        })
-        return(
-            <div className='loginContainer'>
-                <div className='User'>
-                    <p style={{marginBottom:'5vh'}}>Login to your profile</p>
-                    <h1>{localStorage.getItem("UserEmoji")}</h1>
-                    <input type='password' maxLength={4} placeholder='Your PIN' id='pinCode'></input>
-                    <button onClick={()=>login()}>Start Watching</button>
-                    <p id='createNewProfile'>Forgot PIN?</p>
-                </div>
-                <Footer style={{position:'fixed', bottom:0}}/>
-            </div>
-        )
-    }
+  }
+
+  function resetProfile() {
+    try {
+      localStorage.clear()
+      sessionStorage.clear()
+    } catch {}
+    window.location.reload()
+  }
+
+  if (!mounted) return null
+
+  return (
+    <div className="loginContainer">
+      <Toaster position="top-center" />
+      <div className="User">
+        <p style={{ marginBottom: '5vh' }}>
+          {hasPin ? 'Login to your profile' : 'Create Your Watching Profile'}
+        </p>
+        <h1
+          className={hasPin ? undefined : 'trigger'}
+          style={{
+            cursor: hasPin ? 'default' : 'pointer',
+            border: fieldError === 'emoji' ? '1px solid #ef4444' : undefined,
+          }}
+          onClick={() => { if (!hasPin) setPickerOpen((v) => !v) }}
+          title={hasPin ? undefined : 'Choose avatar emoji'}
+        >
+          {emoji}
+        </h1>
+        {!hasPin && pickerOpen && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(6, 1fr)',
+              gap: '6px',
+              padding: '10px',
+              marginBottom: '12px',
+              background: 'rgba(18, 20, 28, 0.96)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              borderRadius: '12px',
+              maxWidth: '240px',
+            }}
+          >
+            {PROFILE_EMOJIS.map((em) => (
+              <button
+                key={em}
+                type="button"
+                onClick={() => pickEmoji(em)}
+                style={{
+                  fontSize: '20px',
+                  background: emoji === em ? 'rgba(255,255,255,0.16)' : 'transparent',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        )}
+        <input
+          type="password"
+          maxLength={4}
+          inputMode="numeric"
+          value={pin}
+          onChange={(e) => {
+            setFieldError('')
+            setPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+          }}
+          placeholder={hasPin ? 'Your PIN' : '4 Digits Code'}
+          id="pinCode"
+          style={{ border: fieldError === 'pin' ? '1px solid #ef4444' : undefined }}
+        />
+        <button type="button" onClick={hasPin ? login : startWatching}>
+          Start Watching
+        </button>
+        {hasPin && (
+          <p id="createNewProfile" onClick={resetProfile} style={{ cursor: 'pointer' }}>
+            Forgot PIN?
+          </p>
+        )}
+      </div>
+      <Footer style={{ position: 'fixed', bottom: 0 }} />
+    </div>
+  )
 }

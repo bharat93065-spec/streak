@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import './Search.css'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Header from '../Components/Header'

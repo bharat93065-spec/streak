@@ -1,0 +1,982 @@
+/* ==========================================================================
+   MINIMALIST ARCHITECTURAL / LINEAR SETTINGS
+   ========================================================================== */
+.archSettingsPage {
+    padding: 84px 0 64px;
+    min-height: 100vh;
+    background: #08090d;
+    color: #f1f3f9;
+}
+
+.archSettingsContainer {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+}
+
+.archSettingsTopRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.archSettingsBackBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archSettingsBackBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+}
+
+.archSettingsBackBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateX(-2px);
+}
+
+.archSettingsLiveBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+.archStatusPulseDot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    animation: archDotBlink 2s infinite ease-in-out;
+}
+
+@keyframes archDotBlink {
+    0%, 100% { opacity: 0.7; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 12px rgba(34, 197, 94, 1); }
+}
+
+.archSettingsHeader {
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.archSettingsEyebrow {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 6px;
+}
+
+.archSettingsTitle {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0 0 6px;
+    line-height: 1.15;
+}
+
+.archSettingsSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Categorized Tabs Navigation */
+.archSettingsTabsNav {
+    margin-bottom: 24px;
+}
+
+.archSettingsTabsScroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.archSettingsTabsScroll::-webkit-scrollbar {
+    display: none;
+}
+
+.archSettingsTabBtn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.55);
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archSettingsTabBtn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.8;
+}
+
+.archSettingsTabBtn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.archSettingsTabBtn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    font-weight: 600;
+}
+
+/* Panel Layout */
+.archSettingsPanel {
+    background: rgba(13, 14, 18, 0.7);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 24px;
+    animation: archPanelFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes archPanelFade {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.archPanelHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+}
+
+.archPanelTitle {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin: 0 0 4px;
+}
+
+.archPanelSubtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+    line-height: 1.45;
+}
+
+/* Filter Pills */
+.archFilterPills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 3px;
+    border-radius: 6px;
+}
+
+.archFilterPill {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 5px 11px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.archFilterPill:hover {
+    color: #ffffff;
+}
+
+.archFilterPill.is-active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Server Cards Grid */
+.archServerGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.archServerCard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archServerCard:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.archServerCard.is-selected {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+.archServerCardHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.archServerRadio {
+    display: flex;
+    align-items: center;
+}
+
+.archRadioBox {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    transition: all 0.16s ease;
+}
+
+.archServerCard.is-selected .archRadioBox {
+    background: #ffffff;
+    border-color: #ffffff;
+}
+
+.archRadioCheck {
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: #090a0f;
+}
+
+.archServerName {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.archServerBadge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.archServerBadge.zero-ads {
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: #4ade80;
+}
+
+.archServerBadge.recommended {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.archServerSpeed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.45);
+    margin-left: auto;
+}
+
+.archServerSpeed svg {
+    width: 11px;
+    height: 11px;
+}
+
+.archServerDesc {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.48);
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* Rows & Controls */
+.archSettingsRows {
+    display: flex;
+    flex-direction: column;
+}
+
+.archRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.archRow:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.archRow:first-child {
+    padding-top: 0;
+}
+
+.archRowInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.archRowTitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.archRowDesc {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.5);
+    line-height: 1.45;
+}
+
+/* Custom Toggle Switch */
+.archToggleSwitch {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+    padding: 2px;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    flex-shrink: 0;
+}
+
+.archToggleSwitch:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.archToggleSwitch.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+}
+
+.archToggleKnob {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    transform: translateX(0);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
+}
+
+.archToggleSwitch.is-active .archToggleKnob {
+    transform: translateX(20px);
+    background: #090a0f;
+}
+
+/* Segmented Buttons */
+.archSegmentedGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 3px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.archSegmentedBtn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    user-select: none;
+}
+
+.archSegmentedBtn:hover {
+    color: #ffffff;
+}
+
+.archSegmentedBtn.is-active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Select Dropdown */
+.archSelectContainer {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.archSelect {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    padding: 7px 32px 7px 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.18s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+.archSelect:hover,
+.archSelect:focus {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.archSelect option {
+    background: #0d0e12;
+    color: #ffffff;
+}
+
+/* Action Buttons */
+.archBtn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    flex-shrink: 0;
+}
+
+.archBtn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.archBtn.is-primary {
+    background: #ffffff;
+    color: #090a0f;
+    border-color: #ffffff;
+    font-weight: 700;
+}
+
+.archBtn.is-primary:hover:not(:disabled) {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+}
+
+.archBtn.is-danger {
+    background: rgba(239, 68, 68, 0.06);
+    border-color: rgba(239, 68, 68, 0.25);
+    color: #f87171;
+}
+
+.archBtn.is-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+}
+
+.archBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Sync Data UI */
+.archSyncCard {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.archSyncCardTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.archSyncCardLabel {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.archSyncCopyBtn {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+}
+
+.archSyncInput {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.85);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 5px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.archImportRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    width: 100%;
+}
+
+.archTextInput {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.18s ease;
+}
+
+.archTextInput:focus {
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.archTextInput::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+/* System Spec Grid */
+.archSpecGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.archSpecCard {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 7px;
+}
+
+.archSpecKey {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.archSpecVal {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.archSpecVal.is-online {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #4ade80;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+}
+
+.archLegalNotice {
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.archLegalNotice p {
+    margin: 0;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.4);
+    line-height: 1.5;
+}
+
+/* Mobile Responsive */
+@media (max-width: 680px) {
+    .archSettingsPage {
+        padding: 70px 0 90px;
+    }
+    .archServerGrid {
+        grid-template-columns: 1fr;
+    }
+    .archSpecGrid {
+        grid-template-columns: 1fr;
+    }
+    .archSettingsPanel {
+        padding: 18px 16px;
+    }
+    .archRow {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    .archSelect {
+        width: 100%;
+    }
+    .archSelectContainer {
+        width: 100%;
+    }
+    .archSegmentedGroup {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+    }
+    .archSegmentedBtn {
+        flex: 1;
+        text-align: center;
+    }
+    .archImportRow {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .archFilterPills {
+        width: 100%;
+    }
+    .archFilterPill {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+/* Server Health & Mirror Analytics */
+.analyticsFleetGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.analyticsStatBox {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.analyticsStatBox:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateY(-1px);
+}
+.analyticsStatBox.healthy {
+    border-color: rgba(34, 197, 94, 0.25);
+    background: linear-gradient(180deg, rgba(34, 197, 94, 0.08) 0%, rgba(34, 197, 94, 0.02) 100%);
+}
+.analyticsStatBox.degraded {
+    border-color: rgba(234, 179, 8, 0.25);
+    background: linear-gradient(180deg, rgba(234, 179, 8, 0.08) 0%, rgba(234, 179, 8, 0.02) 100%);
+}
+.analyticsStatBox.dying {
+    border-color: rgba(239, 68, 68, 0.25);
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.02) 100%);
+}
+.analyticsStatLabel {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.analyticsStatValue {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.analyticsStatValue.green {
+    color: #4ade80;
+}
+.analyticsStatValue.yellow {
+    color: #facc15;
+}
+.analyticsStatValue.red {
+    color: #f87171;
+}
+.analyticsStatValue.muted {
+    color: #6b7280;
+}
+.analyticsStatSub {
+    font-size: 0.72rem;
+    color: #888;
+}
+
+.analyticsSourceList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.analyticsSourceRow {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.analyticsSourceRow:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.analyticsSourceRow.dying {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(20, 20, 28, 0.4) 100%);
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.1);
+}
+.analyticsSourceTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.analyticsSourceIdentity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.analyticsSourceName {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #fff;
+}
+.sourceHealthPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.sourceHealthPill.healthy {
+    background: rgba(34, 197, 94, 0.15);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+}
+.sourceHealthPill.degraded {
+    background: rgba(234, 179, 8, 0.15);
+    color: #facc15;
+    border: 1px solid rgba(234, 179, 8, 0.35);
+}
+.sourceHealthPill.dying {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    animation: dyingPulse 2s infinite ease-in-out;
+}
+.sourceHealthPill.untested {
+    background: rgba(156, 163, 175, 0.12);
+    color: #9ca3af;
+    border: 1px solid rgba(156, 163, 175, 0.25);
+}
+.sourceHealthDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+}
+@keyframes dyingPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.6);
+    }
+}
+.analyticsSourceMetrics {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.76rem;
+    color: #9ca3af;
+}
+.metricLatency {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 600;
+    color: #eab308;
+}
+.metricAttempts {
+    font-weight: 600;
+    color: #d1d5db;
+}
+.analyticsProgressBar {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 9999px;
+    overflow: hidden;
+    position: relative;
+}
+.analyticsProgressFill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.4s ease;
+}
+.analyticsProgressFill.healthy {
+    background: linear-gradient(90deg, #22c55e, #4ade80);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+}
+.analyticsProgressFill.degraded {
+    background: linear-gradient(90deg, #eab308, #facc15);
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.5);
+}
+.analyticsProgressFill.dying {
+    background: linear-gradient(90deg, #dc2626, #f87171);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+}
+.analyticsProgressFill.untested {
+    background: rgba(255, 255, 255, 0.15);
+}
+.analyticsSourceBottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    flex-wrap: wrap;
+}
+.analyticsWarning {
+    color: #f87171;
+    font-weight: 600;
+}
+.analyticsLastError {
+    color: #fb923c;
+    font-style: italic;
+}
+.analyticsOkNote {
+    color: #6b7280;
+}
+.analyticsTimestamp {
+    margin-left: auto;
+    color: #555;
+    font-weight: 500;
+}

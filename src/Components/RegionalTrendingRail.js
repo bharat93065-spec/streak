@@ -44,20 +44,38 @@ function saveCachedRegion(regionId, data) {
 
 export default function RegionalTrendingRail() {
   const [activeRegion, setActiveRegion] = useState(REGIONS[0].id)
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [items, setItems] = useState(() => getCachedRegion(REGIONS[0].id) || [])
+  const [loading, setLoading] = useState(() => !(getCachedRegion(REGIONS[0].id)?.length))
+  const [inView, setInView] = useState(false)
+  const sectionRef = useRef(null)
   const scrollRef = useRef(null)
 
   useEffect(() => {
-    let cancelled = false
-    const region = REGIONS.find((r) => r.id === activeRegion) || REGIONS[0]
+    if (inView || !sectionRef.current) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '400px' }
+    )
+    io.observe(sectionRef.current)
+    return () => io.disconnect()
+  }, [inView])
 
+  useEffect(() => {
     const cached = getCachedRegion(activeRegion)
     if (cached?.length) {
       setItems(cached)
       setLoading(false)
       return
     }
+    if (!inView) return
+
+    let cancelled = false
+    const region = REGIONS.find((r) => r.id === activeRegion) || REGIONS[0]
 
     setLoading(true)
     fetch(`${API}${region.endpoint}`)
@@ -90,7 +108,7 @@ export default function RegionalTrendingRail() {
     return () => {
       cancelled = true
     }
-  }, [activeRegion])
+  }, [activeRegion, inView])
 
   const nudge = (dir) => () => {
     if (scrollRef.current) {
@@ -104,7 +122,7 @@ export default function RegionalTrendingRail() {
   const curReg = REGIONS.find((r) => r.id === activeRegion) || REGIONS[0]
 
   return (
-    <section className="homeRail regionalRail">
+    <section ref={sectionRef} className="homeRail regionalRail">
       <div className="homeRailHead">
         <div className="regionalHeadLeft">
           <span className="regionalEyebrow">

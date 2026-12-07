@@ -13,27 +13,25 @@
     "postinstall": "node scripts/patch-nop.js"
   },
   "dependencies": {
-    "@joeattardi/emoji-button": "^4.6.4",
-    "@sparticuz/chromium": "^153.0.0",
     "artplayer": "^5.2.2",
     "cheerio-without-node-native": "^0.20.2",
     "crypto-js": "^4.2.0",
     "hls.js": "^1.7.3",
     "next": "^15.4.11",
     "p-limit": "^6.2.0",
-    "playwright": "^1.63.0",
-    "playwright-core": "^1.63.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.4.1",
-    "toastify-js": "^1.12.0",
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@babel/core": "^8.0.5",
     "@babel/plugin-transform-react-jsx": "^8.0.1",
     "@cloudflare/next-on-pages": "^1.13.16",
+    "@sparticuz/chromium": "^153.0.0",
     "babel-loader": "^10.1.1",
+    "playwright": "^1.63.0",
+    "playwright-core": "^1.63.0",
     "vercel": "^65.14.0"
   },
   "browserslist": [

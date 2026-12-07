@@ -248,7 +248,9 @@ export default function Home() {
   const [popularTV, setPopularTV] = useState([])
   const [top10, setTop10] = useState([])
   const [genreRails, setGenreRails] = useState([])
+  const [belowFoldReady, setBelowFoldReady] = useState(false)
   const [genreReady, setGenreReady] = useState(false)
+  const belowFoldRef = useRef(null)
   const genreRef = useRef(null)
   const [continueWatching, setContinueWatching] = useState([])
   const [myList, setMyList] = useState([])
@@ -288,14 +290,11 @@ export default function Home() {
     async function load() {
       try {
         const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
-        // Launch all 5 core TMDB rail requests in parallel immediately (Hero/Top10 still apply as soon as first 2 resolve)
-        const nowP = get(`${API}/movie/now_playing`)
-        const trendingP = get(`${API}/trending/all/week`)
-        const popularP = get(`${API}/movie/top_rated`)
-        const latestP = get(`${API}/trending/tv/week`)
-        const popularTP = get(`${API}/tv/top_rated`)
-
-        const [nowData, trendingData] = await Promise.all([nowP, trendingP])
+        // Fetch above-the-fold Hero, Top 10, and In Theaters immediately; lower-fold rails load via belowFoldReady
+        const [nowData, trendingData] = await Promise.all([
+          get(`${API}/movie/now_playing`),
+          get(`${API}/trending/all/week`),
+        ])
         if (cancelled) return
 
         const results = (nowData?.results || []).filter((r) => !r.adult)
@@ -370,26 +369,6 @@ export default function Home() {
         setTop10(top10Cards)
         saveHomeCache({ hero: pickHero, trending: trendingCards, top10: top10Cards })
 
-        // Collect remaining parallel core rail fetches without waiting an extra waterfall roundtrip
-        const [popularData, latestData, popularTData] = await Promise.all([
-          popularP,
-          latestP,
-          popularTP,
-        ])
-        if (cancelled) return
-        const popularCards = cards(popularData?.results)
-        const latestCards = cards(latestData?.results)
-        const popularTVCards = cards(popularTData?.results)
-
-        setPopular(popularCards)
-        setLatest(latestCards)
-        setPopularTV(popularTVCards)
-        saveHomeCache({
-          popular: popularCards,
-          latest: latestCards,
-          popularTV: popularTVCards,
-        })
-
         if (!results.length && !trendingData?.results?.length) {
           throw new Error('empty')
         }
@@ -423,6 +402,49 @@ export default function Home() {
       cancelled = true
     }
   }, [])
+
+  // Defer lower-fold core rails (Top rated movies, Trending shows, Top rated shows) until scrolled near
+  useEffect(() => {
+    if (belowFoldReady || !belowFoldRef.current) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setBelowFoldReady(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '500px' }
+    )
+    io.observe(belowFoldRef.current)
+    return () => io.disconnect()
+  }, [belowFoldReady])
+
+  useEffect(() => {
+    if (!belowFoldReady) return
+    let cancelled = false
+    const get = (url) => fetch(url).then((r) => r.json()).catch(() => null)
+    Promise.all([
+      get(`${API}/movie/top_rated`),
+      get(`${API}/trending/tv/week`),
+      get(`${API}/tv/top_rated`),
+    ]).then(([popularData, latestData, popularTData]) => {
+      if (cancelled) return
+      const popularCards = cards(popularData?.results)
+      const latestCards = cards(latestData?.results)
+      const popularTVCards = cards(popularTData?.results)
+      if (popularCards.length) setPopular(popularCards)
+      if (latestCards.length) setLatest(latestCards)
+      if (popularTVCards.length) setPopularTV(popularTVCards)
+      saveHomeCache({
+        popular: popularCards,
+        latest: latestCards,
+        popularTV: popularTVCards,
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [belowFoldReady])
 
   // Genre rails load eagerly before user reaches them.
   useEffect(() => {
@@ -484,7 +506,7 @@ export default function Home() {
     if (!myList.length) return
     let cancelled = false
     Promise.all(
-      myList.map((m) =>
+      myList.slice(0, 12).map((m) =>
         fetch(`${API}/${m.show ? 'tv' : 'movie'}/${m.id}`)
           .then((r) => r.json())
           .then((d) => (d.poster_path ? { id: m.id, img: d.poster_path, show: m.show, title: d.title || d.name || '' } : null))
@@ -702,6 +724,7 @@ export default function Home() {
         />
         <FranchiseHubRail />
         <Rail title="My List" href="/list" items={myList} />
+        <div ref={belowFoldRef} aria-hidden="true" />
         <Rail title="Top rated movies" href="/browse?type=movie&sort=vote_average.desc" items={popular} skeleton />
         <Rail title="Trending shows" href="/browse?type=tv" items={latest} show skeleton />
         <Rail title="Top rated shows" href="/browse?type=tv&sort=vote_average.desc" items={popularTV} show skeleton />

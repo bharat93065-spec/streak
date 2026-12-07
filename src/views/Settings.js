@@ -7,6 +7,7 @@ import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import toast, { Toaster } from 'react-hot-toast'
 import { readWinterThemeEnabled, writeWinterThemeEnabled } from '../lib/winterTheme'
+import './Settings.css'
 
 const SERVERS = [
   {

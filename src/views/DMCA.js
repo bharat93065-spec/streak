@@ -1,5 +1,6 @@
 'use client'
 import React from 'react'
+import './Legal.css'
 import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 

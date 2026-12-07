@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState, useMemo } from 'react'
+import './List.css'
 import Header from '../Components/Header'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
