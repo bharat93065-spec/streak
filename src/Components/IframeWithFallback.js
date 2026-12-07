@@ -9,8 +9,8 @@ import {
 export const EMBED_SERVERS = [
   {
     id: 'vidlink',
-    name: 'VidLink (ads)',
-    label: 'VidLink',
+    name: 'Apollo (ads)',
+    label: 'Apollo',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=e50914&autoplay=true`
@@ -18,8 +18,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'cinesrc',
-    name: 'CineSrc (ads)',
-    label: 'CineSrc',
+    name: 'Valhalla (ads)',
+    label: 'Valhalla',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
@@ -27,8 +27,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'vidrock',
-    name: 'VidRock (ads)',
-    label: 'VidRock',
+    name: 'Titan (ads)',
+    label: 'Titan',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidrock.net/tv/${id}/${s}/${e}?autoplay=true`
@@ -36,8 +36,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'vidsrcsu',
-    name: 'VidSrc (ads)',
-    label: 'VidSrc',
+    name: 'Athena (ads)',
+    label: 'Athena',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`
@@ -45,8 +45,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'vidzee',
-    name: 'VidZee (ads)',
-    label: 'VidZee',
+    name: 'Hermes (ads)',
+    label: 'Hermes',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://player.vidzee.wtf/embed/tv/${id}/${s}/${e}`
@@ -54,8 +54,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'autoembed',
-    name: 'AutoEmbed (ads)',
-    label: 'AutoEmbed',
+    name: 'Asgard (ads)',
+    label: 'Asgard',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://autoembed.me/tv/tmdb/${id}-${s}-${e}`
@@ -63,8 +63,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'vidsrcto',
-    name: 'VidSrc.to (ads)',
-    label: 'VidSrc.to',
+    name: 'Helios (ads)',
+    label: 'Helios',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
@@ -99,8 +99,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'vidapi',
-    name: 'VidAPI (ads)',
-    label: 'VidAPI',
+    name: 'Elysium (ads)',
+    label: 'Elysium',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://vidapi.site/embed/tv/${id}/${s}/${e}`
@@ -108,8 +108,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'twoembed',
-    name: '2Embed (ads)',
-    label: '2Embed',
+    name: 'Kronos (ads)',
+    label: 'Kronos',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
@@ -117,8 +117,8 @@ export const EMBED_SERVERS = [
   },
   {
     id: 'viduki',
-    name: 'Viduki (ads)',
-    label: 'Viduki',
+    name: 'Phoenix (ads)',
+    label: 'Phoenix',
     url: (kind, id, s, e) =>
       kind === 'tv'
         ? `https://www.viduki.net/1/tv/${id}/${s}/${e}?id=${id}&s=${s}&e=${e}`
@@ -264,13 +264,14 @@ export default function IframeWithFallback({
     hasLoadedRef.current = false
     hasShiftedRef.current = false
 
-    // Fast network reachability probe (2.5s) to catch dead DNS, TLS, or refused connections
+    // Fast network reachability probe (4.5s HEAD) to catch dead DNS, TLS, or refused connections
     const probeCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null
     const probeTimer = setTimeout(() => {
       try { probeCtrl?.abort() } catch {}
-    }, 2500)
+    }, 4500)
 
     fetch(src, {
+      method: 'HEAD',
       mode: 'no-cors',
       credentials: 'omit',
       cache: 'no-store',
@@ -279,20 +280,20 @@ export default function IframeWithFallback({
       .then(() => {
         clearTimeout(probeTimer)
       })
-      .catch(() => {
+      .catch((err) => {
         clearTimeout(probeTimer)
-        if (!active) return
+        if (!active || hasLoadedRef.current || err?.name === 'AbortError' || probeCtrl?.signal?.aborted) return
         console.warn(`[IframeWithFallback] ${currentServer.name} unreachable on probe, shifting`)
         shiftToNextWorkingEmbed(true)
       })
 
-    // Safety timeout: if iframe fails to load or handshake within 4.5s, auto-shift to next mirror
+    // Safety timeout: if iframe fails to load or handshake within 6s, auto-shift to next mirror
     const failTimer = setTimeout(() => {
       if (active && !hasLoadedRef.current) {
-        console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 4.5s, shifting`)
+        console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 6s, shifting`)
         shiftToNextWorkingEmbed(true)
       }
-    }, 4500)
+    }, 6000)
 
     const handleLoad = () => {
       if (!active) return

@@ -59,7 +59,7 @@ const SERVERS = [
   },
   {
     id: 'vidlink',
-    name: 'VidLink',
+    name: 'Apollo',
     type: 'mirror',
     badge: 'HD Mirror',
     speed: 'Ultra Fast',
@@ -67,7 +67,7 @@ const SERVERS = [
   },
   {
     id: 'vidsrcsu',
-    name: 'VidSrc',
+    name: 'Athena',
     type: 'mirror',
     badge: 'HD Mirror',
     speed: 'Ultra Fast',
@@ -75,7 +75,7 @@ const SERVERS = [
   },
   {
     id: 'autoembed',
-    name: 'AutoEmbed',
+    name: 'Asgard',
     type: 'mirror',
     badge: 'HD Mirror',
     speed: 'Fast',
@@ -107,7 +107,7 @@ const SERVERS = [
   },
   {
     id: 'cinesrc',
-    name: 'CineSrc',
+    name: 'Valhalla',
     type: 'mirror',
     badge: '1080p Mirror',
     speed: 'Ultra Fast',
@@ -115,7 +115,7 @@ const SERVERS = [
   },
   {
     id: 'vidrock',
-    name: 'VidRock',
+    name: 'Titan',
     type: 'mirror',
     badge: '1080p Mirror',
     speed: 'Ultra Fast',
@@ -123,7 +123,7 @@ const SERVERS = [
   },
   {
     id: 'vidzee',
-    name: 'VidZee',
+    name: 'Hermes',
     type: 'mirror',
     badge: 'HD Mirror',
     speed: 'Fast',
@@ -131,7 +131,7 @@ const SERVERS = [
   },
   {
     id: 'vidsrcto',
-    name: 'VidSrc.to',
+    name: 'Helios',
     type: 'mirror',
     badge: 'HD Mirror',
     speed: 'Fast',
@@ -139,7 +139,7 @@ const SERVERS = [
   },
   {
     id: 'vidapi',
-    name: 'VidAPI',
+    name: 'Elysium',
     type: 'mirror',
     badge: 'Mirror',
     speed: 'Fast',
@@ -147,7 +147,7 @@ const SERVERS = [
   },
   {
     id: 'twoembed',
-    name: '2Embed',
+    name: 'Kronos',
     type: 'mirror',
     badge: 'Mirror',
     speed: 'Fast',
@@ -155,7 +155,7 @@ const SERVERS = [
   },
   {
     id: 'viduki',
-    name: 'Viduki',
+    name: 'Phoenix',
     type: 'mirror',
     badge: 'Mirror',
     speed: 'Fast',
