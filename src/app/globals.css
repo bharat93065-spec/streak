@@ -2915,6 +2915,8 @@ body:has(:fullscreen) .HeaderNav {
 .unified-server-menu.server-menu {
     min-width: 185px;
     max-width: 250px;
+    max-height: 290px;
+    overflow-y: auto;
 }
 .unified-server-menu.audio-menu {
     min-width: 160px;

@@ -17,6 +17,24 @@ export const EMBED_SERVERS = [
         : `https://vidlink.pro/movie/${id}?primaryColor=e50914&autoplay=true`,
   },
   {
+    id: 'cinesrc',
+    name: 'CineSrc (ads)',
+    label: 'CineSrc',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}`
+        : `https://cinesrc.st/embed/movie/${id}`,
+  },
+  {
+    id: 'vidrock',
+    name: 'VidRock (ads)',
+    label: 'VidRock',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidrock.net/tv/${id}/${s}/${e}?autoplay=true`
+        : `https://vidrock.net/movie/${id}?autoplay=true`,
+  },
+  {
     id: 'vidsrcsu',
     name: 'VidSrc (ads)',
     label: 'VidSrc',
@@ -26,6 +44,15 @@ export const EMBED_SERVERS = [
         : `https://vidsrc.su/embed/movie/${id}`,
   },
   {
+    id: 'vidzee',
+    name: 'VidZee (ads)',
+    label: 'VidZee',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://player.vidzee.wtf/embed/tv/${id}/${s}/${e}`
+        : `https://player.vidzee.wtf/embed/movie/${id}`,
+  },
+  {
     id: 'autoembed',
     name: 'AutoEmbed (ads)',
     label: 'AutoEmbed',
@@ -33,6 +60,15 @@ export const EMBED_SERVERS = [
       kind === 'tv'
         ? `https://autoembed.me/tv/tmdb/${id}-${s}-${e}`
         : `https://autoembed.me/movie/tmdb/${id}`,
+  },
+  {
+    id: 'vidsrcto',
+    name: 'VidSrc.to (ads)',
+    label: 'VidSrc.to',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
+        : `https://vidsrc.to/embed/movie/${id}`,
   },
   {
     id: 'vidqueen',
@@ -60,6 +96,33 @@ export const EMBED_SERVERS = [
       kind === 'tv'
         ? `https://www.vidy.st/tv/${id}/${s}/${e}?color=e50914&autoplay=true`
         : `https://www.vidy.st/movie/${id}?color=e50914&autoplay=true`,
+  },
+  {
+    id: 'vidapi',
+    name: 'VidAPI (ads)',
+    label: 'VidAPI',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidapi.site/embed/tv/${id}/${s}/${e}`
+        : `https://vidapi.site/embed/movie/${id}`,
+  },
+  {
+    id: 'twoembed',
+    name: '2Embed (ads)',
+    label: '2Embed',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
+        : `https://www.2embed.cc/embed/${id}`,
+  },
+  {
+    id: 'viduki',
+    name: 'Viduki (ads)',
+    label: 'Viduki',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://www.viduki.net/1/tv/${id}/${s}/${e}?id=${id}&s=${s}&e=${e}`
+        : `https://www.viduki.net/1/movie/${id}?id=${id}`,
   },
 ]
 
@@ -90,7 +153,8 @@ export default function IframeWithFallback({
         const u = s.url(kind, id, season, episode)
         const baseU = u.split('?')[0]
         const baseSrc = (initialSrc || '').split('?')[0]
-        return baseSrc === baseU || initialSrc?.includes(s.id)
+        if (baseSrc === baseU) return true
+        return initialSrc && new URL(initialSrc).hostname === new URL(u).hostname
       } catch {
         return false
       }
@@ -401,6 +465,8 @@ export default function IframeWithFallback({
               gap: '4px',
               padding: '8px',
               minWidth: '220px',
+              maxHeight: '280px',
+              overflowY: 'auto',
               background: 'rgba(15, 20, 30, 0.95)',
               backdropFilter: 'blur(16px)',
               WebkitBackdropFilter: 'blur(16px)',

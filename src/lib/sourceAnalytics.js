@@ -13,11 +13,18 @@ export const MONITORED_SOURCES = [
   { id: 'nova', name: 'NOVA', label: 'NOVA [Anime Direct]', type: 'direct', badge: 'Anime Direct', speed: 'Fast' },
   { id: 'hubcloud', name: 'MOON', label: 'MOON [4K UHD]', type: 'direct', badge: '4K UHD Direct', speed: 'Ultra Fast' },
   { id: 'vidlink', name: 'VidLink', label: 'VidLink (Ultra Fast)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
+  { id: 'cinesrc', name: 'CineSrc', label: 'CineSrc (1080p HLS)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
+  { id: 'vidrock', name: 'VidRock', label: 'VidRock (1080p Multi-Source)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
   { id: 'vidsrcsu', name: 'VidSrc', label: 'VidSrc (High Speed)', type: 'mirror', badge: 'HD Embed', speed: 'Ultra Fast' },
+  { id: 'vidzee', name: 'VidZee', label: 'VidZee (Multi-Server)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
   { id: 'autoembed', name: 'AutoEmbed', label: 'AutoEmbed (Multi-Source)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidsrcto', name: 'VidSrc.to', label: 'VidSrc.to (Classic)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
   { id: 'vidqueen', name: 'Avalon', label: 'Avalon (VidQueen)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
   { id: 'atlantic', name: 'Atlantis', label: 'Atlantis (Atlantic)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
   { id: 'vidy', name: 'Olympius', label: 'Olympius (Vidy)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'vidapi', name: 'VidAPI', label: 'VidAPI (Multi-Host)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'twoembed', name: '2Embed', label: '2Embed (Archive)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
+  { id: 'viduki', name: 'Viduki', label: 'Viduki (Multi-Engine)', type: 'mirror', badge: 'HD Embed', speed: 'Fast' },
 ]
 
 /**
