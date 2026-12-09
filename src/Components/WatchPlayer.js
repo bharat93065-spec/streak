@@ -172,7 +172,7 @@ async function resolveCbFleetStreams({ id, kind, season, episode }) {
     episode: String(episode),
   })
 
-  // Run browser-side VidRock + Edge /api/cb in parallel
+  // Run browser-side VidRock + Edge /api/cb in parallel without letting slow scrapers block playback
   const clientPromise = fetchCbClientStreams({
     tmdbId: id,
     type: mediaType,
@@ -185,7 +185,18 @@ async function resolveCbFleetStreams({ id, kind, season, episode }) {
     .then((data) => (data?.ok && Array.isArray(data.streams) ? data.streams : []))
     .catch(() => [])
 
-  const [clientStreams, apiStreams] = await Promise.all([clientPromise, apiPromise])
+  const clientStreams = await clientPromise
+  let apiStreams = []
+  if (clientStreams.length > 0) {
+    // Allow up to 1s grace for Edge multi-audio/regional providers; start immediately if slower
+    apiStreams = await Promise.race([
+      apiPromise,
+      new Promise((resolve) => setTimeout(() => resolve([]), 1000)),
+    ])
+  } else {
+    apiStreams = await apiPromise
+  }
+
   const combined = [...clientStreams, ...apiStreams]
   if (combined.length > 0) return combined
 
@@ -820,7 +831,7 @@ export default function WatchPlayer({
   function normalizeTrackPlaybackUrl(rawTrackUrl, rawUpstreamUrl, lang, audioIdx, hasMultiTracks) {
     let trackUrl = rawTrackUrl || ''
     if (!trackUrl) return ''
-    if (hasMultiTracks && !trackUrl.includes('audio=')) {
+    if (hasMultiTracks && trackUrl.includes('/hls-proxy') && !trackUrl.includes('audio=')) {
       trackUrl += (trackUrl.includes('?') ? '&' : '?') + `audio=${encodeURIComponent(lang || 'und')}&audioIndex=${audioIdx}`
     }
     try {

@@ -24,6 +24,57 @@ export const ISO639_LANG_MAP = {
 const VIDEO_STREAM_TYPES = new Set([0x01, 0x02, 0x1b, 0x24])
 const AUDIO_STREAM_TYPES = new Set([0x03, 0x04, 0x0f, 0x11, 0x81, 0x87])
 
+// PNG IEND chunk signature: 4-byte length (0) + "IEND" + CRC (AE 42 60 82)
+const PNG_IEND_SEQ = [0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]
+
+function matchesBytesAt(u8, idx, seq) {
+  if (idx < 0 || idx + seq.length > u8.length) return false
+  for (let i = 0; i < seq.length; i++) {
+    if (u8[idx + i] !== seq[i]) return false
+  }
+  return true
+}
+
+/**
+ * Strips leading/trailing fake image wrappers (e.g. 1x1 PNG header + IDAT CRC / IEND footer)
+ * used by CDNs like planetaryodyssey so Hls.js receives 188-byte aligned MPEG-TS packets.
+ *
+ * @param {Uint8Array} u8
+ * @returns {{ data: Uint8Array, unwrapped: boolean }}
+ */
+export function unwrapFakeImageTs(u8) {
+  if (!u8 || u8.length < 188 * 3) return { data: u8, unwrapped: false }
+
+  let start = 0
+  if (u8[0] !== 0x47) {
+    const scanLimit = Math.min(u8.length - 188 * 3, 512)
+    let found = -1
+    for (let i = 1; i <= scanLimit; i++) {
+      if (u8[i] === 0x47 && u8[i + 188] === 0x47 && u8[i + 376] === 0x47) {
+        found = i
+        break
+      }
+    }
+    if (found < 0) return { data: u8, unwrapped: false }
+    start = found
+  }
+
+  let end = u8.length
+  // Strip PNG 4-byte IDAT CRC + 12-byte IEND chunk when present at tail
+  if (matchesBytesAt(u8, end - 12, PNG_IEND_SEQ)) {
+    end -= 16
+  }
+
+  const tsLen = Math.floor((end - start) / 188) * 188
+  if (tsLen < 188) return { data: u8, unwrapped: false }
+
+  const alignedEnd = start + tsLen
+  if (start === 0 && alignedEnd === u8.length) {
+    return { data: u8, unwrapped: false }
+  }
+  return { data: u8.subarray(start, alignedEnd), unwrapped: true }
+}
+
 const CRC32_TABLE = new Int32Array(256)
 for (let i = 0; i < 256; i++) {
   let c = i << 24

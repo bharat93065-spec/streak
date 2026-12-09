@@ -58,13 +58,14 @@ export function inferLanguage(raw) {
 
 export function needsProxy(url, headers = {}) {
   if (!url) return false;
-  if (headers?.Referer || headers?.referer || headers?.Origin || headers?.origin) return true;
   const u = url.toLowerCase();
+  // hscow.com and fcxmb.com serve Access-Control-Allow-Origin: * without checking Referer;
+  // streaming them directly from browser avoids single-origin proxy hops and rate limits.
+  if (u.includes("hscow.com") || u.includes("fcxmb.com")) return false;
+  if (headers?.Referer || headers?.referer || headers?.Origin || headers?.origin) return true;
   return (
     u.includes(".m3u8") ||
     u.includes("imgcdn") ||
-    u.includes("hscow.com") ||
-    u.includes("fcxmb.com") ||
     u.includes("planetaryodyssey") ||
     u.includes("aoneroom") ||
     u.includes("hakunaymatata") ||

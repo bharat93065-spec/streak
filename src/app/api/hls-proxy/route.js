@@ -1,4 +1,4 @@
-import { selectAudioTrackInTs } from "../../../lib/tsAudioSelect";
+import { ISO639_LANG_MAP, selectAudioTrackInTs, unwrapFakeImageTs } from "../../../lib/tsAudioSelect";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -56,7 +56,7 @@ function rewritePlaylist(text, sourceUrl, audio, referer, audioIndex) {
       if (line.startsWith("#EXT-X-MEDIA:TYPE=AUDIO")) {
         // Enforce single default audio track to eliminate overlapping audio
         if (audio) {
-          const target3 = (LANG_MAP[audio.toLowerCase()] || audio.toLowerCase()).slice(0, 3);
+          const target3 = (ISO639_LANG_MAP[audio.toLowerCase()] || audio.toLowerCase()).slice(0, 3);
           const langMatch = line.match(/LANGUAGE="([^"]+)"/i);
           const isTarget = langMatch && langMatch[1].toLowerCase().startsWith(target3.slice(0, 2));
           if (isTarget) {
@@ -178,14 +178,14 @@ export async function GET(request) {
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "127.0.0.1";
 
-  // Rate Limiting: 180 requests/min per IP
-  const rate = checkRateLimit(`${ip}:api-hls`, 180, 60000);
+  // Rate Limiting: 1200 requests/min per IP (accommodates 5s HLS segments + ABR + mobile CGNAT)
+  const rate = checkRateLimit(`${ip}:api-hls`, 1200, 60000);
   if (!rate.allowed) {
     return new Response("Too Many Requests", {
       status: 429,
       headers: {
         "Retry-After": String(rate.reset),
-        "X-RateLimit-Limit": "180",
+        "X-RateLimit-Limit": "1200",
         "X-RateLimit-Remaining": "0",
       },
     });
@@ -322,11 +322,17 @@ export async function GET(request) {
           const audioIndex = searchParams.get("audioIndex");
           if ((audio || audioIndex != null) && !isPlaylist) {
             const arrBuf = await res.arrayBuffer();
-            const u8 = new Uint8Array(arrBuf);
+            const rawU8 = new Uint8Array(arrBuf);
+            const { data: u8 } = unwrapFakeImageTs(rawU8);
             if (u8.length >= 188 && u8[0] === 0x47) {
               selectAudioTrackInTs(u8, audio, audioIndex, { selectAudio: Boolean(audio || audioIndex != null), compactMultiPacket: true });
             }
-            return new Response(u8, { status: res.status, headers: res.headers });
+            const outHeaders = new Headers(res.headers);
+            if (u8.length !== rawU8.length) {
+              outHeaders.set("Content-Type", "video/mp2t");
+              outHeaders.set("Content-Length", String(u8.length));
+            }
+            return new Response(u8, { status: res.status, headers: outHeaders });
           }
           return new Response(res.body, { status: res.status, headers: res.headers });
         }
@@ -387,7 +393,12 @@ export async function GET(request) {
   const isMp4 = parsed.pathname.endsWith(".mp4") || targetLower.includes(".mp4") || upCt.startsWith("video/mp4");
   const isMkv = parsed.pathname.endsWith(".mkv") || targetLower.includes(".mkv") || targetLower.includes("googleusercontent.com") || upCt.includes("matroska");
   const isWebm = parsed.pathname.endsWith(".webm") || targetLower.includes(".webm") || upCt.startsWith("video/webm");
-  const isMpegTs = upCt.includes("mp2t") || parsed.pathname.endsWith(".ts") || targetLower.includes(".ts?");
+  const isFakeImageTs =
+    (upCt.includes("image/png") || upCt.includes("image/jpeg") || targetLower.includes("planetaryodyssey")) &&
+    !isMp4 &&
+    !isMkv &&
+    !isWebm;
+  const isMpegTs = upCt.includes("mp2t") || parsed.pathname.endsWith(".ts") || targetLower.includes(".ts?") || isFakeImageTs;
   const clNum = Number(upstream.headers.get("content-length") || 0);
   const isDirectVideo =
     isMp4 ||
@@ -396,22 +407,30 @@ export async function GET(request) {
     !isMpegTs ||
     Boolean(rangeHeader) ||
     clNum > 15 * 1024 * 1024;
-  headers["Content-Type"] = upstream.headers.get("content-type") || (isMp4 ? "video/mp4" : (isWebm ? "video/webm" : (isMkv ? "video/x-matroska" : "video/mp2t")));
+  headers["Content-Type"] = isFakeImageTs
+    ? "video/mp2t"
+    : (upstream.headers.get("content-type") || (isMp4 ? "video/mp4" : (isWebm ? "video/webm" : (isMkv ? "video/x-matroska" : "video/mp2t"))));
   headers["Cache-Control"] = isDirectVideo
     ? "public, max-age=3600, s-maxage=3600"
     : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
-  // Only inspect PMT audio tracks on genuine MPEG-TS HLS segments (never buffer full MP4/MKV files)
-  if ((audio || audioIndex != null) && !isDirectVideo && isMpegTs) {
+  // Unwrap PNG/image-disguised TS segments or select PMT audio tracks on genuine HLS segments
+  const needsTsBuffer = !isDirectVideo && isMpegTs && (Boolean(audio || audioIndex != null) || upCt.includes("image/png") || targetLower.includes("planetaryodyssey"));
+  if (needsTsBuffer) {
     const arrBuf = await upstream.arrayBuffer();
-    const u8 = new Uint8Array(arrBuf);
-    selectAudioTrackInTs(u8, audio, audioIndex, { selectAudio: Boolean(audio || audioIndex != null), compactMultiPacket: true });
-    if (upstream.status === 206) {
-      const cr = upstream.headers.get("content-range");
-      if (cr) headers["Content-Range"] = cr;
+    const rawU8 = new Uint8Array(arrBuf);
+    const { data: u8, unwrapped } = unwrapFakeImageTs(rawU8);
+    if (audio || audioIndex != null) {
+      selectAudioTrackInTs(u8, audio, audioIndex, { selectAudio: true, compactMultiPacket: true });
+    }
+    if (u8[0] === 0x47) {
+      headers["Content-Type"] = "video/mp2t";
+    }
+    if (unwrapped || u8.length !== rawU8.length) {
+      headers["Content-Length"] = String(u8.length);
+    } else {
       const cl = upstream.headers.get("content-length");
       if (cl) headers["Content-Length"] = cl;
-      return new Response(u8, { status: 206, headers });
     }
     return new Response(u8, { headers });
   }

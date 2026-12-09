@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import { getDistinctAudioTracks } from '../lib/audioTracks'
-import { ISO639_LANG_MAP as ISO639_MAP, selectAudioTrackInTs } from '../lib/tsAudioSelect'
+import { ISO639_LANG_MAP as ISO639_MAP, selectAudioTrackInTs, unwrapFakeImageTs } from '../lib/tsAudioSelect'
 
 function HlsCtor() {
   if (typeof Hls?.isSupported === 'function') return Hls
@@ -1147,11 +1147,17 @@ export default function StreamPlayer({
                         } else if (ArrayBuffer.isView(response.data)) {
                           u8 = new Uint8Array(response.data.buffer, response.data.byteOffset, response.data.byteLength)
                         }
-                        if (u8 && u8.length >= 188 * 2 && u8[0] === 0x47) {
-                          selectAudioTrackInTs(u8, curTrack?.language || '', curTrack?.audioIndex ?? null, {
-                            selectAudio: shouldSelectAudio,
-                            compactMultiPacket: true,
-                          })
+                        if (u8 && u8.length >= 188 * 2) {
+                          const { data: tsU8, unwrapped } = unwrapFakeImageTs(u8)
+                          if (tsU8 && tsU8.length >= 188 * 2 && tsU8[0] === 0x47) {
+                            selectAudioTrackInTs(tsU8, curTrack?.language || '', curTrack?.audioIndex ?? null, {
+                              selectAudio: shouldSelectAudio,
+                              compactMultiPacket: true,
+                            })
+                            if (unwrapped) {
+                              response.data = tsU8.buffer.slice(tsU8.byteOffset, tsU8.byteOffset + tsU8.byteLength)
+                            }
+                          }
                         }
                       } catch (err) {
                         console.warn('[ProxyFailoverLoader] PMT rewrite error:', err)
@@ -1186,14 +1192,20 @@ export default function StreamPlayer({
               pLoader: BaseLoader ? ProxyFailoverLoader : undefined,
               fLoader: BaseLoader ? ProxyFailoverLoader : undefined,
               startPosition: resumePos > 2 ? resumePos : -1,
+              startFragPrefetch: true,
               backBufferLength: 30,
-              maxBufferLength: 30,
+              maxBufferLength: 35,
               maxMaxBufferLength: 60,
-              maxBufferSize: 30 * 1000 * 1000,
-              fragLoadingTimeOut: 15000,
+              maxBufferSize: 45 * 1000 * 1000,
+              maxBufferHole: 0.5,
+              nudgeOffset: 0.2,
+              nudgeMaxRetry: 6,
+              highBufferWatchdogPeriod: 2,
+              abrEwmaDefaultEstimate: 2500000,
+              fragLoadingTimeOut: 18000,
               manifestLoadingTimeOut: 12000,
-              fragLoadingMaxRetry: 4,
-              fragLoadingRetryDelay: 400,
+              fragLoadingMaxRetry: 5,
+              fragLoadingRetryDelay: 350,
               manifestLoadingMaxRetry: 3,
             })
             const curArt = getArt()

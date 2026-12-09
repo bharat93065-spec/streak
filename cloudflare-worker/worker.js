@@ -6,7 +6,7 @@
  *  2. /hls-proxy - Rewrites M3U8 playlists & proxies video segments with CORS & edge caching.
  */
 
-import { selectAudioTrackInTs } from '../src/lib/tsAudioSelect.js';
+import { selectAudioTrackInTs, unwrapFakeImageTs } from '../src/lib/tsAudioSelect.js';
 
 const BASE_URL = 'https://api.hlowb.com';
 const CHANNEL = 'IndiaA';
@@ -748,14 +748,14 @@ export default {
         );
       }
     } else if (url.pathname === '/hls-proxy' || url.pathname === '/api/hls-proxy') {
-      const rate = checkRateLimit(`${clientIp}:hls`, 180, 60000); // 180 req/min for video segments
+      const rate = checkRateLimit(`${clientIp}:hls`, 1200, 60000); // 1200 req/min for video segments
       if (!rate.allowed) {
-        return new Response('Rate limit exceeded (180 req/min). Please try again shortly.', {
+        return new Response('Rate limit exceeded (1200 req/min). Please try again shortly.', {
           status: 429,
           headers: {
             ...CORS_HEADERS,
             'Retry-After': String(rate.reset),
-            'X-RateLimit-Limit': '180',
+            'X-RateLimit-Limit': '1200',
             'X-RateLimit-Remaining': '0',
           },
         });
@@ -977,7 +977,13 @@ export default {
         targetLower.includes('.mp4') ||
         targetLower.includes('.mkv') ||
         targetLower.includes('.vtt') ||
+        targetLower.includes('.jpg') ||
+        targetLower.includes('.png') ||
         targetLower.includes('/hls') ||
+        targetLower.includes('/seg/') ||
+        targetLower.includes('planetaryodyssey') ||
+        targetLower.includes('hscow') ||
+        targetLower.includes('fcxmb') ||
         targetLower.includes('video') ||
         targetLower.includes('stream') ||
         targetLower.includes('media') ||
@@ -990,7 +996,9 @@ export default {
         parsed.pathname.endsWith('.ts') ||
         target.includes('.ts') ||
         parsed.pathname.endsWith('.mp4') ||
-        target.includes('.mp4');
+        target.includes('.mp4') ||
+        targetLower.includes('/seg/') ||
+        targetLower.includes('planetaryodyssey');
 
       // Edge Caching via Cloudflare Cache API for immutable video segments
       const cache = typeof caches !== 'undefined' ? caches.default : null;
@@ -1018,6 +1026,9 @@ export default {
       if (parsed.hostname.includes('freecdn') || parsed.hostname.includes('imgcdn') || parsed.hostname.includes('subscdn') || parsed.hostname.includes('net52')) {
         reqReferer = 'https://net52.cc/';
         reqOrigin = 'https://net52.cc';
+      } else if (parsed.hostname.includes('planetaryodyssey')) {
+        reqReferer = customReferer || 'https://vidrock.net/';
+        reqOrigin = (customReferer || 'https://vidrock.net').replace(/\/+$/, '');
       } else if (parsed.hostname.includes('hitv.ltd') || parsed.hostname.includes('devcorp.me')) {
         reqReferer = 'https://onetouchtv.xyz/';
         reqOrigin = 'https://onetouchtv.xyz';
@@ -1066,36 +1077,43 @@ export default {
         return new Response(buf, { headers: respHeaders });
       }
 
-      const mime = sniffMime(buf, ct, parsed.pathname);
+      let outBuf = buf;
+      const mime = sniffMime(outBuf, ct, parsed.pathname);
       const isMp4 = parsed.pathname.endsWith('.mp4') || target.includes('.mp4');
-      const isTs = !isMp4 && (parsed.pathname.endsWith('.ts') || target.includes('.ts') || mime === 'video/mp2t' || buf[0] === 0x47 || /\.(jpg|jpeg|png|webp)($|\?)/i.test(parsed.pathname));
+      const isTs = !isMp4 && (parsed.pathname.endsWith('.ts') || target.includes('.ts') || mime === 'video/mp2t' || outBuf[0] === 0x47 || /\.(jpg|jpeg|png|webp)($|\?)/i.test(parsed.pathname) || parsed.hostname.includes('planetaryodyssey'));
 
-      if (isTs && buf[0] === 0x47) {
-        selectAudioTrackInTs(buf, audio || '', audioIndex, {
-          selectAudio: Boolean(audio || audioIndex != null),
-          compactMultiPacket: true,
-        });
+      if (isTs) {
+        const unwrappedRes = unwrapFakeImageTs(outBuf);
+        if (unwrappedRes.unwrapped) {
+          outBuf = unwrappedRes.data;
+        }
+        if (outBuf[0] === 0x47) {
+          selectAudioTrackInTs(outBuf, audio || '', audioIndex, {
+            selectAudio: Boolean(audio || audioIndex != null),
+            compactMultiPacket: true,
+          });
+        }
       }
 
-      respHeaders['Content-Type'] = mime;
-      respHeaders['Content-Length'] = String(buf.length);
+      respHeaders['Content-Type'] = (isTs && outBuf[0] === 0x47) ? 'video/mp2t' : mime;
+      respHeaders['Content-Length'] = String(outBuf.length);
 
       if (upstream.status === 206) {
         const cr = upstream.headers.get('content-range');
         if (cr) respHeaders['Content-Range'] = cr;
-        return new Response(buf, { status: 206, headers: respHeaders });
+        return new Response(outBuf, { status: 206, headers: respHeaders });
       }
 
       if (cache && isSegment && upstream.status === 200 && !range) {
         try {
           const cacheHeaders = new Headers(respHeaders);
           cacheHeaders.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
-          const cacheResp = new Response(buf, { status: 200, headers: cacheHeaders });
+          const cacheResp = new Response(outBuf, { status: 200, headers: cacheHeaders });
           ctx.waitUntil(cache.put(cacheKey, cacheResp));
         } catch {}
       }
 
-      return new Response(buf, { headers: respHeaders });
+      return new Response(outBuf, { headers: respHeaders });
     }
 
     return new Response('Streak Stream Proxy is active.', {
