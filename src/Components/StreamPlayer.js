@@ -81,9 +81,14 @@ function trackLabel(s, i) {
 }
 
 function formatSecs(secs) {
-  if (!secs) return '0:00'
-  const m = Math.floor(secs / 60)
-  const s = Math.floor(secs % 60)
+  if (!secs || !isFinite(secs) || secs < 0) return '0:00'
+  const total = Math.floor(secs)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) {
+    return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`
+  }
   return `${m}:${s < 10 ? '0' : ''}${s}`
 }
 
@@ -181,6 +186,16 @@ export default function StreamPlayer({
   const suppressClickUntilRef = useRef(0)
   const preTapPausedRef = useRef(false)
   const seekComboRef = useRef({ side: null, total: 0, timer: null })
+
+  // YouTube-style Precision Fine-Scrubbing HUD State
+  const [scrubHud, setScrubHud] = useState({
+    active: false,
+    fine: false,
+    time: 0,
+    delta: 0,
+    pct: 0,
+    offsetPx: 0,
+  })
 
   const triggerSeekRipple = useCallback((side, text) => {
     if (seekRippleTimerRef.current) clearTimeout(seekRippleTimerRef.current)
@@ -2032,6 +2047,165 @@ export default function StreamPlayer({
       setVideoTime(time)
     })
 
+    // YouTube-style Precision Fine-Scrubbing (pull up while dragging progress bar for 0.4s/px ruler)
+    let cleanupScrubListeners = null
+    const progressEl = art.template?.$progress
+    if (progressEl) {
+      let dragging = false
+      let fineMode = false
+      let moved = false
+      let anchorX = 0
+      let anchorY = 0
+      let fineAnchorX = 0
+      let fineAnchorSec = 0
+      let startSec = 0
+      let targetSec = 0
+      let suppressProgressClickUntil = 0
+
+      const clampTime = (sec, dur) => {
+        if (!dur || !isFinite(dur)) return Math.max(0, sec)
+        return Math.min(Math.max(0, sec), dur)
+      }
+
+      const getBarTimeFromX = (clientX, dur) => {
+        const rect = progressEl.getBoundingClientRect()
+        if (!rect.width || !dur || !isFinite(dur)) return { sec: 0, pct: 0 }
+        const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+        return { sec: pct * dur, pct }
+      }
+
+      const getPoint = (ev) => {
+        const t = ev.touches?.[0] || ev.changedTouches?.[0]
+        return t ? { x: t.clientX, y: t.clientY } : { x: ev.clientX, y: ev.clientY }
+      }
+
+      const updateVisualBar = (sec, dur, isFine, clientX) => {
+        const pct = dur > 0 && isFinite(dur) ? Math.min(1, Math.max(0, sec / dur)) : 0
+        progressEl.classList.add('is-scrubbing')
+        try {
+          art.emit('setBar', 'played', pct)
+          art.emit('setBar', 'hover', pct)
+        } catch {}
+        onActivity?.(true)
+        if (art.controls) art.controls.show = true
+        setScrubHud({
+          active: true,
+          fine: isFine,
+          time: sec,
+          delta: sec - startSec,
+          pct: pct * 100,
+          offsetPx: isFine ? clientX - fineAnchorX : 0,
+        })
+      }
+
+      const onPointerStart = (ev) => {
+        if (ev.type === 'mousedown' && ev.button !== 0) return
+        const dur = Number(art.duration || art.video?.duration || 0)
+        if (!dur || !isFinite(dur)) return
+        const pt = getPoint(ev)
+        dragging = true
+        fineMode = false
+        moved = false
+        anchorX = pt.x
+        anchorY = pt.y
+        startSec = Number(art.currentTime || art.video?.currentTime || 0)
+        const initial = getBarTimeFromX(pt.x, dur)
+        targetSec = initial.sec
+        // Let normal single clicks fall through unless dragged or fine-scrubbed
+        if (ev.type === 'touchstart') {
+          ev.stopPropagation()
+          updateVisualBar(targetSec, dur, false, pt.x)
+        }
+      }
+
+      const onPointerMove = (ev) => {
+        if (!dragging) return
+        const dur = Number(art.duration || art.video?.duration || 0)
+        if (!dur || !isFinite(dur)) return
+        const pt = getPoint(ev)
+        const dx = Math.abs(pt.x - anchorX)
+        const pullUp = anchorY - pt.y
+        if (dx > 4 || Math.abs(pullUp) > 4) {
+          moved = true
+        }
+
+        if (!fineMode && pullUp >= 26) {
+          fineMode = true
+          fineAnchorX = pt.x
+          fineAnchorSec = targetSec
+        } else if (fineMode && pullUp < 10) {
+          fineMode = false
+        }
+
+        if (fineMode || ev.type === 'touchmove') {
+          ev.stopImmediatePropagation?.()
+          ev.stopPropagation()
+          if (ev.cancelable) ev.preventDefault()
+        }
+
+        if (fineMode) {
+          // Precision fine-scrubbing: 0.4s per horizontal pixel (~90s across ruler)
+          targetSec = clampTime(fineAnchorSec + (pt.x - fineAnchorX) * 0.4, dur)
+          updateVisualBar(targetSec, dur, true, pt.x)
+        } else if (moved) {
+          const coarse = getBarTimeFromX(pt.x, dur)
+          targetSec = coarse.sec
+          updateVisualBar(targetSec, dur, false, pt.x)
+        }
+      }
+
+      const onPointerEnd = (ev) => {
+        if (!dragging) return
+        const wasFineOrMoved = fineMode || moved || ev.type === 'touchend'
+        dragging = false
+        fineMode = false
+        progressEl.classList.remove('is-scrubbing')
+        setScrubHud((prev) => (prev.active ? { ...prev, active: false, fine: false } : prev))
+
+        if (wasFineOrMoved) {
+          suppressProgressClickUntil = Date.now() + 300
+          const dur = Number(art.duration || art.video?.duration || 0)
+          const finalSec = clampTime(targetSec, dur)
+          try {
+            art.currentTime = finalSec
+            lastTimeRef.current = finalSec
+            setVideoTime(finalSec)
+          } catch {}
+          if (ev.type === 'touchend' && ev.cancelable) {
+            ev.preventDefault()
+          }
+        }
+      }
+
+      const onProgressClickCapture = (ev) => {
+        if (Date.now() < suppressProgressClickUntil) {
+          ev.stopImmediatePropagation?.()
+          ev.stopPropagation()
+          ev.preventDefault()
+        }
+      }
+
+      progressEl.addEventListener('click', onProgressClickCapture, true)
+      progressEl.addEventListener('mousedown', onPointerStart, true)
+      progressEl.addEventListener('touchstart', onPointerStart, { capture: true, passive: true })
+      window.addEventListener('mousemove', onPointerMove, true)
+      window.addEventListener('mouseup', onPointerEnd, true)
+      window.addEventListener('touchmove', onPointerMove, { capture: true, passive: false })
+      window.addEventListener('touchend', onPointerEnd, { capture: true, passive: false })
+      window.addEventListener('touchcancel', onPointerEnd, true)
+
+      cleanupScrubListeners = () => {
+        progressEl.removeEventListener('click', onProgressClickCapture, true)
+        progressEl.removeEventListener('mousedown', onPointerStart, true)
+        progressEl.removeEventListener('touchstart', onPointerStart, true)
+        window.removeEventListener('mousemove', onPointerMove, true)
+        window.removeEventListener('mouseup', onPointerEnd, true)
+        window.removeEventListener('touchmove', onPointerMove, true)
+        window.removeEventListener('touchend', onPointerEnd, true)
+        window.removeEventListener('touchcancel', onPointerEnd, true)
+      }
+    }
+
     // Forward player interactions (tap, click, controls toggle) to parent
     art.on('control', (visible) => {
       onActivity?.(visible)
@@ -2185,6 +2359,7 @@ export default function StreamPlayer({
       }
       if (startupWatchdog) clearTimeout(startupWatchdog)
       if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
+      cleanupScrubListeners?.()
       removeUnmuteListeners()
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('orientationchange', handleResize)
@@ -2579,6 +2754,44 @@ export default function StreamPlayer({
         )
 
         return artPlayerEl ? createPortal(overlay, artPlayerEl) : overlay
+      })()}
+
+      {/* YouTube Precision Fine-Scrubbing Ruler HUD */}
+      {scrubHud.active && (() => {
+        const clampedLeft = Math.min(86, Math.max(14, scrubHud.pct))
+        const absDelta = Math.abs(Math.round(scrubHud.delta))
+        const dSign = scrubHud.delta >= 0 ? '+' : '-'
+        const dm = Math.floor(absDelta / 60)
+        const ds = absDelta % 60
+        const deltaStr = dm > 0 ? `${dSign}${dm}m ${ds < 10 ? '0' : ''}${ds}s` : `${dSign}${ds}s`
+        const tickShift = ((scrubHud.time * 2.5) % 14)
+        return (
+          <div
+            className={`fineScrubHud ${scrubHud.fine ? 'is-fine' : ''}`}
+            style={{ left: `${clampedLeft}%` }}
+          >
+            <div className="fineScrubTop">
+              <span className="fineScrubTime">{formatSecs(scrubHud.time)}</span>
+              {absDelta > 0 && <span className="fineScrubDelta">{deltaStr}</span>}
+            </div>
+            <div className="fineScrubSub">
+              {scrubHud.fine ? 'Fine scrubbing · Slide to adjust' : 'Pull up for fine scrubbing'}
+            </div>
+            {scrubHud.fine && (
+              <div className="fineScrubRuler" aria-hidden="true">
+                <div
+                  className="fineScrubTicks"
+                  style={{ transform: `translateX(${-tickShift}px)` }}
+                >
+                  {Array.from({ length: 21 }).map((_, idx) => (
+                    <span key={idx} className={idx % 5 === 0 ? 'tick is-tall' : 'tick'} />
+                  ))}
+                </div>
+                <span className="fineScrubCenterPin" />
+              </div>
+            )}
+          </div>
+        )
       })()}
 
       {/* Double-Tap 10s Seek Ripple */}
