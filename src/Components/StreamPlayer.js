@@ -625,13 +625,25 @@ export default function StreamPlayer({
       selector: autoSkipItems,
     })
 
-    // In-Player Quality Selector (Adjustable: Auto, 1080p, 720p, 480p, 360p, 240p)
+    // In-Player Quality Selector (Adjustable: Auto, 1080p, 720p, 480p, 360p, 240p; 4K (2160p) only on MOON)
+    const isMoonServer =
+      currentServer === 'hubcloud' ||
+      Boolean(currentTrack?.server && String(currentTrack.server).toUpperCase().includes('MOON'))
+
+    const normalizePrefForServer = (val) => {
+      if (!val) return 'Auto'
+      if (!isMoonServer && /4k|2160/i.test(val)) return 'Auto'
+      return val
+    }
+
     let initialPrefQuality = 'Auto'
     try {
-      initialPrefQuality = localStorage.getItem('streak_preferred_quality') || 'Auto'
+      initialPrefQuality = normalizePrefForServer(localStorage.getItem('streak_preferred_quality') || 'Auto')
     } catch {}
 
-    const standardQualityTiers = ['Auto', '4K (2160p)', '1080p', '720p', '480p', '360p', '240p']
+    const standardQualityTiers = isMoonServer
+      ? ['Auto', '4K (2160p)', '1080p', '720p', '480p', '360p', '240p']
+      : ['Auto', '1080p', '720p', '480p', '360p', '240p']
 
     const applyQuality = (targetQ, playerInstance) => {
       const artPlayer = playerInstance || art
@@ -769,7 +781,7 @@ export default function StreamPlayer({
 
       let currentPref = 'Auto'
       try {
-        currentPref = localStorage.getItem('streak_preferred_quality') || 'Auto'
+        currentPref = normalizePrefForServer(localStorage.getItem('streak_preferred_quality') || 'Auto')
       } catch {}
 
       const activeH = is4kTrack
