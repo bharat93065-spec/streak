@@ -289,7 +289,7 @@ export default function StreamPlayer({
       currentTrack?.format === 'fmp4' ||
       url.includes('/stream?')
 
-    const transmuxerBase = 'https://hubcloud-resolver.onrender.com'
+    const transmuxerBase = 'https://4k.4movie.in'
     const propDurationSec = (runtime && Number(runtime) > 0) ? Math.round(Number(runtime) * 60) : 0
     const resolvedPlayUrl = (() => {
       if (!is4KStream) return url
@@ -1686,7 +1686,7 @@ export default function StreamPlayer({
                   } catch {}
                 }
                 const durParam = knownTotalDuration > 0 ? `&duration=${Math.round(knownTotalDuration)}` : ''
-                streamUrl = `https://hubcloud-resolver.onrender.com/stream?url=${encodeURIComponent(direct)}${durParam}`
+                streamUrl = `https://4k.4movie.in/stream?url=${encodeURIComponent(direct)}${durParam}`
               }
 
               const res = await fetch(streamUrl, { signal: abortCtrl.signal })
