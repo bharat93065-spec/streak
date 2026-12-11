@@ -1624,11 +1624,28 @@ export default function StreamPlayer({
           mseAbort = abortCtrl
           const ms = new MediaSource()
           const msUrl = URL.createObjectURL(ms)
-          video.autoplay = true
+          // Pre-buffer >= 3s before starting playback so 4K MSE doesn't stutter frame-by-frame
+          video.autoplay = false
           video.playsInline = true
           video.src = msUrl
 
           let knownTotalDuration = propDurationSec > 0 ? propDurationSec : 0
+          let initialPlayStarted = false
+          let rebufferingPause = false
+          let internalPauseFlag = false
+          let streamEnded = false
+
+          const getBufferedAhead = () => {
+            try {
+              const t = video.currentTime || 0
+              for (let i = 0; i < video.buffered.length; i++) {
+                if (video.buffered.start(i) <= t + 0.5 && video.buffered.end(i) > t) {
+                  return video.buffered.end(i) - t
+                }
+              }
+            } catch {}
+            return 0
+          }
 
           const enforceTotalDuration = (dur) => {
             if (!dur || dur <= 0 || !isFinite(dur)) return
@@ -1702,40 +1719,108 @@ export default function StreamPlayer({
 
               const reader = res.body.getReader()
               const queue = []
-              let isAppending = false
+              let queueBytes = 0
+              let pumpPaused = false
+              let evictCooldown = 0
 
-              const processQueue = () => {
-                if (dead || ms.readyState !== 'open' || sb.updating || queue.length === 0) return
-                isAppending = true
-                const nextChunk = queue.shift()
-                try {
-                  sb.appendBuffer(nextChunk)
-                } catch (appendErr) {
-                  console.warn('[StreamPlayer] MSE appendBuffer catch:', appendErr)
-                  isAppending = false
+              const tryStartOrResumePlayback = () => {
+                if (dead) return
+                const ahead = getBufferedAhead()
+                const curArt = getArt()
+                if (!initialPlayStarted) {
+                  if (ahead >= 3.0 || (streamEnded && ahead > 0.2)) {
+                    initialPlayStarted = true
+                    syncQualityMenu()
+                    if (curArt?.loading) curArt.loading.show = false
+                    if (curArt?.notice) curArt.notice.show = '4K UHD (2160p)'
+                    video.play().catch(() => {})
+                  } else if (curArt?.notice && ahead > 0) {
+                    curArt.notice.show = `Buffering 4K UHD (${Math.min(99, Math.round((ahead / 3.0) * 100))}%)…`
+                  }
+                } else if (rebufferingPause && (ahead >= 2.5 || streamEnded)) {
+                  rebufferingPause = false
+                  if (curArt?.loading) curArt.loading.show = false
+                  video.play().catch(() => {})
                 }
               }
 
-              sb.addEventListener('updateend', () => {
-                isAppending = false
-                if (knownTotalDuration > 0) {
-                  enforceTotalDuration(knownTotalDuration)
+              const processQueue = () => {
+                if (dead || ms.readyState !== 'open' || sb.updating) return
+
+                // Evict old played 4K frames >35s behind playhead to avoid QuotaExceededError
+                const now = Date.now()
+                if (video.currentTime > 45 && now - evictCooldown > 5000 && video.buffered.length > 0) {
+                  const start = video.buffered.start(0)
+                  const removeEnd = video.currentTime - 35
+                  if (removeEnd - start > 5) {
+                    evictCooldown = now
+                    try {
+                      sb.remove(start, removeEnd)
+                      return
+                    } catch {}
+                  }
                 }
-                processQueue()
-              })
+
+                if (queue.length === 0) {
+                  if (streamEnded && ms.readyState === 'open') {
+                    try { ms.endOfStream() } catch {}
+                  }
+                  return
+                }
+
+                // Coalesce small chunks up to ~512 KB per appendBuffer call
+                let takeCount = 0
+                let batchSize = 0
+                while (takeCount < queue.length && (takeCount === 0 || batchSize + queue[takeCount].length <= 512 * 1024)) {
+                  batchSize += queue[takeCount].length
+                  takeCount++
+                }
+                let nextChunk
+                if (takeCount === 1) {
+                  nextChunk = queue.shift()
+                } else {
+                  nextChunk = new Uint8Array(batchSize)
+                  let offset = 0
+                  for (let i = 0; i < takeCount; i++) {
+                    const part = queue.shift()
+                    nextChunk.set(part, offset)
+                    offset += part.length
+                  }
+                }
+                queueBytes = Math.max(0, queueBytes - nextChunk.length)
+
+                try {
+                  sb.appendBuffer(nextChunk)
+                } catch (appendErr) {
+                  if (appendErr?.name === 'QuotaExceededError' && video.currentTime > 15 && video.buffered.length > 0) {
+                    queue.unshift(nextChunk)
+                    queueBytes += nextChunk.length
+                    try {
+                      sb.remove(video.buffered.start(0), Math.max(video.buffered.start(0) + 1, video.currentTime - 10))
+                      return
+                    } catch {}
+                  }
+                  console.warn('[StreamPlayer] MSE appendBuffer catch:', appendErr)
+                }
+              }
 
               const pump = async () => {
-                if (dead || ms.readyState === 'closed') return
+                if (dead || ms.readyState === 'closed' || pumpPaused) return
+                if (queueBytes > 16 * 1024 * 1024 || getBufferedAhead() > 30) {
+                  pumpPaused = true
+                  return
+                }
                 try {
                   const { done, value } = await reader.read()
                   if (done) {
-                    if (ms.readyState === 'open' && !sb.updating && queue.length === 0) {
-                      try { ms.endOfStream() } catch {}
-                    }
+                    streamEnded = true
+                    tryStartOrResumePlayback()
+                    processQueue()
                     return
                   }
                   if (value && value.length > 0) {
                     queue.push(value)
+                    queueBytes += value.length
                     processQueue()
                   }
                   pump()
@@ -1745,6 +1830,46 @@ export default function StreamPlayer({
                   }
                 }
               }
+
+              sb.addEventListener('updateend', () => {
+                if (knownTotalDuration > 0) {
+                  enforceTotalDuration(knownTotalDuration)
+                }
+                tryStartOrResumePlayback()
+                processQueue()
+                if (pumpPaused && queueBytes < 8 * 1024 * 1024 && getBufferedAhead() < 20) {
+                  pumpPaused = false
+                  pump()
+                }
+              })
+
+              video.addEventListener('timeupdate', () => {
+                if (pumpPaused && queueBytes < 8 * 1024 * 1024 && getBufferedAhead() < 20) {
+                  pumpPaused = false
+                  pump()
+                }
+              })
+
+              video.addEventListener('pause', () => {
+                if (internalPauseFlag) {
+                  internalPauseFlag = false
+                  return
+                }
+                rebufferingPause = false
+              })
+
+              video.addEventListener('waiting', () => {
+                if (dead || !initialPlayStarted || streamEnded) return
+                const ahead = getBufferedAhead()
+                if (ahead < 0.8 && !video.paused) {
+                  rebufferingPause = true
+                  internalPauseFlag = true
+                  const curArt = getArt()
+                  if (curArt?.loading) curArt.loading.show = true
+                  try { video.pause() } catch { internalPauseFlag = false }
+                }
+              })
+
               pump()
             } catch (initErr) {
               if (initErr?.name !== 'AbortError') {
@@ -1764,23 +1889,20 @@ export default function StreamPlayer({
 
           video.addEventListener('loadeddata', () => {
             syncQualityMenu()
-            const curArt = getArt()
-            if (curArt?.loading) curArt.loading.show = false
-            if (curArt?.notice) curArt.notice.show = '4K UHD (2160p)'
             if (knownTotalDuration > 0) {
               enforceTotalDuration(knownTotalDuration)
             }
-            video.play().catch(() => {})
           }, { once: true })
 
           video.addEventListener('canplay', () => {
-            const curArt = getArt()
-            if (curArt?.loading) curArt.loading.show = false
             if (knownTotalDuration > 0) {
               enforceTotalDuration(knownTotalDuration)
             }
-            video.play().catch(() => {})
-          }, { once: true })
+            if (initialPlayStarted && !rebufferingPause) {
+              const curArt = getArt()
+              if (curArt?.loading) curArt.loading.show = false
+            }
+          })
 
           video.addEventListener('error', (e) => {
             if (dead) return
