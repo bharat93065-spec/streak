@@ -1075,8 +1075,18 @@ export default function WatchPlayer({
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
 
-        // 1. Try Edge API route (/api/hubcloud on bharatbansal584 4movie-api first) with native 4K UHD scraper
-        const hubData = await fetchResolverJson(`/api/hubcloud?${q.toString()}`, 6000)
+        // 1. Prefer same-origin /api/hubcloud first (uses updated 4k.4movie.in resolver directly), fallback to RESOLVER_API_ORIGIN
+        let hubData = null
+        try {
+          const r = await fetch(`/api/hubcloud?${q.toString()}`, { signal: AbortSignal.timeout(10000) })
+          if (r.ok && (r.headers.get('content-type') || '').includes('json')) {
+            const d = await r.json().catch(() => null)
+            if (d?.ok && Array.isArray(d.streams) && d.streams.length > 0) hubData = d
+          }
+        } catch {}
+        if (!hubData) {
+          hubData = await fetchResolverJson(`/api/hubcloud?${q.toString()}`, 9500)
+        }
         if (hubData?.ok && Array.isArray(hubData.streams) && hubData.streams.length > 0) {
           return hubData.streams
         }

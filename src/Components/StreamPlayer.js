@@ -1728,16 +1728,16 @@ export default function StreamPlayer({
                 const ahead = getBufferedAhead()
                 const curArt = getArt()
                 if (!initialPlayStarted) {
-                  if (ahead >= 3.0 || (streamEnded && ahead > 0.2)) {
+                  if (ahead >= 5.0 || (streamEnded && ahead > 0.2)) {
                     initialPlayStarted = true
                     syncQualityMenu()
                     if (curArt?.loading) curArt.loading.show = false
                     if (curArt?.notice) curArt.notice.show = '4K UHD (2160p)'
                     video.play().catch(() => {})
                   } else if (curArt?.notice && ahead > 0) {
-                    curArt.notice.show = `Buffering 4K UHD (${Math.min(99, Math.round((ahead / 3.0) * 100))}%)…`
+                    curArt.notice.show = `Buffering 4K UHD (${Math.min(99, Math.round((ahead / 5.0) * 100))}%)…`
                   }
-                } else if (rebufferingPause && (ahead >= 2.5 || streamEnded)) {
+                } else if (rebufferingPause && (ahead >= 4.0 || streamEnded)) {
                   rebufferingPause = false
                   if (curArt?.loading) curArt.loading.show = false
                   video.play().catch(() => {})
