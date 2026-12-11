@@ -212,27 +212,45 @@ function resolveRedirectUrl(html) {
 
 async function resolveDriveToDirect(driveUrl) {
   try {
-    const hcRes = await fetch(driveUrl, { headers: FOURK_HEADERS, signal: AbortSignal.timeout(6000) });
+    const normDriveUrl = driveUrl.replace(/hubcloud\.(ink|dad|cx|lol|top|rocks|site|buzz|ist)/gi, "hubcloud.mov");
+    const hcRes = await fetch(normDriveUrl, { headers: { Referer: normDriveUrl, ...FOURK_HEADERS }, signal: AbortSignal.timeout(6000) });
     if (!hcRes.ok) return null;
     const hcHtml = await hcRes.text();
-    const phpMatch = hcHtml.match(/var\s+url\s*=\s*['"]([^'"]*hubcloud\.php[^'"]*)['"]/i) ||
+    const phpMatch = hcHtml.match(/var\s+url\s*=\s*['"]([^'"]+)['"]/i) ||
                      hcHtml.match(/<a\s+[^>]*id=['"]download['"][^>]*href=['"]([^"']+)['"]/i);
     if (!phpMatch) return null;
 
-    const phpUrl = phpMatch[1].startsWith("http") ? phpMatch[1] : `https://${new URL(driveUrl).host}/${phpMatch[1].replace(/^\/+/, "")}`;
+    let phpUrl = phpMatch[1].startsWith("http") ? phpMatch[1] : `https://${new URL(normDriveUrl).host}/${phpMatch[1].replace(/^\/+/, "")}`;
+    phpUrl = phpUrl.replace(/hubcloud\.(ink|dad|cx|lol|top|rocks|site|buzz|ist)/gi, "hubcloud.mov");
     const phpRes = await fetch(phpUrl, {
-      headers: { Referer: driveUrl, ...FOURK_HEADERS },
+      headers: { Referer: normDriveUrl, ...FOURK_HEADERS },
       signal: AbortSignal.timeout(6000),
     });
     if (!phpRes.ok) return null;
     const phpHtml = await phpRes.text();
 
     const genLinks = [...phpHtml.matchAll(/<a\s+[^>]*href=['"]([^"']+)['"][^>]*>(.*?)<\/a>/gis)].map((m) => ({
-      href: m[1],
+      href: m[1].replace(/&amp;/g, "&"),
       text: m[2].replace(/<[^>]+>/g, "").trim(),
-    }));
+    })).filter((l) => l.href && !l.href.startsWith("#") && !l.href.includes("telegram") && !l.href.includes("gamerxyt.com"));
 
-    // 1. Prefer 10Gbps Pixel / Google direct stream
+    // 1. Direct Cloudflare R2 / Download File / FSL / PixelServer
+    const directR2 = genLinks.find(
+      (l) =>
+        l.href.includes("cloudflarestorage") ||
+        l.href.includes("r2.dev") ||
+        l.text.includes("Download File") ||
+        l.text.includes("PixelServer") ||
+        l.text.includes("FSL")
+    );
+    if (directR2) {
+      if (directR2.href.includes("pixeldrain.com/u/")) {
+        return directR2.href.replace("pixeldrain.com/u/", "pixeldrain.com/api/file/");
+      }
+      return directR2.href;
+    }
+
+    // 2. Prefer 10Gbps Pixel / Google direct stream
     const worker10G = genLinks.find(
       (l) => l.href.includes("pixel.hubcloud") || l.href.includes("gpdl.hubcloud") || l.text.includes("10Gbps")
     );
@@ -310,18 +328,17 @@ async function resolveProtectorToDrive(targetUrl) {
   return null;
 }
 
-async function resolve4kHubStreams({ title, year, type = "movie", season = 1, episode = 1, debugLogs = [] }) {
+async function resolve4kHubStreams({ title, year, type = "movie", season = 1, episode = 1, debugLogs = [], probeGm = false }) {
   const candidateResolvers = [
     process.env.HUBCLOUD_RESOLVER_URL,
     "https://4k.4movie.in",
-    "https://resolver.4movie.in",
-    "https://hubcloud-resolver.onrender.com",
   ].filter(Boolean);
   const resolvers = [...new Set(candidateResolvers)];
 
   for (const externalResolver of resolvers) {
     try {
       debugLogs.push({ step: "external_resolver_start", url: externalResolver });
+      const baseResolver = externalResolver.replace(/\/+$/, "");
       const q = new URLSearchParams({
         title,
         ...(year ? { year: String(year) } : {}),
@@ -329,7 +346,7 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
         season: String(season),
         episode: String(episode),
       });
-      const res = await fetch(`${externalResolver.replace(/\/+$/, "")}/resolve?${q.toString()}`, {
+      const res = await fetch(`${baseResolver}/resolve?${q.toString()}`, {
         signal: AbortSignal.timeout(9000),
       });
       if (res.ok) {
@@ -346,6 +363,30 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
             format: s.quality === "4K" || s.id === "hubcloud-4k" ? "fmp4" : s.format,
           }));
         }
+        const protUrl = data.protectorUrl || (Array.isArray(data.protectorUrls) ? data.protectorUrls[0] : null);
+        if (protUrl) {
+          debugLogs.push({ step: "protector_fallback_start", url: protUrl });
+          const driveUrl = await resolveProtectorToDrive(protUrl);
+          debugLogs.push({ step: "protector_fallback_drive", driveUrl: driveUrl || null });
+          if (driveUrl) {
+            const directUrl = await resolveDriveToDirect(driveUrl);
+            if (directUrl) {
+              return [{
+                id: "hubcloud-4k",
+                name: "MOON [4K UHD] · Dual Audio Direct",
+                server: "MOON",
+                language: "hi",
+                languageName: "Hindi + English Dual [4K UHD]",
+                quality: "4K",
+                url: `${baseResolver}/stream?url=${encodeURIComponent(directUrl)}`,
+                rawUrl: directUrl,
+                type: "fmp4",
+                format: "fmp4",
+                subtitles: [],
+              }];
+            }
+          }
+        }
       }
     } catch (err) {
       debugLogs.push({ step: "external_resolver_error", url: externalResolver, error: err?.message || String(err) });
@@ -358,7 +399,21 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
     const searchUrl = `${FOURK_HOST}/?s=${encodeURIComponent(cleanTitle)}`;
     debugLogs.push({ step: "search_url", url: searchUrl });
     const sRes = await fetch(searchUrl, { headers: FOURK_HEADERS, signal: AbortSignal.timeout(6000) });
-    if (!sRes.ok) return streams;
+    debugLogs.push({ step: "search_status", status: sRes.status });
+    if (!sRes.ok) {
+      if (probeGm) {
+        try {
+          const gmProbe = await fetch("https://greenmotors.club/?id=Q1dxTzFnbjhrQm5kMG5lL01tQzcvaS9ZSHY4aVduU240L0VtNmpJblFuajZUbG9MSmJ0M0g0Z1RCbDNsU3BIa3lFUUJUMEJJbDROZ01LdGUyU25uSHc9PQ==", {
+            headers: FOURK_HEADERS,
+            signal: AbortSignal.timeout(3000),
+          });
+          debugLogs.push({ step: "edge_greenmotors_probe", status: gmProbe.status, cf: gmProbe.headers.get("cf-mitigated") });
+        } catch (e) {
+          debugLogs.push({ step: "edge_greenmotors_probe", error: e?.message || String(e) });
+        }
+      }
+      return streams;
+    }
     const sHtml = await sRes.text();
     debugLogs.push({ step: "search_html", len: sHtml.length });
 
@@ -794,7 +849,7 @@ export async function GET(request) {
     // 4. HubCloud 4K UHD & Direct Video Scraper
     const debugLogs = [];
     try {
-      const fourKStreams = await resolve4kHubStreams({ title, year, type, season, episode, debugLogs });
+      const fourKStreams = await resolve4kHubStreams({ title, year, type, season, episode, debugLogs, probeGm: searchParams.get("debug") === "1" });
       if (fourKStreams && fourKStreams.length > 0) {
         // Place true 4K direct streams at top priority
         streams.unshift(...fourKStreams);
