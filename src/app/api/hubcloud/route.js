@@ -330,7 +330,7 @@ async function resolve4kHubStreams({ title, year, type = "movie", season = 1, ep
         episode: String(episode),
       });
       const res = await fetch(`${externalResolver.replace(/\/+$/, "")}/resolve?${q.toString()}`, {
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(9000),
       });
       if (res.ok) {
         const data = await res.json();
