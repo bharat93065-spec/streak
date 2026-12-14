@@ -164,6 +164,7 @@ export default function EmbedPlayer({
       >
         <div className="Player is-open" style={styles.playerContainer}>
           <WatchPlayer
+            isEmbed={true}
             kind={kind}
             id={cleanId}
             season={isTv ? season : null}

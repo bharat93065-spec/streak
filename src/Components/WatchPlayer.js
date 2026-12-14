@@ -234,13 +234,28 @@ export default function WatchPlayer({
   onSelectEpisode,
   onClose,
   onNext,
+  isEmbed = false,
 }) {
+  const allow4kOnEmbed =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('4k') === '1'
+  const hide4k = Boolean(isEmbed && !allow4kOnEmbed)
+  const visibleDirectServers = hide4k
+    ? DIRECT_SERVERS.filter((s) => s.id !== 'hubcloud')
+    : DIRECT_SERVERS
+  const visibleServers = hide4k
+    ? SERVERS.filter((s) => s.id !== 'hubcloud')
+    : SERVERS
+
   const [progress, setProgress] = useState({ message: 'Starting…', pct: 8, module: '' })
   const [source, setSource] = useState(null)
   const [error, setError] = useState('')
   const [chrome, setChrome] = useState(true)
   const [isPlayerPaused, setIsPlayerPaused] = useState(false)
-  const [server, setServer] = useState(() => readServer())
+  const [server, setServer] = useState(() => {
+    const s = readServer()
+    return hide4k && s === 'hubcloud' ? 'castle' : s
+  })
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
   const [serverMenuOpen, setServerMenuOpen] = useState(false)
   const [availableTracks, setAvailableTracks] = useState([])
@@ -1900,7 +1915,7 @@ export default function WatchPlayer({
                   onClick={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                 >
-                  {(isDirectMode ? DIRECT_SERVERS : sortServersByHealth(EMBED_SERVERS)).map((s) => {
+                  {(isDirectMode ? visibleDirectServers : sortServersByHealth(EMBED_SERVERS)).map((s) => {
                     const isSelected = s.id === server
                     const health = getSourceHealth(s.id)
                     const dotColor = health === 'healthy' ? '#10b981' : health === 'degraded' ? '#f59e0b' : health === 'dying' ? '#ef4444' : '#94a3b8'
@@ -2176,7 +2191,7 @@ export default function WatchPlayer({
           <div className="watchErrorServerList">
             <span>Or choose another server:</span>
             <div className="watchErrorServerChips">
-              {SERVERS.filter((s) => s.id !== 'auto').map((s) => {
+              {visibleServers.filter((s) => s.id !== 'auto').map((s) => {
                 const health = getSourceHealth(s.id)
                 const dotColor = health === 'healthy' ? '#10b981' : health === 'degraded' ? '#f59e0b' : health === 'dying' ? '#ef4444' : '#94a3b8'
                 return (
@@ -2230,7 +2245,7 @@ export default function WatchPlayer({
             tracks={availableTracks}
             currentTrack={selectedTrack}
             onSelectTrack={handleSelectTrack}
-            servers={SERVERS}
+            servers={visibleServers}
             currentServer={server}
             onSelectServer={pickServer}
             initialTime={initialTime}
