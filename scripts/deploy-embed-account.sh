@@ -27,7 +27,7 @@ restore_acct1() {
 trap restore_acct1 EXIT
 
 if [ -f "$WRANGLER_CFG" ]; then
-  cp "$WRANER_CFG" "$BACKUP_CFG"
+  cp "$WRANGLER_CFG" "$BACKUP_CFG"
   chmod 600 "$BACKUP_CFG"
   echo "[deploy-embed] Backed up primary bharat93065 Wrangler login."
 fi
