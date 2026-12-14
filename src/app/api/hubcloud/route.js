@@ -667,6 +667,22 @@ async function resolveNetMirror({ title, year, type, season = 1, episode = 1 }) 
   return null;
 }
 
+let selfHostCatalogCache = { data: null, ts: 0 };
+
+async function getSelfHostedEntry(tmdbId) {
+  const catalogUrl = process.env.SELFHOST_CATALOG_URL;
+  if (!catalogUrl || !tmdbId) return null;
+  if (!selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 5 * 60 * 1000) {
+    try {
+      const r = await fetch(catalogUrl, { signal: AbortSignal.timeout(2500) });
+      if (r.ok) {
+        selfHostCatalogCache = { data: await r.json(), ts: Date.now() };
+      }
+    } catch {}
+  }
+  return selfHostCatalogCache.data?.[String(tmdbId)] || null;
+}
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -681,13 +697,62 @@ export async function GET(request) {
       return Response.json({ ok: false, error: "Missing tmdb id or title" }, { status: 400 });
     }
 
+    // 0. Instant Self-Hosted R2 HLS Catalog lookup (if SELFHOST_CATALOG_URL is configured)
+    if (type === "movie" && tmdbId) {
+      const selfEntry = await getSelfHostedEntry(tmdbId);
+      if (selfEntry?.streams) {
+        const selfStreams = [];
+        if (selfEntry.streams["4k"]) {
+          selfStreams.push({
+            id: "hubcloud-4k",
+            name: "MOON [4K UHD] · Self-Hosted Direct",
+            server: "MOON",
+            language: "hi",
+            languageName: "Hindi + English Dual [4K UHD]",
+            quality: "4K",
+            url: selfEntry.streams["4k"],
+            rawUrl: selfEntry.streams["4k"],
+            type: "hls",
+            format: "hls",
+            subtitles: [],
+          });
+        }
+        if (selfEntry.streams["1080p"]) {
+          selfStreams.push({
+            id: "hubcloud-1080p",
+            name: "HubCloud [1080p] · Self-Hosted Direct",
+            server: "hubcloud",
+            language: "hi",
+            languageName: "Hindi + English Dual",
+            quality: "1080p",
+            url: selfEntry.streams["1080p"],
+            rawUrl: selfEntry.streams["1080p"],
+            type: "hls",
+            format: "hls",
+            subtitles: [],
+          });
+        }
+        if (selfStreams.length > 0) {
+          return Response.json(
+            { ok: true, postTitle: selfEntry.title || title || "", streams: selfStreams, fromSelfHost: true },
+            {
+              headers: {
+                "Access-Control-Allow-Origin": "*",
+                "Cache-Control": "public, max-age=300, s-maxage=900",
+              },
+            }
+          );
+        }
+      }
+    }
+
     const isFresh = searchParams.get("fresh") === "1" || searchParams.has("nocache");
     const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
     const cached = isFresh ? null : streamCache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL_HIT && cached.streams?.length) {
       const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://4k.4movie.in";
       const formattedCachedStreams = cached.streams.map((s) => {
-        if (s.quality === "4K" || s.id === "hubcloud-4k" || s.type === "fmp4") {
+        if (s.type !== "hls" && (s.quality === "4K" || s.id === "hubcloud-4k" || s.type === "fmp4")) {
           const directRaw = s.rawUrl || (s.url?.includes("/stream?url=") ? decodeURIComponent(s.url.split("/stream?url=")[1]) : s.url);
           return {
             ...s,
