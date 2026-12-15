@@ -282,12 +282,19 @@ export default function StreamPlayer({
       }
     })()
 
+    const isHlsTrack =
+      currentTrack?.type === 'hls' ||
+      currentTrack?.format === 'hls' ||
+      /\.m3u8(\?|$)/i.test(url)
+
     const is4KStream =
-      currentTrack?.quality === '4K' ||
-      (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p'))) ||
-      currentTrack?.type === 'fmp4' ||
-      currentTrack?.format === 'fmp4' ||
-      url.includes('/stream?')
+      !isHlsTrack && (
+        currentTrack?.quality === '4K' ||
+        (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p'))) ||
+        currentTrack?.type === 'fmp4' ||
+        currentTrack?.format === 'fmp4' ||
+        url.includes('/stream?')
+      )
 
     const transmuxerBase = 'https://4k.4movie.in'
     const propDurationSec = (runtime && Number(runtime) > 0) ? Math.round(Number(runtime) * 60) : 0
