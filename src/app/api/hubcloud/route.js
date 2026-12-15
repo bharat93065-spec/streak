@@ -669,18 +669,27 @@ async function resolveNetMirror({ title, year, type, season = 1, episode = 1 }) 
 
 let selfHostCatalogCache = { data: null, ts: 0 };
 
-async function getSelfHostedEntry(tmdbId) {
-  const catalogUrl = process.env.SELFHOST_CATALOG_URL;
-  if (!catalogUrl || !tmdbId) return null;
-  if (!selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 5 * 60 * 1000) {
+async function getSelfHostedEntry(tmdbId, bypassCache = false) {
+  const catalogUrl = (process.env.SELFHOST_CATALOG_URL || "").trim();
+  if (!catalogUrl || !tmdbId) return { entry: null, status: !catalogUrl ? "no-env" : "no-id" };
+  if (bypassCache || !selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 5 * 60 * 1000) {
     try {
-      const r = await fetch(catalogUrl, { signal: AbortSignal.timeout(2500) });
+      const r = await fetch(catalogUrl, {
+        headers: { "User-Agent": UA },
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      });
       if (r.ok) {
         selfHostCatalogCache = { data: await r.json(), ts: Date.now() };
+      } else {
+        return { entry: null, status: `http-${r.status}` };
       }
-    } catch {}
+    } catch (err) {
+      return { entry: null, status: `err-${err?.name || "fetch"}` };
+    }
   }
-  return selfHostCatalogCache.data?.[String(tmdbId)] || null;
+  const entry = selfHostCatalogCache.data?.[String(tmdbId)] || null;
+  return { entry, status: entry ? "hit" : "miss" };
 }
 
 export async function GET(request) {
@@ -692,14 +701,17 @@ export async function GET(request) {
     const episode = parseInt(searchParams.get("episode") || "1", 10);
     let title = (searchParams.get("title") || "").trim();
     let year = searchParams.get("year");
+    const isFresh = searchParams.get("fresh") === "1" || searchParams.has("nocache");
 
     if (!tmdbId && !title) {
       return Response.json({ ok: false, error: "Missing tmdb id or title" }, { status: 400 });
     }
 
     // 0. Instant Self-Hosted R2 HLS Catalog lookup (if SELFHOST_CATALOG_URL is configured)
+    let selfHostStatus = "skip";
     if (type === "movie" && tmdbId) {
-      const selfEntry = await getSelfHostedEntry(tmdbId);
+      const { entry: selfEntry, status } = await getSelfHostedEntry(tmdbId, isFresh);
+      selfHostStatus = status;
       if (selfEntry?.streams) {
         const selfStreams = [];
         if (selfEntry.streams["4k"]) {
@@ -707,8 +719,8 @@ export async function GET(request) {
             id: "hubcloud-4k",
             name: "MOON [4K UHD] · Self-Hosted Direct",
             server: "MOON",
-            language: "hi",
-            languageName: "Hindi + English Dual [4K UHD]",
+            language: "en",
+            languageName: "English [4K UHD]",
             quality: "4K",
             url: selfEntry.streams["4k"],
             rawUrl: selfEntry.streams["4k"],
@@ -722,8 +734,8 @@ export async function GET(request) {
             id: "hubcloud-1080p",
             name: "HubCloud [1080p] · Self-Hosted Direct",
             server: "hubcloud",
-            language: "hi",
-            languageName: "Hindi + English Dual",
+            language: "en",
+            languageName: "English [1080p]",
             quality: "1080p",
             url: selfEntry.streams["1080p"],
             rawUrl: selfEntry.streams["1080p"],
@@ -739,6 +751,7 @@ export async function GET(request) {
               headers: {
                 "Access-Control-Allow-Origin": "*",
                 "Cache-Control": "public, max-age=300, s-maxage=900",
+                "X-SelfHost-Status": selfHostStatus,
               },
             }
           );
@@ -746,7 +759,6 @@ export async function GET(request) {
       }
     }
 
-    const isFresh = searchParams.get("fresh") === "1" || searchParams.has("nocache");
     const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
     const cached = isFresh ? null : streamCache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL_HIT && cached.streams?.length) {
