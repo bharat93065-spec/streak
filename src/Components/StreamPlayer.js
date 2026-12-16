@@ -692,8 +692,8 @@ export default function StreamPlayer({
         hlsInstance.currentLevel = -1
         hlsInstance.autoLevelCapping = -1
         if (hlsInstance.config) {
-          hlsInstance.config.maxBufferSize = 30 * 1000 * 1000
-          hlsInstance.config.maxBufferLength = 30
+          hlsInstance.config.maxBufferSize = isMoonServer ? 180 * 1000 * 1000 : 80 * 1000 * 1000
+          hlsInstance.config.maxBufferLength = isMoonServer ? 60 : 45
         }
         const activeLvl = hlsInstance.currentLevel >= 0 ? hlsInstance.levels?.[hlsInstance.currentLevel] : null
         const is4kTrack = currentTrack?.quality === '4K' || (currentTrack?.name && (currentTrack.name.includes('4K') || currentTrack.name.includes('2160p')))
@@ -726,12 +726,12 @@ export default function StreamPlayer({
         hlsInstance.currentLevel = bestIdx
         hlsInstance.nextLevel = bestIdx
         if (targetHeight <= 360 && hlsInstance.config) {
-          // Data Saver mode buffer throttling
-          hlsInstance.config.maxBufferSize = 1 * 1024 * 1024
-          hlsInstance.config.maxBufferLength = 8
+          // Data Saver mode buffer cap
+          hlsInstance.config.maxBufferSize = 15 * 1024 * 1024
+          hlsInstance.config.maxBufferLength = 20
         } else if (hlsInstance.config) {
-          hlsInstance.config.maxBufferSize = 30 * 1000 * 1000
-          hlsInstance.config.maxBufferLength = 30
+          hlsInstance.config.maxBufferSize = isMoonServer ? 180 * 1000 * 1000 : 80 * 1000 * 1000
+          hlsInstance.config.maxBufferLength = isMoonServer ? 60 : 45
         }
         if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ}`
         const qSetting = artPlayer?.setting?.find?.('quality')
@@ -744,8 +744,8 @@ export default function StreamPlayer({
       // 4. For single-level streams or where native level isn't in manifest:
       if (targetHeight <= 360) {
         if (hlsInstance.config) {
-          hlsInstance.config.maxBufferSize = 1048576 // 1MB buffer cap
-          hlsInstance.config.maxBufferLength = 8 // 8 second buffer cap
+          hlsInstance.config.maxBufferSize = 15 * 1024 * 1024
+          hlsInstance.config.maxBufferLength = 20
         }
         if (artPlayer?.notice) artPlayer.notice.show = `Quality: ${targetQ} (Data Saver Active)`
         const qSetting = artPlayer?.setting?.find?.('quality')
@@ -1228,17 +1228,17 @@ export default function StreamPlayer({
               startPosition: resumePos > 2 ? resumePos : -1,
               startFragPrefetch: true,
               backBufferLength: 30,
-              maxBufferLength: 35,
-              maxMaxBufferLength: 60,
-              maxBufferSize: isMoonServer ? 120 * 1000 * 1000 : 45 * 1000 * 1000,
+              maxBufferLength: isMoonServer ? 60 : 45,
+              maxMaxBufferLength: isMoonServer ? 120 : 90,
+              maxBufferSize: isMoonServer ? 180 * 1000 * 1000 : 80 * 1000 * 1000,
               maxBufferHole: 0.5,
               nudgeOffset: 0.2,
-              nudgeMaxRetry: 6,
-              highBufferWatchdogPeriod: 2,
-              abrEwmaDefaultEstimate: 2500000,
-              fragLoadingTimeOut: isMoonServer ? 30000 : 18000,
+              nudgeMaxRetry: 8,
+              highBufferWatchdogPeriod: 3,
+              abrEwmaDefaultEstimate: 5000000,
+              fragLoadingTimeOut: isMoonServer ? 30000 : 20000,
               manifestLoadingTimeOut: 12000,
-              fragLoadingMaxRetry: 5,
+              fragLoadingMaxRetry: 8,
               fragLoadingRetryDelay: 350,
               manifestLoadingMaxRetry: 3,
             })
@@ -2387,18 +2387,19 @@ export default function StreamPlayer({
       }
 
       const stalledDuration = Date.now() - lastPlaybackProgress
-      if (stalledDuration > 7000 && !stallRecoveryAttempted) {
+      const stallRecoverMs = isMoonServer ? 12000 : 10000
+      const stallFailMs = isMoonServer ? 30000 : 22000
+      if (stalledDuration > stallRecoverMs && !stallRecoveryAttempted) {
         stallRecoveryAttempted = true
-        console.warn('[StreamPlayer] Video playback stalled for >7s, attempting buffer recovery…')
+        console.warn('[StreamPlayer] Video playback stalled, nudging HLS loader…')
         try {
           if (art?.notice) art.notice.show = 'Buffering slow — recovering stream…'
           if (hls) {
             hls.startLoad()
-            hls.recoverMediaError()
           }
         } catch {}
-      } else if (stalledDuration > 14000) {
-        console.warn('[StreamPlayer] Video playback stalled for >14s without progress, triggering fallback:', curPos)
+      } else if (stalledDuration > stallFailMs) {
+        console.warn('[StreamPlayer] Video playback stalled too long without progress, triggering fallback:', curPos)
         if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
         if (hls) {
           try { hls.destroy() } catch {}
