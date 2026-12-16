@@ -713,13 +713,17 @@ export async function GET(request) {
       const { entry: selfEntry, status } = await getSelfHostedEntry(tmdbId, isFresh);
       selfHostStatus = status;
       if (selfEntry?.streams) {
-        const edgeUrl = (raw) =>
-          raw && raw.includes(".r2.dev/")
-            ? `/api/hls-proxy?url=${encodeURIComponent(raw)}`
-            : raw;
+        const edgeUrl = (raw, alt1080) => {
+          if (!raw || !raw.includes(".r2.dev/")) return raw;
+          let u = `/api/hls-proxy?url=${encodeURIComponent(raw)}`;
+          if (alt1080 && alt1080.includes(".r2.dev/")) {
+            u += `&alt1080=${encodeURIComponent(alt1080.replace(/master\.m3u8$/, "index.m3u8"))}`;
+          }
+          return u;
+        };
         const selfStreams = [];
         if (selfEntry.streams["4k"]) {
-          const playUrl = edgeUrl(selfEntry.streams["4k"]);
+          const playUrl = edgeUrl(selfEntry.streams["4k"], selfEntry.streams["1080p"]);
           selfStreams.push({
             id: "hubcloud-4k",
             name: "MOON [4K UHD] · Self-Hosted Direct",

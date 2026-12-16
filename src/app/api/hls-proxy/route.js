@@ -1,3 +1,4 @@
+import { getRequestContext } from "@cloudflare/next-on-pages";
 import { ISO639_LANG_MAP, selectAudioTrackInTs, unwrapFakeImageTs } from "../../../lib/tsAudioSelect";
 
 export const runtime = "edge";
@@ -401,9 +402,15 @@ export async function GET(request) {
 
   if (isPlaylist) {
     const text = await upstream.text();
+    let rewritten = rewritePlaylist(text, parsed.href, audio, refererParam, audioIndex);
+    const alt1080 = searchParams.get("alt1080");
+    if (alt1080 && rewritten.includes("#EXT-X-STREAM-INF") && alt1080.includes(".m3u8")) {
+      const altProxied = proxyUrl(alt1080, audio, refererParam, audioIndex);
+      rewritten = rewritten.trimEnd() + `\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080\n${altProxied}\n`;
+    }
     headers["Content-Type"] = "application/vnd.apple.mpegurl";
     headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
-    return new Response(rewritePlaylist(text, parsed.href, audio, refererParam, audioIndex), { headers });
+    return new Response(rewritten, { headers });
   }
 
   if (isVtt || isSrt) {
@@ -477,7 +484,12 @@ export async function GET(request) {
       const cloneForCache = outRes.clone();
       const cacheHeaders = new Headers(cloneForCache.headers);
       cacheHeaders.set("Cache-Control", "public, max-age=604800, immutable");
-      edgeCache.put(edgeCacheKey, new Response(cloneForCache.body, { status: 200, headers: cacheHeaders })).catch(() => {});
+      const putPromise = edgeCache
+        .put(edgeCacheKey, new Response(cloneForCache.body, { status: 200, headers: cacheHeaders }))
+        .catch(() => {});
+      try {
+        getRequestContext()?.ctx?.waitUntil?.(putPromise);
+      } catch {}
     } catch {}
   }
   return outRes;

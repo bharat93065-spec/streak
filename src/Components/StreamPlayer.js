@@ -1966,11 +1966,11 @@ export default function StreamPlayer({
         startupWatchdog = null
       }
     }
-    const startupTimeoutMs = isMoonServer ? 25000 : 12000
+    const startupTimeoutMs = isMoonServer ? 45000 : 12000
     let startupWatchdog = setTimeout(() => {
       if (dead || hasRenderedFrame) return
       const v = art?.video
-      if (v && (v.readyState >= 2 || v.videoWidth > 0 || v.currentTime > 0)) {
+      if (v && (v.readyState >= 2 || v.videoWidth > 0 || v.currentTime > 0 || (v.buffered && v.buffered.length > 0))) {
         markFrameReady()
         return
       }
