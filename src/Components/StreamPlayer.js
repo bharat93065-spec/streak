@@ -13,7 +13,7 @@ function HlsCtor() {
 }
 
 const DIRECT_ONLY_PROXY_RE = /hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i
-const SAME_ORIGIN_ONLY_PROXY_RE = /bakayaro|nexabloom|crystaldrift|mysubsplay/i
+const SAME_ORIGIN_ONLY_PROXY_RE = /bakayaro|nexabloom|crystaldrift|mysubsplay|r2\.dev/i
 
 function isDirectOnlyProxyUrl(u) {
   return typeof u === 'string' && DIRECT_ONLY_PROXY_RE.test(u)
@@ -1129,7 +1129,7 @@ export default function StreamPlayer({
 
                 const attemptNextWorker = (failedCode) => {
                   const p = getPool()
-                  if (!p || !isProxyUrl(context?.url)) return false
+                  if (!p || !isProxyUrl(context?.url) || isSameOriginOnlyProxyUrl(context?.url)) return false
                   try {
                     const curOrigin = new URL(context.url, window.location.origin).origin
                     triedOrigins.add(curOrigin)
@@ -1464,7 +1464,11 @@ export default function StreamPlayer({
               if (pool && (src.includes('/api/hls-proxy') || src.includes('.workers.dev/hls-proxy'))) {
                 const parsed = new URL(src, window.location.origin)
                 const isWorkerUrl = parsed.origin.includes('.workers.dev')
-                if (isWorkerUrl && src.includes('myhls_mps')) {
+                if (isSameOriginOnlyProxyUrl(src)) {
+                  if (parsed.origin !== window.location.origin) {
+                    nativeSrc = pool.rewriteUrl(src, window.location.origin)
+                  }
+                } else if (isWorkerUrl && src.includes('myhls_mps')) {
                   nativeSrc = pool.rewriteUrl(src, fallbackApiOrigin)
                 } else if (isWorkerUrl && pool.isDead(parsed.origin)) {
                   const healthy = pool.getHealthy(parsed.origin)

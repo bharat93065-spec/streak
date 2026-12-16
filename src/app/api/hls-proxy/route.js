@@ -348,6 +348,26 @@ export async function GET(request) {
   const audioIndex = searchParams.get("audioIndex");
 
   const rangeHeader = request.headers.get("range");
+  const isR2SegmentCacheable =
+    targetLower.includes("r2.dev") &&
+    !rangeHeader &&
+    !targetLower.includes(".m3u8") &&
+    (targetLower.includes(".m4s") || targetLower.includes(".mp4"));
+  const edgeCache = isR2SegmentCacheable && typeof caches !== "undefined" ? caches.default : null;
+  const edgeCacheKey = edgeCache ? new Request(parsed.href, { method: "GET" }) : null;
+  if (edgeCache && edgeCacheKey) {
+    try {
+      const hit = await edgeCache.match(edgeCacheKey);
+      if (hit) {
+        const hitHeaders = new Headers(hit.headers);
+        hitHeaders.set("Access-Control-Allow-Origin", "*");
+        hitHeaders.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+        hitHeaders.set("X-R2-Edge-Cache", "HIT");
+        return new Response(hit.body, { status: hit.status, headers: hitHeaders });
+      }
+    } catch {}
+  }
+
   const upstream = await fetchUpstream(parsed.href, {
     referer: searchParams.get("referer"),
     range: rangeHeader || undefined,
@@ -451,5 +471,14 @@ export async function GET(request) {
     return new Response(upstream.body, { status: 206, headers });
   }
 
-  return new Response(upstream.body, { status: upstream.status, headers });
+  const outRes = new Response(upstream.body, { status: upstream.status, headers });
+  if (edgeCache && edgeCacheKey && upstream.ok) {
+    try {
+      const cloneForCache = outRes.clone();
+      const cacheHeaders = new Headers(cloneForCache.headers);
+      cacheHeaders.set("Cache-Control", "public, max-age=604800, immutable");
+      edgeCache.put(edgeCacheKey, new Response(cloneForCache.body, { status: 200, headers: cacheHeaders })).catch(() => {});
+    } catch {}
+  }
+  return outRes;
 }
