@@ -1230,13 +1230,13 @@ export default function StreamPlayer({
               backBufferLength: 30,
               maxBufferLength: 35,
               maxMaxBufferLength: 60,
-              maxBufferSize: 45 * 1000 * 1000,
+              maxBufferSize: isMoonServer ? 120 * 1000 * 1000 : 45 * 1000 * 1000,
               maxBufferHole: 0.5,
               nudgeOffset: 0.2,
               nudgeMaxRetry: 6,
               highBufferWatchdogPeriod: 2,
               abrEwmaDefaultEstimate: 2500000,
-              fragLoadingTimeOut: 18000,
+              fragLoadingTimeOut: isMoonServer ? 30000 : 18000,
               manifestLoadingTimeOut: 12000,
               fragLoadingMaxRetry: 5,
               fragLoadingRetryDelay: 350,
@@ -1962,6 +1962,7 @@ export default function StreamPlayer({
         startupWatchdog = null
       }
     }
+    const startupTimeoutMs = isMoonServer ? 25000 : 12000
     let startupWatchdog = setTimeout(() => {
       if (dead || hasRenderedFrame) return
       const v = art?.video
@@ -1972,7 +1973,7 @@ export default function StreamPlayer({
       console.warn('[StreamPlayer] Startup black-screen timeout')
       try { hls?.destroy() } catch {}
       reportFatalOnce({ type: 'STARTUP_TIMEOUT', message: 'Stream timed out before video frame rendered' })
-    }, 6000)
+    }, startupTimeoutMs)
     art.__startupWatchdog = startupWatchdog
 
     // Keep Artplayer responsive to mobile orientation changes, fullscreen toggles, and window resizes
