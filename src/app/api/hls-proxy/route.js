@@ -96,6 +96,7 @@ function rewritePlaylist(text, sourceUrl, audio, referer, audioIndex) {
 async function fetchUpstream(url, extra = {}) {
   const origin = new URL(url).origin;
   const isNoRefererTarget =
+    url.includes("r2.dev") ||
     url.includes("hitv") ||
     url.includes("akm-cdn") ||
     url.includes("devcorp") ||
@@ -128,11 +129,12 @@ async function fetchUpstream(url, extra = {}) {
     if (extra.range) headers.Range = extra.range;
 
     try {
+      const isR2Target = url.includes("r2.dev");
       last = await fetch(url, {
         headers,
         redirect: "follow",
-        signal: AbortSignal.timeout(12000),
-        ...(!extra.range ? { cf: { cacheTtl: 3600, cacheEverything: true } } : {}),
+        signal: AbortSignal.timeout(isR2Target ? 25000 : 12000),
+        ...(!extra.range ? { cf: { cacheTtl: isR2Target ? 604800 : 3600, cacheEverything: true } } : {}),
       });
       if (last.ok || last.status === 206) return last;
     } catch {
@@ -209,6 +211,7 @@ export async function GET(request) {
   const targetLower = target.toLowerCase();
   const isMedia =
     targetLower.includes(".m3u8") ||
+    targetLower.includes(".m4s") ||
     targetLower.includes(".ts") ||
     targetLower.includes(".mp4") ||
     targetLower.includes(".mkv") ||
@@ -254,6 +257,7 @@ export async function GET(request) {
 
   // Prevent forwarding token-locked / IP-bound hosts (CinePro / .space / Hitv / CB / Direct) to external workers
   const isTokenLocked =
+    targetLower.includes("r2.dev") ||
     targetLower.includes("hitv") ||
     targetLower.includes("devcorp") ||
     targetLower.includes("onetouch") ||
@@ -410,9 +414,10 @@ export async function GET(request) {
   headers["Content-Type"] = isFakeImageTs
     ? "video/mp2t"
     : (upstream.headers.get("content-type") || (isMp4 ? "video/mp4" : (isWebm ? "video/webm" : (isMkv ? "video/x-matroska" : "video/mp2t"))));
-  headers["Cache-Control"] = isDirectVideo
-    ? "public, max-age=3600, s-maxage=3600"
-    : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
+  headers["Cache-Control"] =
+    isDirectVideo && !targetLower.includes("r2.dev") && !parsed.pathname.endsWith(".m4s")
+      ? "public, max-age=3600, s-maxage=3600"
+      : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
   // Unwrap PNG/image-disguised TS segments or select PMT audio tracks on genuine HLS segments
   const needsTsBuffer = !isDirectVideo && isMpegTs && (Boolean(audio || audioIndex != null) || upCt.includes("image/png") || targetLower.includes("planetaryodyssey"));

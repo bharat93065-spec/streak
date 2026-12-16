@@ -713,8 +713,13 @@ export async function GET(request) {
       const { entry: selfEntry, status } = await getSelfHostedEntry(tmdbId, isFresh);
       selfHostStatus = status;
       if (selfEntry?.streams) {
+        const edgeUrl = (raw) =>
+          raw && raw.includes(".r2.dev/")
+            ? `/api/hls-proxy?url=${encodeURIComponent(raw)}`
+            : raw;
         const selfStreams = [];
         if (selfEntry.streams["4k"]) {
+          const playUrl = edgeUrl(selfEntry.streams["4k"]);
           selfStreams.push({
             id: "hubcloud-4k",
             name: "MOON [4K UHD] · Self-Hosted Direct",
@@ -722,7 +727,7 @@ export async function GET(request) {
             language: "en",
             languageName: "English [4K UHD]",
             quality: "4K",
-            url: selfEntry.streams["4k"],
+            url: playUrl,
             rawUrl: selfEntry.streams["4k"],
             type: "hls",
             format: "hls",
@@ -730,6 +735,7 @@ export async function GET(request) {
           });
         }
         if (selfEntry.streams["1080p"]) {
+          const playUrl = edgeUrl(selfEntry.streams["1080p"]);
           selfStreams.push({
             id: "hubcloud-1080p",
             name: "HubCloud [1080p] · Self-Hosted Direct",
@@ -737,7 +743,7 @@ export async function GET(request) {
             language: "en",
             languageName: "English [1080p]",
             quality: "1080p",
-            url: selfEntry.streams["1080p"],
+            url: playUrl,
             rawUrl: selfEntry.streams["1080p"],
             type: "hls",
             format: "hls",
