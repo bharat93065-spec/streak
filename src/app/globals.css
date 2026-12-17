@@ -33,6 +33,8 @@ body::before {
     inset: 0;
     z-index: -1;
     pointer-events: none;
+    contain: strict;
+    transform: translate3d(0, 0, 0);
     background:
         radial-gradient(ellipse 85% 60% at 50% 8%, rgba(229, 9, 20, 0.24) 0%, rgba(127, 29, 29, 0.12) 45%, transparent 78%),
         radial-gradient(circle at 85% 88%, rgba(229, 9, 20, 0.14) 0%, transparent 50%),
@@ -124,17 +126,16 @@ a {
     -webkit-backdrop-filter: none;
     border-bottom: none;
     box-shadow: none;
-    transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                background-image 0.3s ease,
-                backdrop-filter 0.3s ease,
-                box-shadow 0.3s ease;
+    transform: translate3d(0, 0, 0);
+    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.25s ease;
 }
 .elianGridHeader.is-scrolled {
-    background-color: rgba(8, 10, 15, 0.45);
-    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.12) 100%);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+    background-color: rgba(7, 8, 12, 0.72);
+    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.14) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
 }
 
 .elianNavGridContainer {
@@ -665,9 +666,9 @@ a {
         justify-content: center !important;
         gap: 3px !important;
         padding: 4px 6px !important;
-        background: rgba(14, 15, 23, 0.88) !important;
-        backdrop-filter: blur(28px) saturate(190%) !important;
-        -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+        background: rgba(12, 13, 20, 0.92) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
         border: 1px solid rgba(255, 255, 255, 0.14) !important;
         border-radius: 14px !important;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75),
@@ -1130,8 +1131,7 @@ a {
 /* ---- Rails ---- */
 .homeRail {
     margin: 0 0 2.8rem;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 290px;
+    contain: layout style;
 }
 .homeRailHead {
     display: flex;
@@ -1369,7 +1369,8 @@ a {
     object-fit: cover;
     background: #161616;
     border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
     transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
 }
 .cardPlay {
@@ -1456,7 +1457,7 @@ a {
     aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
     display: block;
 }
 .movieCard.is-landscape.is-skel {
@@ -2487,6 +2488,7 @@ a {
 .titleBlock {
     margin: 0 0 4vh;
     padding: 0;
+    contain: layout style;
 }
 .titleBlock h2 {
     margin: 0 0 10px;
@@ -9545,6 +9547,7 @@ html.winter-theme .brandLogoText {
     z-index: 40;
     overflow: hidden;
     contain: strict;
+    transform: translate3d(0, 0, 0);
 }
 
 @keyframes winterSnowFall {
@@ -9599,8 +9602,7 @@ html.winter-theme .moviesBtnPlay {
 }
 
 .winterRailSection {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 290px;
+    contain: layout style;
 }
 
 .winterRailSection .trendingHead h2 {

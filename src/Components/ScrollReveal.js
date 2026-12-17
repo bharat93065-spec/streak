@@ -16,74 +16,11 @@ function attachRowFade(el) {
 
 export default function ScrollReveal() {
   useEffect(() => {
-    // On mobile devices, reveal all elements immediately without IntersectionObserver or translateY animations for fluid 60fps scrolling
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      document.querySelectorAll(SELECTOR).forEach((el) => {
-        el.classList.add('rv-on')
-      })
-      return
-    }
-
-    let io = null
-
-    const reveal = (el) => {
-      if (el.dataset.rv === '1') return
-      el.dataset.rv = '1'
-      el.classList.add('rv')
-      // subtle stagger among siblings
-      try {
-        const sibs = [...el.parentElement.children].filter((c) =>
-          c.matches(SELECTOR)
-        )
-        const i = Math.max(0, sibs.indexOf(el))
-        el.style.transitionDelay = `${Math.min(i, 8) * 45}ms`
-      } catch {
-        /* ignore */
-      }
-      io?.observe(el)
-    }
-
-    io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add('rv-on')
-            io?.unobserve(e.target)
-          }
-        })
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
-    )
-
-    const pendingNodes = new Set()
-    let rafId = null
-    const flushReveal = () => {
-      rafId = null
-      pendingNodes.forEach((node) => {
-        if (!node.isConnected) return
-        if (node.matches?.(SELECTOR)) reveal(node)
-        node.querySelectorAll?.(SELECTOR).forEach(reveal)
-      })
-      pendingNodes.clear()
-    }
-    const queueScan = (mutations) => {
-      let hasNew = false
-      for (const m of mutations) {
-        for (const n of m.addedNodes) {
-          if (n.nodeType === 1) {
-            pendingNodes.add(n)
-            hasNew = true
-          }
-        }
-      }
-      if (!hasNew || rafId) return
-      rafId = requestAnimationFrame(flushReveal)
-    }
-
-    document.querySelectorAll(SELECTOR).forEach(reveal)
-
-    const mo = new MutationObserver(queueScan)
-    mo.observe(document.body, { childList: true, subtree: true })
+    // Keep vertical scrolling free of MutationObserver scans, stagger delays,
+    // and mid-scroll GPU layer promotions across desktop and mobile alike.
+    document.querySelectorAll(SELECTOR).forEach((el) => {
+      el.classList.add('rv-on')
+    })
 
     // Temporary field diagnostic: visit ?scrolldbg to overlay live row
     // metrics (scrollWidth vs clientWidth, touch-action, UA). Remove after
@@ -118,9 +55,6 @@ export default function ScrollReveal() {
     }
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId)
-      io.disconnect()
-      mo.disconnect()
       if (dbgTimer) window.clearInterval(dbgTimer)
     }
   }, [])

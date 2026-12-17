@@ -241,13 +241,22 @@ export default function Header() {
     const [surpriseOpen, setSurpriseOpen] = useState(false)
 
     useEffect(() => {
-        const handleScroll = () => {
+        let rafId = 0
+        const syncScroll = () => {
+            rafId = 0
             const isScrolled = window.scrollY > 15
             setScrolled((prev) => (prev !== isScrolled ? isScrolled : prev))
         }
+        const handleScroll = () => {
+            if (rafId) return
+            rafId = window.requestAnimationFrame(syncScroll)
+        }
         window.addEventListener('scroll', handleScroll, { passive: true })
-        handleScroll()
-        return () => window.removeEventListener('scroll', handleScroll)
+        syncScroll()
+        return () => {
+            window.removeEventListener('scroll', handleScroll)
+            if (rafId) window.cancelAnimationFrame(rafId)
+        }
     }, [])
 
     // Global keyboard listener for Cmd+K / Ctrl+K and /
