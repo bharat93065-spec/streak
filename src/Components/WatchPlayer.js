@@ -1089,6 +1089,7 @@ export default function WatchPlayer({
         if (title) q.set('title', title)
         if (year) q.set('year', String(year))
         q.set('key', 'streak_stream_secret_2026')
+        q.set('v', '2')
 
         // 1. Prefer same-origin /api/hubcloud first (uses updated 4k.4movie.in resolver directly), fallback to RESOLVER_API_ORIGIN
         let hubData = null

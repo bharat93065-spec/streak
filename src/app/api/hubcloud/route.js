@@ -672,7 +672,7 @@ let selfHostCatalogCache = { data: null, ts: 0 };
 async function getSelfHostedEntry(tmdbId, bypassCache = false) {
   const catalogUrl = (process.env.SELFHOST_CATALOG_URL || "https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev/catalog.json").trim();
   if (!catalogUrl || !tmdbId) return { entry: null, status: !catalogUrl ? "no-env" : "no-id" };
-  if (bypassCache || !selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 5 * 60 * 1000) {
+  if (bypassCache || !selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 60 * 1000) {
     try {
       const r = await fetch(catalogUrl, {
         headers: { "User-Agent": UA },
@@ -760,7 +760,7 @@ export async function GET(request) {
             {
               headers: {
                 "Access-Control-Allow-Origin": "*",
-                "Cache-Control": "public, max-age=300, s-maxage=900",
+                "Cache-Control": "public, max-age=60, s-maxage=120",
                 "X-SelfHost-Status": selfHostStatus,
               },
             }
