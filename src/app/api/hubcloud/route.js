@@ -670,7 +670,7 @@ async function resolveNetMirror({ title, year, type, season = 1, episode = 1 }) 
 let selfHostCatalogCache = { data: null, ts: 0 };
 
 async function getSelfHostedEntry(tmdbId, bypassCache = false) {
-  const catalogUrl = (process.env.SELFHOST_CATALOG_URL || "").trim();
+  const catalogUrl = (process.env.SELFHOST_CATALOG_URL || "https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev/catalog.json").trim();
   if (!catalogUrl || !tmdbId) return { entry: null, status: !catalogUrl ? "no-env" : "no-id" };
   if (bypassCache || !selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 5 * 60 * 1000) {
     try {
