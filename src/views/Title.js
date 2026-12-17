@@ -285,6 +285,12 @@ export default function Title({ kind, id: propId, initialData = null }) {
   const backdrop = info?.backdrop_path ? `${WIDE}${info.backdrop_path}` : poster
   const logoSrc = logo ? `${ORIGINAL}${logo}` : ''
   const seasons = info?.number_of_seasons || 0
+  const runtimeLabel = info?.runtime
+    ? info.runtime >= 60
+      ? `${Math.floor(info.runtime / 60)}h ${info.runtime % 60}m`
+      : `${info.runtime}m`
+    : ''
+  const genresLabel = info?.genres?.length ? info.genres.slice(0, 3).map((g) => g.name).join(' · ') : ''
 
   function nextEpisode(s, e) {
     if (!isTv || !info) return null
@@ -322,17 +328,42 @@ export default function Title({ kind, id: propId, initialData = null }) {
               {info?.status && isTv && <p className="titleKicker">{info.status}</p>}
               {info?.tagline && <p className="titleTagline">{info.tagline}</p>}
 
-              <p className="titleFacts">
-                {vote && <span className="titleFactsScore"><Icon name="star" className="ic-star" /> {vote}</span>}
+              <div className="titleFacts">
+                {vote && (
+                  <span className="titleFactsScore">
+                    <Icon name="star" className="ic-star" /> {vote}
+                  </span>
+                )}
                 {year && <span>{year}</span>}
-                {lang && <span>{lang}</span>}
-                {info?.runtime ? <span>{info.runtime}m</span> : null}
-                {isTv && seasons ? <span>{seasons} season{seasons > 1 ? 's' : ''}</span> : null}
-              </p>
-
-              {!!info?.genres?.length && (
-                <p className="titleGenreLine">{info.genres.map((g) => g.name).join(' · ')}</p>
-              )}
+                {runtimeLabel && (
+                  <>
+                    <span className="titleFactDot" aria-hidden="true">·</span>
+                    <span>{runtimeLabel}</span>
+                  </>
+                )}
+                {isTv && seasons ? (
+                  <>
+                    <span className="titleFactDot" aria-hidden="true">·</span>
+                    <span>{seasons} season{seasons > 1 ? 's' : ''}</span>
+                  </>
+                ) : null}
+                {genresLabel && (
+                  <>
+                    <span className="titleFactDot" aria-hidden="true">·</span>
+                    <span>{genresLabel}</span>
+                  </>
+                )}
+                {lang && (
+                  <>
+                    <span className="titleFactDot" aria-hidden="true">·</span>
+                    <span>{lang}</span>
+                  </>
+                )}
+                <span className="titleSpecBadges">
+                  <span className="titleSpecBadge">4K</span>
+                  <span className="titleSpecBadge">CC</span>
+                </span>
+              </div>
 
               {info?.overview && <p className="titleOverview">{info.overview}</p>}
 
@@ -360,7 +391,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
                   onClick={toggleLibrary}
                   aria-label={saved ? 'Remove from My List' : 'Add to My List'}
                 >
-                  <Icon name={saved ? 'check' : 'bookmark'} /> {saved ? 'In Watchlist' : 'Add to List'}
+                  <Icon name={saved ? 'check' : 'plus'} /> {saved ? 'Watchlisted' : 'Watchlist'}
                 </button>
                 <button
                   type="button"
@@ -369,7 +400,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
                   aria-label="Share & Beam to Phone"
                   title="Share & Beam to Phone"
                 >
-                  <Icon name="share" /> Share
+                  <Icon name="share" />
                 </button>
               </div>
             </div>

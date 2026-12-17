@@ -2270,9 +2270,9 @@ a {
 .titleHero {
     position: relative;
     min-height: 62vh;
-    margin: 0 0 4vh;
+    margin: 0 0 3.2vh;
     background-size: cover;
-    background-position: center 15%;
+    background-position: center 20%;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -2282,14 +2282,14 @@ a {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(180deg, #000000d0 0%, #00000059 30%, #00000059 50%, #000000b3 80%, #000 100%);
+    background: linear-gradient(180deg, rgba(9, 9, 12, 0.72) 0%, rgba(9, 9, 12, 0.18) 34%, rgba(9, 9, 12, 0.45) 62%, #000000 100%);
     pointer-events: none;
 }
 .titleHeroScrimSide {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(90deg, #000000b3 0%, #00000066 26%, transparent 58%);
+    background: linear-gradient(90deg, rgba(9, 9, 12, 0.85) 0%, rgba(9, 9, 12, 0.42) 34%, transparent 65%);
     pointer-events: none;
 }
 .titleHeroScrimBottom {
@@ -2297,41 +2297,41 @@ a {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 16vh;
+    height: 18vh;
     z-index: 1;
-    background: linear-gradient(180deg, transparent, #000 95%);
+    background: linear-gradient(180deg, transparent, #000000 94%);
     pointer-events: none;
 }
 .titleHeroCopy {
     position: relative;
     z-index: 2;
     padding: 0 var(--gutter);
-    margin-bottom: 3.2vh;
-    max-width: 36rem;
+    margin-bottom: 3vh;
+    max-width: 40rem;
 }
 .titleHeroLogo {
     display: block;
-    max-width: min(72vw, 22rem);
+    max-width: min(74vw, 24rem);
     max-height: 13vh;
     width: auto;
     height: auto;
     object-fit: contain;
     object-position: left bottom;
-    filter: drop-shadow(0 6px 18px #000a);
-    margin: 0 0 1.4vh;
+    filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.75));
+    margin: 0 0 1.6vh;
 }
 .titleHeroTitleFallback {
     margin: 0 0 1.4vh;
     font-family: var(--font-display);
-    font-size: 2.1rem;
-    font-weight: 700;
-    letter-spacing: 0;
-    line-height: 1.08;
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.06;
     text-shadow: 0 8px 24px #000;
 }
 .titleKicker {
     margin: 0 0 0.6vh;
-    color: #ff9d5c;
+    color: #fbbf24;
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.14em;
@@ -2339,8 +2339,8 @@ a {
     text-shadow: 0 2px 6px #000c;
 }
 .titleTagline {
-    margin: 0 0 0.8vh;
-    color: #d9d9d9;
+    margin: 0 0 1vh;
+    color: rgba(255, 255, 255, 0.76);
     font-size: 0.88rem;
     font-style: italic;
     text-shadow: 0 2px 6px #000c;
@@ -2349,15 +2349,48 @@ a {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1.1vh;
+    gap: 8px;
     margin: 0.4vh 0 0;
-    color: #d9d9d9;
-    font-size: 0.82rem;
-    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.84rem;
+    font-weight: 500;
     text-shadow: 0 2px 6px #000c;
 }
+.titleFactDot {
+    color: rgba(255, 255, 255, 0.38);
+}
 .titleFactsScore {
-    color: #ffd166;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: rgba(251, 191, 36, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    color: #fcd34d;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-shadow: none;
+}
+.titleSpecBadges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 2px;
+}
+.titleSpecBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    text-shadow: none;
 }
 .titleGenreLine {
     margin: 0.6vh 0 0;
@@ -2372,16 +2405,17 @@ a {
     -webkit-box-orient: vertical;
     overflow: hidden;
     margin: 1.4vh 0 0;
-    color: #e2e2e2;
+    color: rgba(255, 255, 255, 0.78);
     font-size: 0.92rem;
-    line-height: 1.5;
+    line-height: 1.55;
     text-shadow: 0 2px 10px #000c;
 }
 .titleActs {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.2vh;
-    margin-top: 2vh;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2.2vh;
     position: relative;
     z-index: 50;
 }
@@ -2390,28 +2424,42 @@ a {
     border: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.8vh;
-    padding: 1.2vh 2.2vh;
-    border-radius: 0.7vh;
-    font-weight: 800;
-    font-size: 0.95rem;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 22px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.92rem;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
     position: relative;
     z-index: 60;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .titlePlay {
-    background: #fff;
-    color: #111;
+    background: #ffffff;
+    color: #09090b;
+    padding: 0 26px;
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.16);
+}
+.titlePlay:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px rgba(255, 255, 255, 0.24);
 }
 .titleList {
-    background: #ffffff26;
-    backdrop-filter: blur(8px);
-    color: #fff;
-    border: 1px solid #ffffff33;
-    font-weight: 700;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-weight: 600;
+}
+.titleList:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: translateY(-1px);
 }
 .titleList:disabled {
     opacity: 0.6;
@@ -6349,47 +6397,48 @@ body:has(:fullscreen) .HeaderNav {
    ========================================================================== */
 .castScroll {
     display: flex;
-    gap: 14px;
+    gap: 18px;
     overflow-x: auto;
     padding: 6px var(--gutter) 16px;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
 }
 .castCard {
-    flex: 0 0 130px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 12px 10px;
+    flex: 0 0 auto;
+    min-width: 165px;
+    max-width: 225px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    padding: 6px 14px 6px 6px;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    text-align: center;
-    gap: 10px;
+    text-align: left;
+    gap: 12px;
     cursor: pointer;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     scroll-snap-align: start;
     outline: none;
 }
 .castCard:hover {
-    transform: translateY(-4px);
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(229, 9, 20, 0.45);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(229, 9, 20, 0.2);
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.14);
 }
 .castAvatar {
-    width: 76px;
-    height: 76px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     overflow: hidden;
     background: #1c1c24;
-    border: 2px solid rgba(255, 255, 255, 0.14);
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
     flex-shrink: 0;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     transition: border-color 0.2s ease;
 }
 .castCard:hover .castAvatar {
-    border-color: #e50914;
+    border-color: rgba(255, 255, 255, 0.65);
 }
 .castAvatar img {
     width: 100%;
@@ -6401,19 +6450,19 @@ body:has(:fullscreen) .HeaderNav {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    width: 100%;
+    min-width: 0;
 }
 .castActorName {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: #fff;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #ffffff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .castCharacterName {
-    font-size: 0.72rem;
-    color: #94a3b8;
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.52);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -7051,22 +7100,23 @@ body:has(:fullscreen) .HeaderNav {
 .titleActs .titleShareBtn {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 10px 20px;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     color: #fff;
-    font-size: 0.88rem;
-    font-weight: 600;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .titleActs .titleShareBtn:hover {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(229, 9, 20, 0.5);
-    box-shadow: 0 0 16px rgba(229, 9, 20, 0.3);
-    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.36);
+    transform: translateY(-1px);
 }
 .titleActs .titleList.is-saved {
     background: rgba(16, 185, 129, 0.2);
