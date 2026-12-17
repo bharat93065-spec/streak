@@ -367,9 +367,12 @@ export default function RootLayout({ children }) {
           if (/bakayaro|nexabloom|crystaldrift|mysubsplay/i.test(url)) {
             return origFetch.apply(this, arguments);
           }
-          if (/hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i.test(url)) {
+          if (/hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev|r2\.dev/i.test(url)) {
             if (url.indexOf(API_ORIGIN) === -1 && typeof window !== 'undefined' && window.location.origin !== API_ORIGIN) {
-              return origFetch.call(window, API_ORIGIN + url.slice(hlsIdx), init).catch(function(){
+              return origFetch.call(window, API_ORIGIN + url.slice(hlsIdx), init).then(function(res){
+                if (res && res.status >= 500) return origFetch.call(window, input, init);
+                return res;
+              }).catch(function(){
                 return origFetch.call(window, input, init);
               });
             }
@@ -377,6 +380,28 @@ export default function RootLayout({ children }) {
           }
           var restHls = url.slice(hlsIdx + 14);
           return fetchWithFailover(restHls, true, init);
+        }
+
+        // Route frontend API calls (/api/tmdb, /api/hubcloud, /api/castle, etc.) through bharatbansal584 4movie-api backend first
+        if (typeof window !== 'undefined' && window.location.origin !== API_ORIGIN && url.indexOf(API_ORIGIN) === -1 && url.indexOf('.workers.dev') === -1) {
+          var apiPath = '';
+          if (url.indexOf('/api/') === 0) {
+            apiPath = url;
+          } else if (url.indexOf(window.location.origin + '/api/') === 0) {
+            apiPath = url.slice(window.location.origin.length);
+          }
+          if (apiPath && /^\/api\/(tmdb|hubcloud|castle|cb|mars|jupiter|intro|subtitles|embed\/probe|analytics)(\/|\?|$)/.test(apiPath)) {
+            var selfArgs = arguments;
+            var selfCtx = this;
+            return origFetch.call(window, API_ORIGIN + apiPath, init).then(function(res){
+              if (res && (res.status >= 500 || res.status === 404)) {
+                return origFetch.apply(selfCtx, selfArgs);
+              }
+              return res;
+            }).catch(function(){
+              return origFetch.apply(selfCtx, selfArgs);
+            });
+          }
         }
 
         // Intercept any worker proxy URL; skip known-dead 429 workers immediately & failover on 429/5xx

@@ -13,7 +13,8 @@ function HlsCtor() {
 }
 
 const DIRECT_ONLY_PROXY_RE = /hitv|devcorp|onetouch|akm-cdn|hakunaymatata|netmirror|bcdnxw|stellarconductornexus|hscow\.com|fcxmb\.com|planetaryodyssey|flixcloud|aoneroom|xin-cdn|vidrock|imgcdn|workers\.dev/i
-const SAME_ORIGIN_ONLY_PROXY_RE = /bakayaro|nexabloom|crystaldrift|mysubsplay|r2\.dev/i
+const SAME_ORIGIN_ONLY_PROXY_RE = /bakayaro|nexabloom|crystaldrift|mysubsplay/i
+const EDGE_API_ONLY_PROXY_RE = /r2\.dev/i
 
 function isDirectOnlyProxyUrl(u) {
   return typeof u === 'string' && DIRECT_ONLY_PROXY_RE.test(u)
@@ -21,6 +22,10 @@ function isDirectOnlyProxyUrl(u) {
 
 function isSameOriginOnlyProxyUrl(u) {
   return typeof u === 'string' && SAME_ORIGIN_ONLY_PROXY_RE.test(u)
+}
+
+function isEdgeApiOnlyProxyUrl(u) {
+  return typeof u === 'string' && EDGE_API_ONLY_PROXY_RE.test(u)
 }
 
 function srtToVtt(raw) {
@@ -1099,6 +1104,10 @@ export default function StreamPlayer({
                       if (parsed.origin !== window.location.origin) {
                         context.url = pool.rewriteUrl(context.url, window.location.origin)
                       }
+                    } else if (isEdgeApiOnlyProxyUrl(context.url)) {
+                      if (parsed.origin !== fallbackOrigin) {
+                        context.url = pool.rewriteUrl(context.url, fallbackOrigin)
+                      }
                     } else if (targetIsWorker && targetIsMyHls) {
                       context.url = pool.rewriteUrl(context.url, fallbackOrigin)
                     } else if (targetIsWorker && pool.isDead(parsed.origin)) {
@@ -1133,6 +1142,15 @@ export default function StreamPlayer({
                   try {
                     const curOrigin = new URL(context.url, window.location.origin).origin
                     triedOrigins.add(curOrigin)
+                    if (isEdgeApiOnlyProxyUrl(context.url)) {
+                      if (typeof window !== 'undefined' && curOrigin !== window.location.origin && !triedOrigins.has(window.location.origin)) {
+                        triedOrigins.add(window.location.origin)
+                        context.url = p.rewriteUrl(context.url, window.location.origin)
+                        super.load(context, config, wrappedCallbacks)
+                        return true
+                      }
+                      return false
+                    }
                     if (failedCode === 429 || failedCode >= 500 || failedCode === 0) {
                       p.markDead(curOrigin)
                     }
@@ -1467,6 +1485,10 @@ export default function StreamPlayer({
                 if (isSameOriginOnlyProxyUrl(src)) {
                   if (parsed.origin !== window.location.origin) {
                     nativeSrc = pool.rewriteUrl(src, window.location.origin)
+                  }
+                } else if (isEdgeApiOnlyProxyUrl(src)) {
+                  if (parsed.origin !== fallbackApiOrigin) {
+                    nativeSrc = pool.rewriteUrl(src, fallbackApiOrigin)
                   }
                 } else if (isWorkerUrl && src.includes('myhls_mps')) {
                   nativeSrc = pool.rewriteUrl(src, fallbackApiOrigin)

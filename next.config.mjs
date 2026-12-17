@@ -11,6 +11,17 @@ const nextConfig = {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 86400,
   },
+  async headers() {
+    const cdnHeaders = [
+      { key: 'CDN-Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' },
+      { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' },
+    ];
+    return [
+      { source: '/movie/:path*', headers: cdnHeaders },
+      { source: '/tv/:path*', headers: cdnHeaders },
+      { source: '/embed/:path*', headers: cdnHeaders },
+    ];
+  },
   serverExternalPackages: [
     "playwright",
     "playwright-core",

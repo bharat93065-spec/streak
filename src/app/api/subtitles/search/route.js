@@ -143,13 +143,15 @@ async function stremio(imdb, kind, season, episode) {
   return out;
 }
 
+const CORS = { "Access-Control-Allow-Origin": "*" };
+
 export async function GET(request) {
   const { searchParams: sp } = new URL(request.url);
   const kind = sp.get("kind") === "tv" ? "tv" : "movie";
   const id = sp.get("id");
   const season = sp.get("season");
   const episode = sp.get("episode");
-  if (!id) return Response.json({ tracks: [] }, { status: 400 });
+  if (!id) return Response.json({ tracks: [] }, { status: 400, headers: CORS });
 
   const imdb = await imdbId(kind, id);
   const [os, wz, st] = await Promise.all([
@@ -158,5 +160,5 @@ export async function GET(request) {
     stremio(imdb, kind, season, episode),
   ]);
   const tracks = bestByLang([...os, ...wz, ...st]);
-  return Response.json({ tracks, count: tracks.length });
+  return Response.json({ tracks, count: tracks.length }, { headers: CORS });
 }
