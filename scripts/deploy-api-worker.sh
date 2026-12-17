@@ -17,7 +17,7 @@ if [ -z "$TMDB_KEY" ]; then
 fi
 
 restore_acct1() {
-  rm -f "$ROOT_DIR/node_modules/.cache/wrangler/pages.json"
+  rm -rf "$ROOT_DIR/node_modules/.cache/wrangler" "$ROOT_DIR/.wrangler/cache" /tmp/.wrangler/cache
   if [ -f "$BACKUP_CFG" ]; then
     cp "$BACKUP_CFG" "$WRANGLER_CFG"
     rm -f "$BACKUP_CFG"
@@ -25,6 +25,8 @@ restore_acct1() {
   fi
 }
 trap restore_acct1 EXIT
+
+rm -rf "$ROOT_DIR/node_modules/.cache/wrangler" "$ROOT_DIR/.wrangler/cache" /tmp/.wrangler/cache
 
 if [ -f "$WRANGLER_CFG" ]; then
   cp "$WRANGLER_CFG" "$BACKUP_CFG"
@@ -45,6 +47,12 @@ echo "$WHOAMI_OUT"
 if echo "$WHOAMI_OUT" | grep -qi "bharat93065@gmail.com"; then
   echo "Error: Still logged into bharat93065@gmail.com instead of bharatbansal584@gmail.com. Aborting deploy."
   exit 1
+fi
+
+ACCOUNT_ID="$(echo "$WHOAMI_OUT" | grep -oE '[0-9a-f]{32}' | head -n 1 || true)"
+if [ -n "$ACCOUNT_ID" ]; then
+  export CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID"
+  echo "[deploy-api] Using Cloudflare Account ID: $CLOUDFLARE_ACCOUNT_ID"
 fi
 
 echo "[deploy-api] Ensuring Cloudflare Pages project '$PROJECT_NAME' exists..."
