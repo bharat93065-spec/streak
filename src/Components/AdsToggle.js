@@ -17,6 +17,7 @@ export default function AdsToggle() {
   const [adsOn, setAdsOn] = useState(() => !readIsAdsOff())
   const [toast, setToast] = useState('')
   const toastTimeoutRef = useRef(null)
+  const pendingOffCleanupRef = useRef(null)
 
   // Initialize and synchronize state from persistent storage
   useEffect(() => {
@@ -65,6 +66,7 @@ export default function AdsToggle() {
     window.addEventListener('4movie:ads-changed', handleAdsChanged)
     return () => {
       window.removeEventListener('4movie:ads-changed', handleAdsChanged)
+      pendingOffCleanupRef.current?.()
     }
   }, [])
 
@@ -77,44 +79,110 @@ export default function AdsToggle() {
     }, 2400)
   }, [])
 
+  const commitAdsOff = useCallback(() => {
+    // Turn ads OFF -> temporary session-only (no permanent 1-year cookie or localStorage)
+    try {
+      localStorage.removeItem('4movie_ads_off')
+      sessionStorage.setItem('4movie_session_init', '1')
+      sessionStorage.setItem('4movie_ads_off', '1')
+      // Pure session cookie: omitting max-age and expires discards it when browser session closes
+      document.cookie = '4movie_ads_off=1; path=/; SameSite=Lax'
+    } catch {}
+    setAdsOn(false)
+    showFeedback('Ads Free enabled (session only)')
+
+    // Unregister any lingering service workers from ad networks
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister())
+      }).catch(() => {})
+    }
+
+    // Remove any injected ad scripts or elements immediately
+    if (typeof document !== 'undefined') {
+      const adElements = document.querySelectorAll(
+        'script[src*="roxyfervid"], [id*="profiton"]'
+      )
+      adElements.forEach((el) => el.remove())
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('4movie:ads-changed', { detail: { enabled: false } })
+    )
+
+    // Clean reload ensures all in-memory third-party listeners and timers are fully destroyed
+    setTimeout(() => {
+      window.location.reload()
+    }, 350)
+  }, [showFeedback])
+
   const setAdsEnabled = (enable) => {
     if (enable === adsOn) return
     if (!enable) {
-      // Turn ads OFF -> temporary session-only (no permanent 1-year cookie or localStorage)
-      try {
-        localStorage.removeItem('4movie_ads_off')
-        sessionStorage.setItem('4movie_session_init', '1')
-        sessionStorage.setItem('4movie_ads_off', '1')
-        // Pure session cookie: omitting max-age and expires discards it when browser session closes
-        document.cookie = '4movie_ads_off=1; path=/; SameSite=Lax'
-      } catch {}
-      setAdsOn(false)
-      showFeedback('Ads Free enabled (session only)')
+      if (pendingOffCleanupRef.current) return
+      showFeedback('Activating Ads Free…')
 
-      // Unregister any lingering service workers from ad networks
-      if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          regs.forEach((r) => r.unregister())
-        }).catch(() => {})
+      // Defer setting 4movie_ads_off=1 and reloading so Profiton's mobile touch/click ad
+      // listeners can trigger cleanly without being blocked by layout.js [AdBlock] or cut off by reload.
+      let finished = false
+      let sawHidden = false
+      let fallbackTimer = null
+      let hiddenWaitTimer = null
+
+      const cleanup = () => {
+        if (fallbackTimer) clearTimeout(fallbackTimer)
+        if (hiddenWaitTimer) clearTimeout(hiddenWaitTimer)
+        document.removeEventListener('visibilitychange', onVis)
+        window.removeEventListener('focus', onFocus)
+        window.removeEventListener('blur', onBlur)
+        pendingOffCleanupRef.current = null
       }
 
-      // Remove any injected ad scripts or elements immediately
-      if (typeof document !== 'undefined') {
-        const adElements = document.querySelectorAll(
-          'script[src*="roxyfervid"], [id*="profiton"]'
-        )
-        adElements.forEach((el) => el.remove())
+      const finish = () => {
+        if (finished) return
+        finished = true
+        cleanup()
+        commitAdsOff()
       }
 
-      window.dispatchEvent(
-        new CustomEvent('4movie:ads-changed', { detail: { enabled: false } })
-      )
+      const onVis = () => {
+        if (document.hidden) {
+          sawHidden = true
+          if (fallbackTimer) {
+            clearTimeout(fallbackTimer)
+            fallbackTimer = null
+          }
+          // Safety cap if user returns via another path or browser delays visible event
+          if (!hiddenWaitTimer) {
+            hiddenWaitTimer = setTimeout(finish, 15000)
+          }
+        } else if (sawHidden) {
+          setTimeout(finish, 250)
+        }
+      }
 
-      // Clean reload ensures all in-memory third-party listeners and timers are fully destroyed
-      setTimeout(() => {
-        window.location.reload()
-      }, 350)
+      const onFocus = () => {
+        if (sawHidden) {
+          setTimeout(finish, 250)
+        }
+      }
+
+      const onBlur = () => {
+        if (fallbackTimer) clearTimeout(fallbackTimer)
+        fallbackTimer = setTimeout(() => {
+          if (!document.hidden) finish()
+        }, 1200)
+      }
+
+      pendingOffCleanupRef.current = cleanup
+      document.addEventListener('visibilitychange', onVis)
+      window.addEventListener('focus', onFocus)
+      window.addEventListener('blur', onBlur)
+
+      // Allow Profiton ~1.5s to open its mobile popunder/tabup before enabling ad-block & reloading
+      fallbackTimer = setTimeout(finish, 1500)
     } else {
+      pendingOffCleanupRef.current?.()
       // Turn ads back ON
       try {
         localStorage.removeItem('4movie_ads_off')
@@ -166,9 +234,7 @@ export default function AdsToggle() {
           role="tab"
           aria-selected={!adsOn}
           className={`adsSegmentTab ${!adsOn ? 'is-active' : ''}`}
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
+          onClick={() => {
             setAdsEnabled(false)
           }}
           title="Ads Free mode"
