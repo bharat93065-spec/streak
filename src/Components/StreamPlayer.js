@@ -37,24 +37,40 @@ function srtToVtt(raw) {
   return `WEBVTT\n\n${text}\n`
 }
 
+function normalizeSubUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return rawUrl
+  // dl.opensubtitles.org blocks datacenter/edge IPs with 401/403; Stremio mirrors the same file IDs over CORS-friendly Cloudflare CDN.
+  const osMatch = rawUrl.match(/^https?:\/\/dl\.opensubtitles\.org\/.*\/file\/(\d+)/i)
+  if (osMatch?.[1]) {
+    return `https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/${osMatch[1]}`
+  }
+  return rawUrl
+}
+
 async function loadSub(url) {
   if (!url || url.startsWith('blob:') || url.startsWith('data:')) return url
+  const effectiveUrl = normalizeSubUrl(url)
   try {
     let r = null
-    if (!url.includes('/api/subtitles?')) {
+    if (!effectiveUrl.includes('/api/subtitles?')) {
       try {
-        r = await fetch(`/api/subtitles?url=${encodeURIComponent(url)}`, {
+        r = await fetch(`/api/subtitles?url=${encodeURIComponent(effectiveUrl)}`, {
           signal: AbortSignal.timeout(5000),
         })
       } catch {}
     }
     if (!r || !r.ok) {
       try {
+        r = await fetch(effectiveUrl, { signal: AbortSignal.timeout(3500) })
+      } catch {}
+    }
+    if ((!r || !r.ok) && effectiveUrl !== url) {
+      try {
         r = await fetch(url, { signal: AbortSignal.timeout(3500) })
       } catch {}
     }
     if (!r || !r.ok) {
-      const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(url)}`
+      const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(effectiveUrl)}`
       r = await fetch(proxyUrl, { signal: AbortSignal.timeout(5000) })
     }
     if (r && r.ok) {
@@ -67,7 +83,7 @@ async function loadSub(url) {
   } catch {
     /* fallback to original url */
   }
-  return url
+  return effectiveUrl
 }
 
 const LANG_NAME = {
