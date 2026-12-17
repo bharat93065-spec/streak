@@ -6,7 +6,6 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import ContinueWatchingRail from '../Components/ContinueWatchingRail'
-import ChristmasRail from '../Components/ChristmasRail'
 import FranchiseHubRail from '../Components/FranchiseHubRail'
 import RegionalTrendingRail from '../Components/RegionalTrendingRail'
 
@@ -713,7 +712,6 @@ export default function Home() {
         )}
 
         <ContinueWatchingRail />
-        <ChristmasRail />
         <Rail title="Top 10" items={top10} ranked skeleton priority />
         <RegionalTrendingRail />
         <Rail
