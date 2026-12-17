@@ -7953,7 +7953,7 @@ body:has(:fullscreen) .HeaderNav {
 .moviesPage {
     min-height: 100vh;
     padding-bottom: 60px;
-    background: #0a0a0e;
+    background: transparent;
     overflow-x: hidden;
 }
 
@@ -7967,7 +7967,7 @@ body:has(:fullscreen) .HeaderNav {
     justify-content: flex-end;
     overflow: hidden;
     margin-bottom: 24px;
-    background: #0a0a0e;
+    background: transparent;
 }
 
 .moviesHeroBg {
@@ -7987,7 +7987,7 @@ body:has(:fullscreen) .HeaderNav {
     left: 0;
     right: 0;
     height: 90px;
-    background: linear-gradient(180deg, rgba(10, 10, 14, 0.65) 0%, transparent 100%);
+    background: linear-gradient(180deg, rgba(5, 5, 7, 0.52) 0%, transparent 100%);
     pointer-events: none;
     z-index: 1;
 }
@@ -7997,9 +7997,9 @@ body:has(:fullscreen) .HeaderNav {
     inset: 0;
     background: linear-gradient(
         90deg,
-        rgba(10, 10, 14, 0.95) 0%,
-        rgba(10, 10, 14, 0.82) 28%,
-        rgba(10, 10, 14, 0.35) 55%,
+        rgba(5, 5, 7, 0.9) 0%,
+        rgba(5, 5, 7, 0.72) 28%,
+        rgba(5, 5, 7, 0.3) 55%,
         transparent 75%
     );
     pointer-events: none;
@@ -8014,8 +8014,8 @@ body:has(:fullscreen) .HeaderNav {
     height: 120px;
     background: linear-gradient(
         0deg,
-        #0a0a0e 0%,
-        rgba(10, 10, 14, 0.8) 35%,
+        rgba(5, 5, 7, 0.92) 0%,
+        rgba(5, 5, 7, 0.62) 35%,
         transparent 100%
     );
     pointer-events: none;
