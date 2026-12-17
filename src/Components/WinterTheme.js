@@ -41,7 +41,7 @@ export default function WinterTheme() {
     return () => mq?.removeEventListener?.('change', sync)
   }, [])
 
-  const flakes = useMemo(() => buildFlakes(isMobile ? 8 : 14), [isMobile])
+  const flakes = useMemo(() => buildFlakes(isMobile ? 6 : 10), [isMobile])
   const bulbCount = isMobile ? 10 : 16
 
   if (!enabled) return null
@@ -69,7 +69,6 @@ export default function WinterTheme() {
                 left: `${leftPct}%`,
                 top: `${topPx}px`,
                 backgroundColor: col,
-                boxShadow: `0 0 5px ${col}`,
               }}
             />
           )
