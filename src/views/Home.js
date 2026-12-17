@@ -6,8 +6,6 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import ContinueWatchingRail from '../Components/ContinueWatchingRail'
-import FranchiseHubRail from '../Components/FranchiseHubRail'
-import RegionalTrendingRail from '../Components/RegionalTrendingRail'
 
 const API = '/api/tmdb'
 const IMG = 'https://image.tmdb.org/t/p/w500'
@@ -715,14 +713,12 @@ export default function Home() {
 
         <ContinueWatchingRail />
         <Rail title="Top 10" items={top10} ranked skeleton priority />
-        <RegionalTrendingRail />
         <Rail
           title="In theaters"
           href="/browse?type=movie&sort=popularity.desc"
           items={trending}
           skeleton
         />
-        <FranchiseHubRail />
         <Rail title="My List" href="/list" items={myList} />
         <div ref={belowFoldRef} aria-hidden="true" />
         <Rail title="Top rated movies" href="/browse?type=movie&sort=vote_average.desc" items={popular} skeleton />
