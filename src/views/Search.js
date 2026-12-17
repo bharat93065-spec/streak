@@ -504,6 +504,7 @@ export default function Search() {
                       img={item.img}
                       title={item.title}
                       vote={item.vote}
+                      releaseDate={item.releaseDate}
                       show={item.type === 'tv' ? 'true' : 'false'}
                     />
                   ))}
@@ -553,6 +554,7 @@ export default function Search() {
                       img={item.img}
                       title={item.title}
                       vote={item.vote}
+                      releaseDate={item.releaseDate}
                       show={item.type === 'tv' ? 'true' : 'false'}
                     />
                   ))}

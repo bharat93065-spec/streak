@@ -24,7 +24,12 @@ const PROFILE_SM = 'https://image.tmdb.org/t/p/w185'
 function posters(results) {
   return (results || [])
     .filter((r) => r.poster_path && !r.adult)
-    .map((r) => ({ img: r.poster_path, id: r.id, title: r.title || r.name || '' }))
+    .map((r) => ({
+      img: r.poster_path,
+      id: r.id,
+      title: r.title || r.name || '',
+      releaseDate: r.release_date || r.first_air_date || '',
+    }))
 }
 
 export default function Title({ kind, id: propId, initialData = null }) {
@@ -471,7 +476,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
             </div>
             <div className="trendingScroll">
               {recom.map((m) => (
-                <MovieCard key={`r-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} title={m.title} />
+                <MovieCard key={`r-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} title={m.title} releaseDate={m.releaseDate} />
               ))}
             </div>
           </section>
@@ -493,7 +498,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
             </div>
             <div className="trendingScroll">
               {similar.map((m) => (
-                <MovieCard key={`s-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} title={m.title} />
+                <MovieCard key={`s-${m.id}`} img={m.img} id={m.id} show={isTv ? 'true' : undefined} title={m.title} releaseDate={m.releaseDate} />
               ))}
             </div>
           </section>

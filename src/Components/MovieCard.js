@@ -3,10 +3,13 @@ import React, { useMemo } from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
 import { computeMatchScore } from '../lib/matchScore'
+import { isNewRelease } from '../lib/newRelease'
 
-function Card({ img, id, show, rank, title, vote, landscape = false, priority = false }) {
+function Card({ img, id, show, rank, title, vote, releaseDate, landscape = false, priority = false }) {
   const label = title ? `Watch ${title}` : 'Open title'
   const matchPct = useMemo(() => computeMatchScore(vote || 7.5, [], id), [vote, id])
+  const isNew = useMemo(() => isNewRelease(releaseDate), [releaseDate])
+  const newStrip = isNew ? <span className="cardNewStrip">NEW RELEASE</span> : null
 
   if (!img || /null/.test(String(img))) {
     if (!id) return null
@@ -14,7 +17,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
       <Link
         href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
         prefetch={false}
-        className={`movieCard has-no-poster ${landscape ? 'is-landscape' : ''}`}
+        className={`movieCard has-no-poster ${landscape ? 'is-landscape' : ''} ${isNew ? 'has-new-release' : ''}`}
         aria-label={label}
         draggable={false}
       >
@@ -22,6 +25,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
           <Icon name="film" />
           <span className="cardPlaceholderTitle">{title || 'Watch'}</span>
         </div>
+        {newStrip}
         <span className="cardMatchBadge">{matchPct}% Match</span>
         <span className="cardPlay" aria-hidden="true">
           <Icon name="play" />
@@ -36,7 +40,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
       <Link
         href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
         prefetch={false}
-        className="movieCard is-landscape"
+        className={`movieCard is-landscape ${isNew ? 'has-new-release' : ''}`}
         aria-label={label}
         draggable={false}
       >
@@ -59,6 +63,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
         />
         <div className="cardBackdropScrim" aria-hidden="true" />
         {title && <span className="cardBackdropTitle">{title}</span>}
+        {newStrip}
         <span className="cardMatchBadge">{matchPct}% Match</span>
         <span className="cardPlay" aria-hidden="true">
           <Icon name="play" />
@@ -72,7 +77,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
     <Link
       href={`/${show === 'true' || show === true ? 'tv' : 'movie'}/${id}`}
       prefetch={false}
-      className="movieCard"
+      className={`movieCard ${isNew ? 'has-new-release' : ''}`}
       aria-label={label}
       draggable={false}
     >
@@ -93,6 +98,7 @@ function Card({ img, id, show, rank, title, vote, landscape = false, priority = 
           }
         }}
       />
+      {newStrip}
       <span className="cardMatchBadge">{matchPct}% Match</span>
       <span className="cardPlay" aria-hidden="true">
         <Icon name="play" />

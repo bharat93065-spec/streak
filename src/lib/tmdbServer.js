@@ -14,6 +14,7 @@ function trimPosterList(results, limit = 20) {
       img: r.poster_path,
       id: r.id,
       title: r.title || r.name || '',
+      releaseDate: r.release_date || r.first_air_date || '',
     }))
 }
 

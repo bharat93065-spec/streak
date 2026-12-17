@@ -424,6 +424,7 @@ export async function fetchCollectionSSR(collection) {
         img: r.poster_path || r.backdrop_path,
         title: r.title || r.name || '',
         vote: r.vote_average ?? null,
+        releaseDate: r.release_date || r.first_air_date || '',
         show: collection.kind === 'tv' ? 'true' : 'false',
       })
     }

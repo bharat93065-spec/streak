@@ -33,6 +33,7 @@ function mapCards(results) {
       title: r.title || r.name || '',
       vote: r.vote_average,
       year: String(r.release_date || '').slice(0, 4),
+      releaseDate: r.release_date || '',
       overview: r.overview || '',
       show: false,
     }))
@@ -157,6 +158,7 @@ const MovieRail = React.memo(function MovieRail({ title, href, items, ranked, sk
                   rank={ranked ? i + 1 : undefined}
                   title={m.title}
                   vote={m.vote}
+                  releaseDate={m.releaseDate}
                   landscape
                   priority={i < 4}
                 />

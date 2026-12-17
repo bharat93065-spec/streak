@@ -98,6 +98,7 @@ export function normalizeCard(r) {
     show: isTV ? 'true' : 'false',
     type: isTV ? 'tv' : 'movie',
     year: String(r.release_date || r.first_air_date || '').slice(0, 4),
+    releaseDate: r.release_date || r.first_air_date || '',
     overview: r.overview || '',
     popularity: r.popularity || 0,
   }

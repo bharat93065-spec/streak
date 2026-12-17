@@ -40,6 +40,7 @@ export default function CollectionPage({
             img: r.poster_path || r.backdrop_path,
             title: r.title || r.name || '',
             vote: r.vote_average ?? null,
+            releaseDate: r.release_date || r.first_air_date || '',
             show: isTv ? 'true' : 'false',
           }))
 
@@ -116,6 +117,7 @@ export default function CollectionPage({
                 show={m.show}
                 title={m.title}
                 vote={m.vote}
+                releaseDate={m.releaseDate}
               />
             ))}
           </section>

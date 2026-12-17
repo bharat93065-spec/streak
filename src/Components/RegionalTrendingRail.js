@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
+import { isNewRelease } from '../lib/newRelease'
 
 const API = '/api/tmdb'
 
@@ -21,7 +22,7 @@ function getCachedRegion(regionId) {
   if (regionalCache.has(regionId)) return regionalCache.get(regionId)
   if (typeof window === 'undefined') return null
   try {
-    const raw = localStorage.getItem(`4movie_reg_${regionId}`) || sessionStorage.getItem(`4movie_regional_${regionId}`)
+    const raw = localStorage.getItem(`4movie_reg_v2_${regionId}`)
     if (raw) {
       const parsed = JSON.parse(raw)
       const list = Array.isArray(parsed) ? parsed : (parsed && Date.now() - (parsed.ts || 0) < REGION_CACHE_TTL_MS ? parsed.items : null)
@@ -38,7 +39,7 @@ function saveCachedRegion(regionId, data) {
   regionalCache.set(regionId, data)
   if (typeof window === 'undefined') return
   try {
-    localStorage.setItem(`4movie_reg_${regionId}`, JSON.stringify({ ts: Date.now(), items: data }))
+    localStorage.setItem(`4movie_reg_v2_${regionId}`, JSON.stringify({ ts: Date.now(), items: data }))
   } catch {}
 }
 
@@ -95,6 +96,7 @@ export default function RegionalTrendingRail() {
               img: `https://image.tmdb.org/t/p/w342${poster}`,
               vote: x.vote_average ? Number(x.vote_average).toFixed(1) : '',
               year: String(x.release_date || x.first_air_date || '').slice(0, 4),
+              releaseDate: x.release_date || x.first_air_date || '',
             }
           })
         saveCachedRegion(activeRegion, parsed)
@@ -206,6 +208,9 @@ export default function RegionalTrendingRail() {
                       <span className="regionalVoteBadge">
                         <Icon name="star" size={11} /> {item.vote}
                       </span>
+                    )}
+                    {isNewRelease(item.releaseDate) && (
+                      <span className="cardNewStrip">NEW RELEASE</span>
                     )}
                   </Link>
                   <Link href={href} prefetch={false} className="regionalTitleLink" title={item.title}>

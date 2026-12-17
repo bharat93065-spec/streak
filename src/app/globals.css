@@ -1487,6 +1487,44 @@ a {
         font-size: 0.8rem;
     }
 }
+
+.cardNewStrip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(90deg, #b91c1c 0%, #e50914 50%, #b91c1c 100%);
+    color: #ffffff;
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    text-transform: uppercase;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    z-index: 4;
+}
+.movieCard.is-landscape.has-new-release .cardBackdropTitle {
+    bottom: 26px;
+}
+.movieCard.has-new-release .cardMatchBadge {
+    bottom: 26px;
+}
+@media (max-width: 640px) {
+    .cardNewStrip {
+        height: 17px;
+        font-size: 0.52rem;
+        letter-spacing: 0.11em;
+    }
+    .movieCard.is-landscape.has-new-release .cardBackdropTitle {
+        bottom: 22px;
+    }
+}
 @media (min-width: 640px) {
     .movieCard.is-landscape {
         width: 280px;

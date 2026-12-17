@@ -47,6 +47,7 @@ function mapTVCards(results) {
       title: r.name || r.title || '',
       vote: r.vote_average,
       year: String(r.first_air_date || '').slice(0, 4),
+      releaseDate: r.first_air_date || '',
       overview: r.overview || '',
       show: true,
     }))
@@ -171,6 +172,7 @@ const TVRail = React.memo(function TVRail({ title, href, items, ranked, skeleton
                   rank={ranked ? i + 1 : undefined}
                   title={m.title}
                   vote={m.vote}
+                  releaseDate={m.releaseDate}
                   landscape
                   priority={i < 4}
                 />

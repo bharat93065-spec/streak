@@ -62,6 +62,7 @@ function cards(results) {
       id: r.id,
       title: r.title || r.name || '',
       show: r.media_type ? r.media_type === 'tv' : undefined,
+      releaseDate: r.release_date || r.first_air_date || '',
     }))
 }
 
@@ -191,6 +192,7 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
                   show={show || m.show ? 'true' : undefined}
                   rank={ranked ? i + 1 : undefined}
                   title={m.title}
+                  releaseDate={m.releaseDate}
                   landscape
                   priority={priority && i < 4}
                 />
@@ -201,7 +203,7 @@ const Rail = React.memo(function Rail({ title, href, items, show, large, ranked,
   )
 })
 
-const HOME_CACHE_KEY = '4movie_home_cache_v4'
+const HOME_CACHE_KEY = '4movie_home_cache_v5'
 const HOME_CACHE_TTL_MS = 30 * 60 * 1000
 let memoryCache = null
 

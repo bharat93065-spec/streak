@@ -125,6 +125,7 @@ function toCards(results) {
       id: r.id,
       title: r.title || r.name || '',
       vote: r.vote_average,
+      releaseDate: r.release_date || r.first_air_date || '',
       show: r.media_type ? (r.media_type === 'tv' ? 'true' : 'false') : undefined,
     }))
 }
@@ -765,6 +766,7 @@ export default function Explore() {
                   show={isShow}
                   title={m.title}
                   vote={m.vote}
+                  releaseDate={m.releaseDate}
                 />
               )
             })}
