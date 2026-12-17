@@ -869,6 +869,70 @@ export default function WatchPlayer({
     return trackUrl
   }
 
+  function mergeUniqueSubtitles(existing = [], incoming = []) {
+    const seen = new Set()
+    const out = []
+    for (const s of [...(existing || []), ...(incoming || [])]) {
+      if (!s?.url || seen.has(s.url)) continue
+      seen.add(s.url)
+      out.push(s)
+    }
+    return out
+  }
+
+  const resolvedSubsRef = useRef({ key: '', tracks: [] })
+  const currentMediaKey = `${kind === 'tv' ? 'tv' : 'movie'}:${id}:${curSeason || ''}:${curEpisode || ''}`
+  const getCachedSubtitles = () =>
+    resolvedSubsRef.current.key === currentMediaKey ? resolvedSubsRef.current.tracks : []
+
+  useEffect(() => {
+    if (!id) return
+    let cancelled = false
+    const mediaKind = kind === 'tv' ? 'tv' : 'movie'
+    const mediaKey = currentMediaKey
+    if (resolvedSubsRef.current.key !== mediaKey) {
+      resolvedSubsRef.current = { key: mediaKey, tracks: [] }
+    }
+
+    async function loadMediaSubtitles() {
+      let tracks = []
+      try {
+        tracks = await resolveSubtitles({
+          kind: mediaKind,
+          id,
+          season: curSeason,
+          episode: curEpisode,
+        })
+      } catch {}
+
+      if ((!tracks || !tracks.length) && typeof fetch === 'function') {
+        try {
+          const q = new URLSearchParams({ kind: mediaKind, id: String(id) })
+          if (mediaKind === 'tv' && curSeason && curEpisode) {
+            q.set('season', String(curSeason))
+            q.set('episode', String(curEpisode))
+          }
+          const res = await fetch(`/api/subtitles/search?${q.toString()}`)
+          if (res.ok) {
+            const data = await res.json()
+            if (Array.isArray(data?.tracks)) tracks = data.tracks
+          }
+        } catch {}
+      }
+
+      if (cancelled || !tracks?.length) return
+      resolvedSubsRef.current = { key: mediaKey, tracks }
+      setSource((prev) =>
+        prev ? { ...prev, subtitles: mergeUniqueSubtitles(prev.subtitles, tracks) } : prev
+      )
+    }
+
+    loadMediaSubtitles()
+    return () => {
+      cancelled = true
+    }
+  }, [kind, id, curSeason, curEpisode])
+
   function handleSelectTrack(track) {
     if (track?.languageName && track.language !== 'und') {
       preferredLangRef.current = track.languageName
@@ -894,7 +958,7 @@ export default function WatchPlayer({
     setSource((prev) => ({
       type: isDirectVid ? 'video' : 'hls',
       url: trackUrl,
-      subtitles: track.subtitles || prev?.subtitles || [],
+      subtitles: mergeUniqueSubtitles(track.subtitles, prev?.subtitles?.length ? prev.subtitles : getCachedSubtitles()),
       module: { name: track.name },
     }))
   }
@@ -1460,7 +1524,7 @@ export default function WatchPlayer({
         setSource({
           type: isDirectVid ? 'video' : 'hls',
           url: primary.url,
-          subtitles: primary.subtitles || [],
+          subtitles: mergeUniqueSubtitles(primary.subtitles, getCachedSubtitles()),
           module: { name: primary.name },
         })
         setProgress({ message: 'Stream ready!', pct: 100 })

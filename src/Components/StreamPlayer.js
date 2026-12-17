@@ -41,9 +41,18 @@ async function loadSub(url) {
   if (!url || url.startsWith('blob:') || url.startsWith('data:')) return url
   try {
     let r = null
-    try {
-      r = await fetch(url, { signal: AbortSignal.timeout(3500) })
-    } catch {}
+    if (!url.includes('/api/subtitles?')) {
+      try {
+        r = await fetch(`/api/subtitles?url=${encodeURIComponent(url)}`, {
+          signal: AbortSignal.timeout(5000),
+        })
+      } catch {}
+    }
+    if (!r || !r.ok) {
+      try {
+        r = await fetch(url, { signal: AbortSignal.timeout(3500) })
+      } catch {}
+    }
     if (!r || !r.ok) {
       const proxyUrl = `/api/hls-proxy?url=${encodeURIComponent(url)}`
       r = await fetch(proxyUrl, { signal: AbortSignal.timeout(5000) })
@@ -51,7 +60,9 @@ async function loadSub(url) {
     if (r && r.ok) {
       const text = await r.text()
       const vtt = srtToVtt(text)
-      return URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }))
+      if (vtt) {
+        return URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }))
+      }
     }
   } catch {
     /* fallback to original url */
@@ -137,6 +148,7 @@ export default function StreamPlayer({
   const lastTimeRef = useRef(initialTime || 0)
   const lastTitleRef = useRef(title)
   const uploadedSubsRef = useRef([])
+  const asyncSubsHandlerRef = useRef(null)
   const currentTrackRef = useRef(currentTrack)
   useEffect(() => {
     currentTrackRef.current = currentTrack
@@ -325,8 +337,8 @@ export default function StreamPlayer({
     const isHls = !isDirectVideoFile && (/\.m3u8(\?|$)/i.test(url) || url.includes('m3u8') || url.includes('/hls-proxy'))
     // VENUS and regular servers are treated strictly as regular streaming (no external player overlay)
     setMkvAppNotice(false)
-    const rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
-    const englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
+    let rawSubs = (subtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
+    let englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
 
     if (typeof Artplayer !== 'undefined') {
       Artplayer.SETTING_WIDTH = 280
@@ -385,6 +397,8 @@ export default function StreamPlayer({
     const activeCustomSub = uploadedSubsRef.current?.[0]
     let activeSubTooltip = activeCustomSub ? activeCustomSub.name : (englishSub ? (englishSub.label || 'English') : 'Off')
     let currentSelectedSubUrl = activeCustomSub ? activeCustomSub.url : (englishSub?.url || '')
+    let selectedRawSubUrl = activeCustomSub ? activeCustomSub.url : (englishSub?.url || '')
+    let userSelectedOff = false
 
     const subFileInput = typeof document !== 'undefined' ? document.createElement('input') : null
     if (subFileInput) {
@@ -435,6 +449,8 @@ export default function StreamPlayer({
 
         activeSubTooltip = shortName
         currentSelectedSubUrl = blobUrl
+        selectedRawSubUrl = blobUrl
+        userSelectedOff = false
 
         const newCustom = {
           name: shortName,
@@ -491,7 +507,7 @@ export default function StreamPlayer({
             title: lbl,
             rawUrl: t.url,
             url: t.url,
-            default: !selectedUrl && !customs.length ? t === englishSub : t.url === selectedUrl,
+            default: !selectedUrl && !customs.length ? t === englishSub : (t.url === selectedUrl || (selectedRawSubUrl && t.url === selectedRawSubUrl)),
           }
         }),
       ]
@@ -511,9 +527,13 @@ export default function StreamPlayer({
         if (!item.url && !item.rawUrl) {
           if (art) art.subtitle.show = false
           currentSelectedSubUrl = ''
+          selectedRawSubUrl = ''
+          userSelectedOff = true
           activeSubTooltip = 'Off'
           return 'Off'
         }
+        userSelectedOff = false
+        selectedRawSubUrl = item.rawUrl || item.url
         if (art) {
           art.subtitle.show = true
           let subUrl = item.url
@@ -2115,12 +2135,43 @@ export default function StreamPlayer({
       }
     } else if (englishSub?.url) {
       loadSub(englishSub.url).then((subUrl) => {
-        if (!dead && art && subUrl) {
+        if (!dead && art && subUrl && !userSelectedOff) {
           art.subtitle.switch(subUrl, { name: englishSub.label || 'English', type: 'vtt' })
           art.subtitle.show = true
           if (subUrl.startsWith('blob:')) blobs.push(subUrl)
         }
       }).catch(() => {})
+    }
+
+    asyncSubsHandlerRef.current = (nextSubtitles) => {
+      if (dead || !art) return
+      const nextRaw = (nextSubtitles || []).filter((s) => s?.url && !/\.zip(\?|$)/i.test(s.url))
+      if (
+        nextRaw.length === rawSubs.length &&
+        nextRaw.every((t, i) => t.url === rawSubs[i]?.url)
+      ) {
+        return
+      }
+      rawSubs = nextRaw
+      englishSub = rawSubs.find((t) => /en/i.test(t.lang || t.label)) || rawSubs[0]
+
+      const hasCustom = Boolean(uploadedSubsRef.current?.length)
+      if (!hasCustom && !userSelectedOff && !currentSelectedSubUrl && englishSub?.url) {
+        currentSelectedSubUrl = englishSub.url
+        selectedRawSubUrl = englishSub.url
+        activeSubTooltip = englishSub.label || 'English'
+        updateSubtitlesSetting(currentSelectedSubUrl)
+        const targetEng = englishSub
+        loadSub(targetEng.url).then((subUrl) => {
+          if (!dead && art && subUrl && !userSelectedOff && selectedRawSubUrl === targetEng.url) {
+            art.subtitle.switch(subUrl, { name: targetEng.label || 'English', type: 'vtt' })
+            art.subtitle.show = true
+            if (subUrl.startsWith('blob:')) blobs.push(subUrl)
+          }
+        }).catch(() => {})
+      } else {
+        updateSubtitlesSetting(currentSelectedSubUrl)
+      }
     }
 
     let lastReportedSec = -1
@@ -2591,11 +2642,18 @@ export default function StreamPlayer({
         el.current.innerHTML = ''
       }
 
+      asyncSubsHandlerRef.current = null
       artRef.current = null
       setArtPlayerEl(null)
       blobs.forEach((b) => URL.revokeObjectURL(b))
     }
   }, [url])
+
+  // Dynamically update Artplayer Subtitles selector & default English track when async subtitles arrive
+  useEffect(() => {
+    asyncSubsHandlerRef.current?.(subtitles)
+  }, [subtitles])
+
   // Dynamically update timeline highlight markers on Artplayer scrubber when TheIntroDB data arrives
   useEffect(() => {
     if (!artRef.current) return
