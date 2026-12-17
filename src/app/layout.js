@@ -390,17 +390,25 @@ export default function RootLayout({ children }) {
           } else if (url.indexOf(window.location.origin + '/api/') === 0) {
             apiPath = url.slice(window.location.origin.length);
           }
-          if (apiPath && /^\/api\/(tmdb|hubcloud|castle|cb|mars|jupiter|intro|subtitles|embed\/probe|analytics)(\/|\?|$)/.test(apiPath)) {
-            var selfArgs = arguments;
-            var selfCtx = this;
-            return origFetch.call(window, API_ORIGIN + apiPath, init).then(function(res){
-              if (res && (res.status >= 500 || res.status === 404)) {
+          if (apiPath) {
+            var segs = apiPath.split('?')[0].split('/');
+            var apiName = segs[2];
+            var isRoutedApi = (apiName === 'embed' && segs[3] === 'probe') ||
+              apiName === 'tmdb' || apiName === 'hubcloud' || apiName === 'castle' ||
+              apiName === 'cb' || apiName === 'mars' || apiName === 'jupiter' ||
+              apiName === 'intro' || apiName === 'subtitles' || apiName === 'analytics';
+            if (isRoutedApi) {
+              var selfArgs = arguments;
+              var selfCtx = this;
+              return origFetch.call(window, API_ORIGIN + apiPath, init).then(function(res){
+                if (res && (res.status >= 500 || res.status === 404)) {
+                  return origFetch.apply(selfCtx, selfArgs);
+                }
+                return res;
+              }).catch(function(){
                 return origFetch.apply(selfCtx, selfArgs);
-              }
-              return res;
-            }).catch(function(){
-              return origFetch.apply(selfCtx, selfArgs);
-            });
+              });
+            }
           }
         }
 

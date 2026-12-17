@@ -29,12 +29,12 @@ export default function Page() {
     <>
       {/* Kick off critical API calls during HTML parse so
           data is in flight before the client bundle executes */}
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/movie/now_playing" />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/trending/all/week" />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/trending/all/day" />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/movie/top_rated" />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/trending/tv/week" />
-      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/api/tmdb/tv/top_rated" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="https://4movie-api.pages.dev/api/tmdb/movie/now_playing" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="https://4movie-api.pages.dev/api/tmdb/trending/all/week" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="https://4movie-api.pages.dev/api/tmdb/trending/all/day" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="https://4movie-api.pages.dev/api/tmdb/movie/top_rated" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="https://4movie-api.pages.dev/api/tmdb/trending/tv/week" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="https://4movie-api.pages.dev/api/tmdb/tv/top_rated" />
       {/* Server-rendered SEO shell: crawlers see brand + content even before client JS hydrates */}
       <div style={SEO_STYLE}>
         <h1>4movie – Watch Movies &amp; TV Shows Free</h1>
