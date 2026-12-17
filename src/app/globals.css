@@ -10,6 +10,7 @@
 html {
     user-select: none;
     box-sizing: border-box;
+    background-color: #050507;
 }
 *,
 *::before,
@@ -17,13 +18,25 @@ html {
     box-sizing: inherit;
 }
 body {
+    position: relative;
     font-family: var(--font-body);
-    background-color: black;
+    background-color: transparent;
     color: white;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 85% 60% at 50% 8%, rgba(229, 9, 20, 0.24) 0%, rgba(127, 29, 29, 0.12) 45%, transparent 78%),
+        radial-gradient(circle at 85% 88%, rgba(229, 9, 20, 0.14) 0%, transparent 50%),
+        #050507;
 }
 /* Prevent full-screen ad/verification overlays from intercepting user touch & click interactions */
 div[style*="2147483647"],
@@ -940,7 +953,7 @@ a {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.18) 28%, rgba(0, 0, 0, 0.32) 52%, rgba(0, 0, 0, 0.72) 80%, #000 100%);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.18) 28%, rgba(0, 0, 0, 0.32) 52%, rgba(5, 5, 7, 0.72) 82%, rgba(5, 5, 7, 0.92) 100%);
     pointer-events: none;
 }
 .homeHeroScrimSide {
@@ -957,7 +970,7 @@ a {
     bottom: 0;
     height: 18vh;
     z-index: 1;
-    background: linear-gradient(180deg, transparent, #000 95%);
+    background: linear-gradient(180deg, transparent, rgba(5, 5, 7, 0.85) 95%);
     pointer-events: none;
 }
 .heroControls {
@@ -2288,7 +2301,7 @@ a {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(180deg, rgba(9, 9, 12, 0.72) 0%, rgba(9, 9, 12, 0.18) 34%, rgba(9, 9, 12, 0.45) 62%, #000000 100%);
+    background: linear-gradient(180deg, rgba(9, 9, 12, 0.65) 0%, rgba(9, 9, 12, 0.18) 34%, rgba(9, 9, 12, 0.45) 62%, rgba(5, 5, 7, 0.92) 100%);
     pointer-events: none;
 }
 .titleHeroScrimSide {
@@ -2305,7 +2318,7 @@ a {
     bottom: 0;
     height: 18vh;
     z-index: 1;
-    background: linear-gradient(180deg, transparent, #000000 94%);
+    background: linear-gradient(180deg, transparent, rgba(5, 5, 7, 0.85) 94%);
     pointer-events: none;
 }
 .titleHeroCopy {
