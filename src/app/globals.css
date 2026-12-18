@@ -1285,7 +1285,7 @@ a {
 }
 .trendingScroll {
     display: flex;
-    gap: 10px;
+    gap: 14px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0 var(--gutter) 6px;
@@ -2036,7 +2036,7 @@ a {
 .browseGrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 14px;
+    gap: 22px;
     padding: 0 var(--gutter);
 }
 .browseGrid .movieCard {
@@ -2074,25 +2074,25 @@ a {
 @media (max-width: 600px) {
     .browseGrid {
         grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+        gap: 12px;
     }
 }
 @media (min-width: 601px) and (max-width: 1024px) {
     .browseGrid {
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-        gap: 12px;
+        gap: 18px;
     }
 }
 @media (min-width: 1025px) and (max-width: 1400px) {
     .browseGrid {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-        gap: 14px;
+        gap: 24px;
     }
 }
 @media (min-width: 1401px) {
     .browseGrid {
         grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-        gap: 16px;
+        gap: 26px;
     }
 }
 .browseMore {
@@ -4478,7 +4478,7 @@ body:has(:fullscreen) .HeaderNav {
 .listGrid {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 16px;
     padding: 0 var(--gutter);
 }
 .listCard {
@@ -5164,11 +5164,11 @@ body:has(:fullscreen) .HeaderNav {
         height: 252px;
     }
     .trendingScroll {
-        gap: 14px;
+        gap: 24px;
     }
     .browseGrid {
         grid-template-columns: repeat(6, 1fr);
-        gap: 10px;
+        gap: 24px;
     }
     .browseHead h1 {
         font-size: 1.45rem;
@@ -9648,7 +9648,7 @@ body.player-active .winterLightsBar {
 .archMediaGrid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 16px;
+    gap: 26px;
     margin-bottom: 32px;
 }
 .archMediaGrid .movieCard {
@@ -9726,25 +9726,25 @@ body.player-active .winterLightsBar {
 @media (max-width: 1440px) {
     .archMediaGrid {
         grid-template-columns: repeat(6, 1fr);
-        gap: 14px;
+        gap: 24px;
     }
 }
 @media (max-width: 1200px) {
     .archMediaGrid {
         grid-template-columns: repeat(5, 1fr);
-        gap: 14px;
+        gap: 22px;
     }
 }
 @media (max-width: 960px) {
     .archMediaGrid {
         grid-template-columns: repeat(4, 1fr);
-        gap: 12px;
+        gap: 18px;
     }
 }
 @media (max-width: 768px) {
     .archMediaGrid {
         grid-template-columns: repeat(3, 1fr);
-        gap: 9px;
+        gap: 14px;
     }
     .archMediaGrid .movieCard {
         border-radius: 6px;
@@ -9756,7 +9756,7 @@ body.player-active .winterLightsBar {
 @media (max-width: 480px) {
     .archMediaGrid {
         grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+        gap: 12px;
     }
 }
 
