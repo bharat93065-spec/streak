@@ -709,8 +709,9 @@ export async function GET(request) {
 
     // 0. Instant Self-Hosted R2 HLS Catalog lookup (if SELFHOST_CATALOG_URL is configured)
     let selfHostStatus = "skip";
-    if (type === "movie" && tmdbId) {
-      const { entry: selfEntry, status } = await getSelfHostedEntry(tmdbId, isFresh);
+    if (tmdbId) {
+      const selfKey = type === "tv" ? `tv:${tmdbId}:s${season}:e${episode}` : String(tmdbId);
+      const { entry: selfEntry, status } = await getSelfHostedEntry(selfKey, isFresh);
       selfHostStatus = status;
       if (selfEntry?.streams) {
         const edgeUrl = (raw, alt1080) => {
