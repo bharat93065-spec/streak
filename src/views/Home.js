@@ -685,11 +685,6 @@ export default function Home() {
 
               {hero.overview && <p className="homeOverview">{hero.overview}</p>}
 
-              <div className="winterHeroBadge" aria-hidden="true">
-                <span>❄</span>
-                <span>Holiday Spotlight</span>
-              </div>
-
               <div className="homeHeroActs">
                 <Link href={`/movie/${hero.id}?play=1`} className="homePlay">
                   <Icon name="play" /> Play
