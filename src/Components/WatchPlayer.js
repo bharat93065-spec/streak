@@ -2100,10 +2100,8 @@ export default function WatchPlayer({
         >
           <div className="unified-episodes-head">
             <div className="unified-episodes-head-copy">
-              <div className="unified-episodes-eyebrow">
-                SEASON {drawerSeason} · {drawerEpisodes.length} EPISODES
-              </div>
-              <h2 className="unified-episodes-title">{title}</h2>
+              <h2 className="unified-episodes-title">Episodes</h2>
+              {title && <div className="unified-episodes-eyebrow">{title}</div>}
             </div>
             <button
               type="button"
@@ -2116,23 +2114,22 @@ export default function WatchPlayer({
           </div>
 
           {seasonsList.length > 1 && (
-            <div className="unified-episodes-toolbar">
-              <select
-                value={drawerSeason}
-                onChange={(e) => {
-                  const s = Number(e.target.value)
-                  setDrawerSeason(s)
-                }}
-                aria-label="Select Season"
-                className="unified-episodes-season-select"
-              >
-                {seasonsList.map((s) => (
-                  <option key={s.season_number} value={s.season_number}>
+            <div className="unified-episodes-toolbar" role="tablist" aria-label="Seasons">
+              {seasonsList.map((s) => {
+                const activeSeason = drawerSeason === s.season_number
+                return (
+                  <button
+                    key={s.season_number}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSeason}
+                    className={`unified-season-chip ${activeSeason ? 'is-active' : ''}`}
+                    onClick={() => setDrawerSeason(s.season_number)}
+                  >
                     Season {s.season_number}
-                    {s.episode_count ? ` (${s.episode_count} eps)` : ''}
-                  </option>
-                ))}
-              </select>
+                  </button>
+                )
+              })}
             </div>
           )}
 
@@ -2143,7 +2140,8 @@ export default function WatchPlayer({
                 ? `https://image.tmdb.org/t/p/w300${ep.still}`
                 : backdrop || ''
               return (
-                <div
+                <button
+                  type="button"
                   key={ep.n}
                   className={`unified-episode-card ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => handleEpisodeClick(drawerSeason, ep.n)}
@@ -2152,24 +2150,20 @@ export default function WatchPlayer({
                     {stillUrl ? (
                       <img src={stillUrl} alt={ep.title || `Episode ${ep.n}`} loading="lazy" />
                     ) : (
-                      <div style={{ width: '100%', height: '100%', background: '#1c1f26' }} />
-                    )}
-                    <span className="unified-episode-num">{ep.n}</span>
-                    {isSelected && (
-                      <div className="unified-episode-playing-badge">
-                        <Icon name="play" size={14} />
-                      </div>
+                      <div style={{ width: '100%', height: '100%', background: '#16181f' }} />
                     )}
                   </div>
                   <div className="unified-episode-info">
-                    <span className="unified-episode-meta">
-                      E{ep.n}{ep.runtime ? ` · ${ep.runtime} MIN` : ''}
-                    </span>
                     <strong className="unified-episode-name">
-                      {ep.title || `Episode ${ep.n}`}
+                      {ep.n}. {ep.title || `Episode ${ep.n}`}
                     </strong>
+                    <span className="unified-episode-meta">
+                      {isSelected ? 'Now Playing' : ''}
+                      {isSelected && ep.runtime ? ' · ' : ''}
+                      {ep.runtime ? `${ep.runtime} min` : !isSelected ? `Episode ${ep.n}` : ''}
+                    </span>
                   </div>
-                </div>
+                </button>
               )
             })}
           </div>
