@@ -9662,7 +9662,7 @@ body:has(:fullscreen) .HeaderNav {
 .theaterExitFullBtn {
     position: fixed;
     top: 18px;
-    right: 72px;
+    right: 20px;
     z-index: 100001;
     background: rgba(10, 12, 16, 0.85);
 }
@@ -9873,6 +9873,9 @@ body:has(:fullscreen) .HeaderNav {
     font-weight: 600;
 }
 @media (max-width: 960px) {
+    .theaterExitFullBtn {
+        display: none !important;
+    }
     .Player.is-open.is-theater .watchLoad-brand {
         display: none !important;
     }
