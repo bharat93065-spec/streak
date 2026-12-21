@@ -83,16 +83,6 @@ export default function TheaterShell({
               {subtitle && <div className="theaterSubtitle">{subtitle}</div>}
             </div>
           </div>
-
-          <button
-            type="button"
-            className="theaterFullBtn"
-            onClick={onToggleFullWindow}
-            title="Expand to full window"
-          >
-            <Icon name="maximize" size={14} />
-            <span>Full window</span>
-          </button>
         </header>
 
         {/* Main 2-Column Theater Grid */}
@@ -129,9 +119,18 @@ export default function TheaterShell({
                   </button>
                 )}
               </div>
-              {metaLine && <div className="theaterMeta">{metaLine}</div>}
+              <button
+                type="button"
+                className="theaterFullBtn"
+                onClick={onToggleFullWindow}
+                title="Expand to full window"
+              >
+                <Icon name="maximize" size={14} />
+                <span>Full window</span>
+              </button>
             </div>
 
+            {metaLine && <div className="theaterMeta" style={{ marginTop: '12px' }}>{metaLine}</div>}
             {synopsis && <p className="theaterOverview">{synopsis}</p>}
           </div>
 
