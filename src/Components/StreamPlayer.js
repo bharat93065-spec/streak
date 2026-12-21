@@ -5,6 +5,7 @@ import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import { getDistinctAudioTracks } from '../lib/audioTracks'
 import { ISO639_LANG_MAP as ISO639_MAP, selectAudioTrackInTs, unwrapFakeImageTs } from '../lib/tsAudioSelect'
+import PlayerSettingsPopover from './PlayerSettingsPopover'
 
 function HlsCtor() {
   if (typeof Hls?.isSupported === 'function') return Hls
@@ -182,6 +183,108 @@ export default function StreamPlayer({
   const [artPlayerEl, setArtPlayerEl] = useState(null)
   const [videoTime, setVideoTime] = useState(initialTime || 0)
   const [videoDuration, setVideoDuration] = useState(0)
+
+  // P1 Settings Popover State
+  const [p1Open, setP1Open] = useState(false)
+  const [p1View, setP1View] = useState('main')
+  const [p1Speed, setP1Speed] = useState(1)
+  const [p1Picture, setP1Picture] = useState('contain')
+  const [p1SkipBy, setP1SkipBy] = useState(() => {
+    if (typeof window === 'undefined') return 10
+    const saved = Number(localStorage.getItem('4movie.skipBy'))
+    return [5, 10, 15, 30].includes(saved) ? saved : 10
+  })
+  const [p1SleepMinutes, setP1SleepMinutes] = useState(0)
+  const [p1SleepRemaining, setP1SleepRemaining] = useState(0)
+  const [p1ShowSubs, setP1ShowSubs] = useState(true)
+  const [p1ActiveSubUrl, setP1ActiveSubUrl] = useState('')
+  const [p1SubDelay, setP1SubDelay] = useState(0)
+  const [p1SubSize, setP1SubSize] = useState('m')
+  const [p1SubBg, setP1SubBg] = useState('none')
+  const [p1Quality, setP1Quality] = useState('auto')
+  const [p1HlsLevels, setP1HlsLevels] = useState([])
+  const p1UploadRef = useRef(null)
+
+  // Intercept Artplayer gear button to toggle P1 Settings Popover
+  useEffect(() => {
+    const root = containerRef.current
+    if (!root) return
+    const onCaptureClick = (e) => {
+      const btn = e.target?.closest?.('.art-control-setting')
+      if (!btn) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (artRef.current?.hls?.levels?.length) {
+        setP1HlsLevels(
+          artRef.current.hls.levels.map((lvl, idx) => ({
+            id: `hls:${idx}`,
+            idx,
+            label: lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`,
+          }))
+        )
+      } else {
+        setP1HlsLevels([])
+      }
+      setP1View('main')
+      setP1Open((v) => !v)
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && p1Open) {
+        setP1Open(false)
+      }
+    }
+    root.addEventListener('click', onCaptureClick, true)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      root.removeEventListener('click', onCaptureClick, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [p1Open])
+
+  // Sync active subtitle default when subtitles arrive
+  useEffect(() => {
+    if (!p1ActiveSubUrl && subtitles?.length) {
+      const eng = subtitles.find((t) => /en/i.test(t.lang || t.label)) || subtitles[0]
+      if (eng?.url) setP1ActiveSubUrl(eng.url)
+    }
+  }, [subtitles, p1ActiveSubUrl])
+
+  // Apply playback speed & picture fit to live video
+  useEffect(() => {
+    const art = artRef.current
+    if (!art?.video) return
+    try { art.playbackRate = p1Speed } catch {}
+    try { art.video.playbackRate = p1Speed } catch {}
+    try { art.video.style.objectFit = p1Picture } catch {}
+  }, [p1Speed, p1Picture, artPlayerEl])
+
+  // Apply subtitle offset
+  useEffect(() => {
+    const art = artRef.current
+    if (!art) return
+    try { art.subtitleOffset = p1SubDelay } catch {}
+  }, [p1SubDelay, artPlayerEl])
+
+  // Sleep timer countdown
+  useEffect(() => {
+    if (p1SleepMinutes <= 0) {
+      setP1SleepRemaining(0)
+      return
+    }
+    setP1SleepRemaining(p1SleepMinutes * 60)
+    const timer = setInterval(() => {
+      setP1SleepRemaining((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer)
+          setP1SleepMinutes(0)
+          try { artRef.current?.pause?.() } catch {}
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [p1SleepMinutes])
 
   // 4K MKV External App Notice State (MOON only)
   const [mkvAppNotice, setMkvAppNotice] = useState(false)
@@ -2913,6 +3016,8 @@ export default function StreamPlayer({
     <div
       ref={containerRef}
       className="streamPlayerContainer"
+      data-sub-size={p1SubSize}
+      data-sub-bg={p1SubBg}
       onClickCapture={(e) => {
         if (wasSwipingRef.current || Date.now() < suppressClickUntilRef.current) {
           e.stopPropagation()
@@ -3253,6 +3358,115 @@ export default function StreamPlayer({
           </div>
         </div>
       )}
+
+      <input
+        ref={p1UploadRef}
+        type="file"
+        accept=".srt,.vtt,.ass,.sub,.txt"
+        style={{ display: 'none' }}
+        onChange={async (e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file) return
+          const text = await file.text()
+          if (!text.trim()) return
+          const blob = new Blob([text], { type: 'text/vtt' })
+          const blobUrl = URL.createObjectURL(blob)
+          const art = artRef.current
+          if (art?.subtitle) {
+            try {
+              await art.subtitle.switch(blobUrl, { name: file.name, type: 'vtt' })
+              art.subtitle.show = true
+            } catch {}
+          }
+          setP1ActiveSubUrl(blobUrl)
+          setP1ShowSubs(true)
+          setP1View('main')
+        }}
+      />
+
+      <PlayerSettingsPopover
+        open={p1Open}
+        view={p1View}
+        onViewChange={setP1View}
+        onClose={() => setP1Open(false)}
+        qualityLabel={
+          p1Quality === 'auto'
+            ? (currentTrack?.quality ? `Auto · ${currentTrack.quality}` : 'Auto')
+            : (p1HlsLevels.find((l) => l.id === p1Quality)?.label || p1Quality)
+        }
+        qualityOptions={[
+          { id: 'auto', label: 'Auto' },
+          ...p1HlsLevels,
+        ]}
+        activeQuality={p1Quality}
+        onSelectQuality={(opt) => {
+          setP1Quality(opt.id)
+          const hlsInst = artRef.current?.hls
+          if (hlsInst) {
+            hlsInst.currentLevel = opt.id === 'auto' ? -1 : opt.idx
+          }
+        }}
+        serverLabel={servers.find((s) => s.id === currentServer)?.name || currentServer || 'Default'}
+        servers={servers}
+        currentServer={currentServer}
+        onSelectServer={onSelectServer}
+        audioTracks={getDistinctAudioTracks(tracks, currentTrack)}
+        audioLabel={currentTrack?.languageLabel || currentTrack?.language || 'Default'}
+        currentTrack={currentTrack}
+        onSelectAudio={(t) => onSelectTrack?.(t)}
+        subtitles={subtitles}
+        activeSubUrl={p1ActiveSubUrl}
+        showSubtitles={p1ShowSubs}
+        onToggleSubtitles={(next) => {
+          setP1ShowSubs(next)
+          if (artRef.current?.subtitle) {
+            try { artRef.current.subtitle.show = next } catch {}
+          }
+        }}
+        onSelectSubtitle={async (sub) => {
+          const art = artRef.current
+          if (!sub) {
+            setP1ShowSubs(false)
+            setP1ActiveSubUrl('')
+            if (art?.subtitle) {
+              try { art.subtitle.show = false } catch {}
+            }
+            return
+          }
+          setP1ActiveSubUrl(sub.url)
+          setP1ShowSubs(true)
+          if (art?.subtitle) {
+            try {
+              const effectiveUrl = normalizeSubUrl(sub.url)
+              const proxyUrl = effectiveUrl.includes('/api/subtitles?')
+                ? effectiveUrl
+                : `/api/subtitles?url=${encodeURIComponent(effectiveUrl)}`
+              await art.subtitle.switch(proxyUrl, { name: sub.label || sub.lang || 'Subtitle', type: 'vtt' })
+              art.subtitle.show = true
+            } catch {}
+          }
+        }}
+        onUploadSubtitle={() => p1UploadRef.current?.click()}
+        speed={p1Speed}
+        onSpeedChange={(v) => setP1Speed(v)}
+        picture={p1Picture}
+        onPictureChange={(p) => setP1Picture(p)}
+        skipBy={p1SkipBy}
+        onSkipByChange={(s) => {
+          setP1SkipBy(s)
+          try { localStorage.setItem('4movie.skipBy', String(s)) } catch {}
+        }}
+        sleepMinutes={p1SleepMinutes}
+        sleepRemainingSec={p1SleepRemaining}
+        onSleepChange={(m) => setP1SleepMinutes(m)}
+        subDelay={p1SubDelay}
+        onSubDelayChange={(d) => setP1SubDelay(d)}
+        subSize={p1SubSize}
+        onSubSizeChange={setP1SubSize}
+        subBg={p1SubBg}
+        onSubBgChange={setP1SubBg}
+      />
     </div>
   )
 }
