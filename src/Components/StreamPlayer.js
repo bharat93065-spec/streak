@@ -231,8 +231,12 @@ export default function StreamPlayer({
       return ['white', 'yellow', 'cyan'].includes(c) ? c : 'white'
     } catch { return 'white' }
   })
-  const [p1Quality, setP1Quality] = useState('auto')
+  const [p1Quality, setP1Quality] = useState(() => {
+    if (typeof window === 'undefined') return 'Auto'
+    try { return localStorage.getItem('streak_preferred_quality') || 'Auto' } catch { return 'Auto' }
+  })
   const [p1HlsLevels, setP1HlsLevels] = useState([])
+  const applyQualityRef = useRef(null)
   const p1UploadRef = useRef(null)
   const p1OpenRef = useRef(false)
   const p1ViewRef = useRef('main')
@@ -1017,6 +1021,7 @@ export default function StreamPlayer({
       if (qSetting) qSetting.tooltip = targetQ
       return targetQ
     }
+    applyQualityRef.current = applyQuality
 
     settingsList.push({
       name: 'quality',
@@ -3512,21 +3517,35 @@ export default function StreamPlayer({
             openedFromCC={p1OpenedFromCC}
             onViewChange={setP1View}
             onClose={() => setP1Open(false)}
-            qualityLabel={
-              p1Quality === 'auto'
-                ? (currentTrack?.quality ? `Auto` : 'Auto')
-                : (p1HlsLevels.find((l) => l.id === p1Quality)?.label || 'Auto')
-            }
-            qualityOptions={[
-              { id: 'auto', label: 'Auto' },
-              ...p1HlsLevels,
-            ]}
-            activeQuality={p1Quality}
+            qualityLabel={(() => {
+              const isMoon = currentServer === 'hubcloud' || Boolean(currentTrack?.server && String(currentTrack.server).toUpperCase().includes('MOON'))
+              if (!isMoon && /4k|2160/i.test(p1Quality)) return 'Auto'
+              return p1Quality || 'Auto'
+            })()}
+            qualityOptions={(() => {
+              const isMoon = currentServer === 'hubcloud' || Boolean(currentTrack?.server && String(currentTrack.server).toUpperCase().includes('MOON'))
+              const baseTiers = isMoon
+                ? ['Auto', '4K (2160p)', '1080p', '720p', '480p', '360p', '240p']
+                : ['Auto', '1080p', '720p', '480p', '360p', '240p']
+              const hlsRealHeights = (p1HlsLevels || []).filter((l) => l.height > 0).map((l) => `${l.height}p`)
+              const merged = [...baseTiers]
+              hlsRealHeights.forEach((lbl) => {
+                if (!merged.some((m) => m.includes(lbl))) merged.push(lbl)
+              })
+              return merged.map((label) => ({ id: label, label }))
+            })()}
+            activeQuality={(() => {
+              const isMoon = currentServer === 'hubcloud' || Boolean(currentTrack?.server && String(currentTrack.server).toUpperCase().includes('MOON'))
+              if (!isMoon && /4k|2160/i.test(p1Quality)) return 'Auto'
+              return p1Quality || 'Auto'
+            })()}
             onSelectQuality={(opt) => {
-              setP1Quality(opt.id)
-              const hlsInst = artRef.current?.hls
-              if (hlsInst) {
-                hlsInst.currentLevel = opt.id === 'auto' ? -1 : opt.idx
+              const nextQ = opt.label || 'Auto'
+              setP1Quality(nextQ)
+              if (applyQualityRef.current) {
+                applyQualityRef.current(nextQ, artRef.current)
+              } else {
+                try { localStorage.setItem('streak_preferred_quality', nextQ) } catch {}
               }
             }}
             serverLabel={servers.find((s) => s.id === currentServer)?.name || currentServer || 'Default'}
