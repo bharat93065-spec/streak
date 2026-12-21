@@ -9929,8 +9929,15 @@ body:has(:fullscreen) .HeaderNav {
         border-radius: 999px;
         padding: 8px 10px;
     }
-    .theaterFullBtn {
+    .theaterActionBtn.is-primary {
         display: none;
+    }
+    .theaterFullBtn {
+        display: inline-flex;
+        width: 100%;
+        justify-content: center;
+        border-radius: 999px;
+        padding: 8px 12px;
     }
     .theaterGrid {
         grid-template-columns: 1fr;
