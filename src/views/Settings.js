@@ -608,7 +608,6 @@ export default function Settings() {
                           <Icon name="zap" /> {s.speed}
                         </span>
                       </div>
-                      <p className="archServerDesc">{s.desc}</p>
                     </div>
                   )
                 })}
