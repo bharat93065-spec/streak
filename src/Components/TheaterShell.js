@@ -237,16 +237,20 @@ export default function TheaterShell({
 
                 <button
                   type="button"
-                  className={`theaterActionBtn ${saved ? 'is-saved' : ''}`}
+                  className={`theaterActionBtn is-icon-mobile ${saved ? 'is-saved' : ''}`}
                   onClick={onToggleSaved}
+                  aria-label={saved ? 'In My List' : 'My List'}
+                  title={saved ? 'In My List' : 'My List'}
                 >
                   <Icon name={saved ? 'check' : 'plus'} size={14} />
                   <span>{saved ? 'In My List' : 'My List'}</span>
                 </button>
                 <button
                   type="button"
-                  className="theaterActionBtn"
+                  className="theaterActionBtn is-icon-mobile"
                   onClick={onShare}
+                  aria-label="Share"
+                  title="Share"
                 >
                   <Icon name="share" size={14} />
                   <span>Share</span>
@@ -266,6 +270,7 @@ export default function TheaterShell({
                 type="button"
                 className="theaterFullBtn"
                 onClick={onToggleFullWindow}
+                aria-label="Full window"
                 title="Expand to full window"
               >
                 <Icon name="maximize" size={14} />
