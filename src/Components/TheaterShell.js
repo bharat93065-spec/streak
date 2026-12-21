@@ -105,6 +105,22 @@ export default function TheaterShell({
           <div className="theaterMain">
             <div className="theaterStage">{children}</div>
 
+            {/* Mobile Title Row directly below player */}
+            <div className="theaterMobileHead">
+              <button
+                type="button"
+                className="theaterBackBtn"
+                onClick={onClose}
+                aria-label="Back to details"
+              >
+                <Icon name="chevron-left" size={18} />
+              </button>
+              <div className="theaterTopTitles">
+                <h2 className="theaterTitle">{title}</h2>
+                {subtitle && <div className="theaterSubtitle">{subtitle}</div>}
+              </div>
+            </div>
+
             <div className="theaterActions" ref={menuWrapRef}>
               <div className="theaterActionGroup">
                 {controls && (
