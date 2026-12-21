@@ -1399,53 +1399,116 @@ export default function WatchPlayer({
       }
 
       if (streams.length === 0) {
-        let hedgedCbPromise = null
         try {
-          for (const sId of serverOrder) {
-            if (cancelled) return
-            if (failedServersRef.current.has(sId)) continue
-            const runner = DIRECT_RUNNERS[sId]
-            if (!runner) continue
+          const isDedicatedPick = server === 'hubcloud' || server === 'nova'
+          const candidates = serverOrder.filter(
+            (sId) => !failedServersRef.current.has(sId) && DIRECT_RUNNERS[sId]
+          )
 
-            report({ message: `Searching ${runner.label}…`, pct: runner.pct })
-            recordSourceAttempt(sId)
-            const startT = performance.now()
+          // Helper: race a batch of direct runners in parallel and resolve on the first non-empty hit.
+          const raceBatch = (batch) =>
+            new Promise((resolve) => {
+              if (!batch.length) return resolve(null)
+              let remaining = batch.length
+              let settled = false
+              let bestFallback = null
+              let graceTimer = null
 
-            if (sId === 'castle' && serverOrder.includes('cb') && !failedServersRef.current.has('cb') && !hedgedCbPromise) {
-              // Staggered parallel hedge: if EARTH hasn't resolved after 1.5s, warm STAR in background
-              const hedgeTimer = setTimeout(() => {
-                if (!cancelled && !hedgedCbPromise) {
-                  hedgedCbPromise = resolveCbFleetStreams({
-                    id,
-                    kind,
-                    season: curSeason,
-                    episode: curEpisode,
-                  }).catch(() => [])
-                }
-              }, 1500)
-              try {
-                streams = await runner.run()
-              } finally {
-                clearTimeout(hedgeTimer)
+              const finish = (hit) => {
+                if (settled) return
+                settled = true
+                if (graceTimer) clearTimeout(graceTimer)
+                resolve(hit)
               }
-            } else if (sId === 'cb' && hedgedCbPromise) {
-              streams = await hedgedCbPromise
-              hedgedCbPromise = null
-            } else {
-              streams = await runner.run()
-            }
 
-            if (streams.length > 0) {
-              recordSourceSuccess(sId, Math.round(performance.now() - startT))
-              resolvedDirectServer = sId
+              batch.forEach((sId, idx) => {
+                const runner = DIRECT_RUNNERS[sId]
+                recordSourceAttempt(sId)
+                const startT = performance.now()
+                Promise.resolve()
+                  .then(() => runner.run())
+                  .then((res) => {
+                    if (cancelled) return
+                    const arr = Array.isArray(res) ? res : []
+                    if (arr.length > 0) {
+                      const ms = Math.round(performance.now() - startT)
+                      recordSourceSuccess(sId, ms)
+                      if (idx === 0) {
+                        finish({ sId, streams: arr })
+                      } else if (!settled) {
+                        // Non-primary server won — give #1 priority a tiny 180ms grace window
+                        if (!bestFallback || idx < bestFallback.idx) {
+                          bestFallback = { sId, streams: arr, idx }
+                        }
+                        if (!graceTimer) {
+                          graceTimer = setTimeout(() => {
+                            if (bestFallback) finish({ sId: bestFallback.sId, streams: bestFallback.streams })
+                          }, 180)
+                        }
+                      }
+                    } else {
+                      recordSourceFailure(sId, 'Empty streams / unavailable')
+                      failedServersRef.current.add(sId)
+                    }
+                  })
+                  .catch(() => {
+                    if (cancelled) return
+                    recordSourceFailure(sId, 'Direct fetch error')
+                    failedServersRef.current.add(sId)
+                  })
+                  .finally(() => {
+                    remaining -= 1
+                    if (remaining === 0 && !settled) {
+                      finish(bestFallback ? { sId: bestFallback.sId, streams: bestFallback.streams } : null)
+                    }
+                  })
+              })
+            })
+
+          // Preserve explicit dedicated picks (MOON 4K / NOVA Anime) solo first
+          let queue = candidates
+          if (isDedicatedPick && queue[0] === server) {
+            const firstId = queue[0]
+            queue = queue.slice(1)
+            const runner = DIRECT_RUNNERS[firstId]
+            report({ message: `Searching ${runner.label}…`, pct: runner.pct })
+            recordSourceAttempt(firstId)
+            const startT = performance.now()
+            const soloRes = await runner.run().catch(() => [])
+            if (cancelled) return
+            if (Array.isArray(soloRes) && soloRes.length > 0) {
+              recordSourceSuccess(firstId, Math.round(performance.now() - startT))
+              streams = soloRes
+              resolvedDirectServer = firstId
+            } else {
+              recordSourceFailure(firstId, 'Empty streams / unavailable')
+              failedServersRef.current.add(firstId)
+            }
+          }
+
+          // Race remaining direct servers in parallel waves of 3
+          const WAVE_SIZE = 3
+          for (let i = 0; i < queue.length && streams.length === 0; i += WAVE_SIZE) {
+            if (cancelled) return
+            const wave = queue.slice(i, i + WAVE_SIZE)
+            const waveNames = wave.map((sId) => getDirectServerName(sId)).join(' · ')
+            report({
+              message: `Racing ${waveNames} (Direct)…`,
+              pct: i === 0 ? 40 : 65,
+            })
+            const winner = await raceBatch(wave)
+            if (cancelled) return
+            if (winner?.streams?.length > 0) {
+              streams = winner.streams
+              resolvedDirectServer = winner.sId
               break
             }
-            recordSourceFailure(sId, 'Empty streams / unavailable')
-            failedServersRef.current.add(sId)
-            report({
-              message: `${getDirectServerName(sId)} unavailable — auto shifting to ${runner.nextName}…`,
-              pct: runner.nextPct,
-            })
+            if (i + WAVE_SIZE < queue.length) {
+              report({
+                message: `${waveNames} unavailable — racing backup direct servers…`,
+                pct: 62,
+              })
+            }
           }
         } catch (e) {
           console.warn('Direct stream fetch failed:', e)
