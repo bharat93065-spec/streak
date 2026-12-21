@@ -104,6 +104,7 @@ export default function TheaterShell({
         <div className="theaterGrid">
           <div className="theaterMain">
             <div className="theaterStage">{children}</div>
+            <div id="theater-mobile-settings-slot" className="theaterMobileSettingsSlot" />
 
             {/* Mobile Title Row directly below player */}
             <div className="theaterMobileHead">

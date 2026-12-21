@@ -190,6 +190,25 @@ export default function StreamPlayer({
   const [p1Open, setP1Open] = useState(false)
   const [p1View, setP1View] = useState('main')
   const [p1OpenedFromCC, setP1OpenedFromCC] = useState(false)
+  const [mobileDockSlot, setMobileDockSlot] = useState(null)
+  const [isFullscreenNow, setIsFullscreenNow] = useState(false)
+
+  useEffect(() => {
+    const syncDock = () => {
+      setIsFullscreenNow(Boolean(document.fullscreenElement || document.webkitFullscreenElement))
+      const slot = document.getElementById('theater-mobile-settings-slot')
+      setMobileDockSlot(window.innerWidth <= 960 && slot ? slot : null)
+    }
+    syncDock()
+    window.addEventListener('resize', syncDock)
+    document.addEventListener('fullscreenchange', syncDock)
+    document.addEventListener('webkitfullscreenchange', syncDock)
+    return () => {
+      window.removeEventListener('resize', syncDock)
+      document.removeEventListener('fullscreenchange', syncDock)
+      document.removeEventListener('webkitfullscreenchange', syncDock)
+    }
+  }, [p1Open])
   const [p1Speed, setP1Speed] = useState(1)
   const [p1Picture, setP1Picture] = useState(() => {
     if (typeof window === 'undefined') return 'default'
@@ -3512,9 +3531,11 @@ export default function StreamPlayer({
       />
 
       {p1Open && (() => {
+        const useDocked = Boolean(mobileDockSlot && !isFullscreenNow)
         const popover = (
           <PlayerSettingsPopover
             open={p1Open}
+            docked={useDocked}
             view={p1View}
             openedFromCC={p1OpenedFromCC}
             onViewChange={setP1View}
@@ -3622,7 +3643,9 @@ export default function StreamPlayer({
             onSubColorChange={setP1SubColor}
           />
         )
-        return artPlayerEl ? createPortal(popover, artPlayerEl) : popover
+        return useDocked
+          ? createPortal(popover, mobileDockSlot)
+          : (artPlayerEl ? createPortal(popover, artPlayerEl) : popover)
       })()}
     </div>
   )

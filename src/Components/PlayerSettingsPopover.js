@@ -117,6 +117,7 @@ function cleanLangName(sub) {
 
 export default function PlayerSettingsPopover({
   open,
+  docked = false,
   view,
   openedFromCC = false,
   onViewChange,
@@ -217,22 +218,10 @@ export default function PlayerSettingsPopover({
     e.stopPropagation()
   }
 
-  return (
-    <div
-      className="sm7Overlay"
-      onClick={(e) => {
-        e.stopPropagation()
-        e.preventDefault()
-        onClose?.()
-      }}
-      onMouseDown={stop}
-      onPointerDown={stop}
-      onTouchStart={stop}
-      onDoubleClick={stop}
-    >
+  const panelNode = (
       <div
         ref={panelRef}
-        className={`sm7Panel sm7View-${view}`}
+        className={`sm7Panel sm7View-${view}${docked ? ' is-docked' : ''}`}
         role="dialog"
         aria-label="Player settings"
         onClick={stop}
@@ -247,6 +236,16 @@ export default function PlayerSettingsPopover({
         {/* ==================== MAIN VIEW ==================== */}
         {view === 'main' && (
           <div className="sm7Body">
+            {docked && (
+              <div className="sm7DockedTop">
+                <span className="sm7DockedTitle">Settings</span>
+                <button type="button" className="sm7DockedClose" onClick={() => onClose?.()} aria-label="Close settings">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            )}
             <div className="sm7TileGrid">
               <button type="button" className="sm7Tile" onClick={() => onViewChange('quality')}>
                 <span className="sm7TileTop">
@@ -364,7 +363,16 @@ export default function PlayerSettingsPopover({
         {view === 'subtitles' && (
           <div className="sm7SubWrap">
             {openedFromCC ? (
-              <div className="sm7HeaderPlain">Subtitles</div>
+              <div className="sm7HeaderPlain sm7HeaderBetween">
+                <span>Subtitles</span>
+                {docked && (
+                  <button type="button" className="sm7DockedClose" onClick={() => onClose?.()} aria-label="Close subtitles">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             ) : (
               <button type="button" className="sm7Header" onClick={() => onViewChange('main')}>
                 <BackIcon /> <span>Subtitles</span>
@@ -714,6 +722,24 @@ export default function PlayerSettingsPopover({
           </div>
         )}
       </div>
+  )
+
+  if (docked) return panelNode
+
+  return (
+    <div
+      className="sm7Overlay"
+      onClick={(e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        onClose?.()
+      }}
+      onMouseDown={stop}
+      onPointerDown={stop}
+      onTouchStart={stop}
+      onDoubleClick={stop}
+    >
+      {panelNode}
     </div>
   )
 }
