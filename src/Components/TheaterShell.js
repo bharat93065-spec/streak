@@ -156,7 +156,7 @@ export default function TheaterShell({
                     </div>
 
                     {(openMenu === 'direct' || openMenu === 'embed') && (
-                      <div className="theaterDropdownMenu">
+                      <div className={`theaterDropdownMenu${openMenu === 'embed' ? ' is-embed' : ''}`}>
                         {(openMenu === 'direct' ? controls.directServers : controls.embedServers).map((s) => {
                           const isSelected = s.id === controls.server
                           const dotColor =

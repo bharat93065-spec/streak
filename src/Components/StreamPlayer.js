@@ -139,6 +139,7 @@ export default function StreamPlayer({
   currentTrack,
   onSelectTrack,
   servers = [],
+  directServers,
   currentServer,
   onSelectServer,
   initialTime = 0,
@@ -3549,7 +3550,7 @@ export default function StreamPlayer({
               }
             }}
             serverLabel={servers.find((s) => s.id === currentServer)?.name || currentServer || 'Default'}
-            servers={servers}
+            servers={(directServers?.length ? directServers : servers.filter((s) => !s?.isEmbed && s?.type !== 'iframe' && !/\(ads\)/i.test(s?.name || s?.label || ''))).filter((s) => s.id !== 'auto')}
             currentServer={currentServer}
             onSelectServer={onSelectServer}
             sourceTracks={tracks}

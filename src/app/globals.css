@@ -9590,7 +9590,11 @@ body:has(:fullscreen) .HeaderNav {
    M1 PURE OBSIDIAN THEATER WATCH ROOM
    ========================================================================== */
 .Player.is-open.is-theater {
-    background: #050507 !important;
+    background:
+        radial-gradient(ellipse 85% 60% at 50% 8%, rgba(229, 9, 20, 0.24) 0%, rgba(127, 29, 29, 0.12) 45%, transparent 78%),
+        radial-gradient(circle at 85% 88%, rgba(229, 9, 20, 0.14) 0%, transparent 50%),
+        #050507 !important;
+    background-attachment: fixed !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     touch-action: pan-y !important;
@@ -10018,6 +10022,10 @@ body:has(:fullscreen) .HeaderNav {
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+.theaterDropdownMenu.is-embed {
+    left: auto;
+    right: 0;
 }
 .theaterDropdownItem {
     width: 100%;

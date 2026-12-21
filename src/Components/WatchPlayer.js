@@ -2215,6 +2215,7 @@ export default function WatchPlayer({
             currentTrack={selectedTrack}
             onSelectTrack={handleSelectTrack}
             servers={visibleServers}
+            directServers={visibleDirectServers}
             currentServer={server}
             onSelectServer={pickServer}
             initialTime={initialTime}
