@@ -3538,9 +3538,11 @@ export default function StreamPlayer({
             onSelectSource={(t) => onSelectTrack?.(t)}
             audioTracks={getDistinctAudioTracks(tracks, currentTrack)}
             audioLabel={(() => {
-              const raw = currentTrack?.languageLabel || currentTrack?.language || ''
+              const raw = (currentTrack?.languageLabel || currentTrack?.language || '').trim()
               if (!raw) return 'Default'
-              const mapped = ISO639_MAP[raw.toLowerCase()] || raw
+              const code = raw.toLowerCase()
+              const EXTRA_ISO = { hin: 'Hindi', eng: 'English', tam: 'Tamil', tel: 'Telugu', ben: 'Bengali', mal: 'Malayalam', kan: 'Kannada', mar: 'Marathi', pan: 'Punjabi', urd: 'Urdu', spa: 'Spanish', fra: 'French', fre: 'French', deu: 'German', ger: 'German', ita: 'Italian', por: 'Portuguese', ara: 'Arabic', jpn: 'Japanese', kor: 'Korean', zho: 'Chinese', chi: 'Chinese', rus: 'Russian' }
+              const mapped = EXTRA_ISO[code] || ISO639_MAP[code] || raw
               return mapped.length > 2 ? mapped.charAt(0).toUpperCase() + mapped.slice(1) : mapped.toUpperCase()
             })()}
             onSelectAudio={(t) => onSelectTrack?.(t)}

@@ -10069,6 +10069,13 @@ body:has(:fullscreen) .HeaderNav {
     pointer-events: auto !important;
     transform: none !important;
 }
+.art-video-player.p1-menu-open .hint--top::before,
+.art-video-player.p1-menu-open .hint--top::after,
+.art-video-player.p1-menu-open .hint--rounded::before,
+.art-video-player.p1-menu-open .hint--rounded::after {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
 .art-video-player .sm7Panel svg[fill="none"],
 .art-video-player .art-control-cc svg,
 .art-video-player .art-control-aspect_cycle svg,

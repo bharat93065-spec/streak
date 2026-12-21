@@ -58,14 +58,61 @@ function CheckIcon() {
   )
 }
 
+const ISO_MAP = {
+  en: 'English', eng: 'English',
+  hi: 'Hindi', hin: 'Hindi',
+  es: 'Spanish', spa: 'Spanish',
+  fr: 'French', fra: 'French', fre: 'French',
+  de: 'German', deu: 'German', ger: 'German',
+  it: 'Italian', ita: 'Italian',
+  pt: 'Portuguese', por: 'Portuguese',
+  ar: 'Arabic', ara: 'Arabic',
+  bn: 'Bengali', ben: 'Bengali',
+  ta: 'Tamil', tam: 'Tamil',
+  te: 'Telugu', tel: 'Telugu',
+  ml: 'Malayalam', mal: 'Malayalam',
+  kn: 'Kannada', kan: 'Kannada',
+  mr: 'Marathi', mar: 'Marathi',
+  pa: 'Punjabi', pan: 'Punjabi',
+  ur: 'Urdu', urd: 'Urdu',
+  ru: 'Russian', rus: 'Russian',
+  ja: 'Japanese', jpn: 'Japanese',
+  ko: 'Korean', kor: 'Korean',
+  zh: 'Chinese', zho: 'Chinese', chi: 'Chinese',
+  tr: 'Turkish', tur: 'Turkish',
+  nl: 'Dutch', nld: 'Dutch', dut: 'Dutch',
+  pl: 'Polish', pol: 'Polish',
+  sv: 'Swedish', swe: 'Swedish',
+  da: 'Danish', dan: 'Danish',
+  fi: 'Finnish', fin: 'Finnish',
+  no: 'Norwegian', nor: 'Norwegian',
+  cs: 'Czech', ces: 'Czech', cze: 'Czech',
+  el: 'Greek', ell: 'Greek', gre: 'Greek',
+  he: 'Hebrew', heb: 'Hebrew',
+  fa: 'Persian', fas: 'Persian', per: 'Persian',
+  id: 'Indonesian', ind: 'Indonesian',
+  ms: 'Malay', msa: 'Malay', may: 'Malay',
+  th: 'Thai', tha: 'Thai',
+  vi: 'Vietnamese', vie: 'Vietnamese',
+  uk: 'Ukrainian', ukr: 'Ukrainian',
+  ro: 'Romanian', ron: 'Romanian', rum: 'Romanian',
+  hu: 'Hungarian', hun: 'Hungarian',
+  bg: 'Bulgarian', bul: 'Bulgarian',
+  sq: 'Albanian', sqi: 'Albanian', alb: 'Albanian',
+}
+
 function cleanLangName(sub) {
   const raw = (sub?.label || sub?.lang || sub?.language || 'Unknown').toString()
-  return raw
+  const cleaned = raw
     .replace(/\s*\(\d+\)\s*$/, '')
     .replace(/\s*\[[^\]]*\]\s*/g, ' ')
     .replace(/\s*[-•|·]\s*.*$/, '')
     .replace(/\b(forced|sdh|hi|cc|hearing impaired)\b/gi, '')
-    .trim() || 'Unknown'
+    .trim()
+  if (!cleaned) return 'Unknown'
+  const mapped = ISO_MAP[cleaned.toLowerCase()]
+  if (mapped) return mapped
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
 }
 
 export default function PlayerSettingsPopover({
