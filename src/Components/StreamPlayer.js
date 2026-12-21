@@ -3537,7 +3537,12 @@ export default function StreamPlayer({
             currentTrack={currentTrack}
             onSelectSource={(t) => onSelectTrack?.(t)}
             audioTracks={getDistinctAudioTracks(tracks, currentTrack)}
-            audioLabel={currentTrack?.languageLabel || currentTrack?.language || 'Default'}
+            audioLabel={(() => {
+              const raw = currentTrack?.languageLabel || currentTrack?.language || ''
+              if (!raw) return 'Default'
+              const mapped = ISO639_MAP[raw.toLowerCase()] || raw
+              return mapped.length > 2 ? mapped.charAt(0).toUpperCase() + mapped.slice(1) : mapped.toUpperCase()
+            })()}
             onSelectAudio={(t) => onSelectTrack?.(t)}
             subtitles={subtitles}
             activeSubUrl={p1ActiveSubUrl}

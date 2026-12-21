@@ -10069,6 +10069,17 @@ body:has(:fullscreen) .HeaderNav {
     pointer-events: auto !important;
     transform: none !important;
 }
+.art-video-player .sm7Panel svg[fill="none"],
+.art-video-player .art-control-cc svg,
+.art-video-player .art-control-aspect_cycle svg,
+.art-video-player .art-control-setting svg {
+    fill: none !important;
+    stroke: currentColor !important;
+}
+.art-video-player .sm7Panel svg[fill="none"] circle[fill="currentColor"] {
+    fill: currentColor !important;
+    stroke: none !important;
+}
 .art-control-cc {
     display: inline-flex;
     align-items: center;
@@ -10078,13 +10089,13 @@ body:has(:fullscreen) .HeaderNav {
 }
 .sm7Overlay {
     position: absolute;
-    inset: 0;
+    inset: 0 0 68px 0;
     z-index: 60;
     background: transparent;
     display: flex;
     align-items: flex-end;
     justify-content: flex-end;
-    padding: 0 20px 66px;
+    padding: 0 20px 14px;
     pointer-events: auto;
 }
 .sm7Panel {
@@ -10108,7 +10119,7 @@ body:has(:fullscreen) .HeaderNav {
     width: 292px;
 }
 .sm7View-playback {
-    width: 328px;
+    width: 356px;
 }
 .sm7View-subTiming {
     width: 296px;
@@ -10404,9 +10415,13 @@ body:has(:fullscreen) .HeaderNav {
     margin-top: 2px;
 }
 .sm7PillGroup {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+}
+.sm7PillGroup .sm7Pill {
+    padding: 8px 4px;
+    font-size: 0.75rem;
 }
 .sm7PillRow3 {
     display: grid;
@@ -10549,8 +10564,9 @@ body:has(:fullscreen) .HeaderNav {
 
 @media (max-width: 640px) {
     .sm7Overlay {
+        inset: 0 0 56px 0;
         justify-content: center;
-        padding: 0 10px 58px;
+        padding: 0 10px 10px;
     }
     .sm7Panel,
     .sm7View-subtitles,
