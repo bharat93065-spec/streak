@@ -12,6 +12,7 @@ import PlayerErrorBoundary from '../Components/PlayerErrorBoundary'
 const WatchPlayer = dynamic(() => import('../Components/WatchPlayer'), { ssr: false })
 const PersonModal = dynamic(() => import('../Components/PersonModal'), { ssr: false })
 const ShareModal = dynamic(() => import('../Components/ShareModal'), { ssr: false })
+import TheaterShell from '../Components/TheaterShell'
 import BrandLogo from '../Components/BrandLogo'
 
 const API = '/api/tmdb'
@@ -50,6 +51,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
   const [season, setSeason] = useState(1)
   const [episodes, setEpisodes] = useState(() => (hasInitial ? initialData.episodes || [] : []))
   const [player, setPlayer] = useState(null)
+  const [fullWindow, setFullWindow] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [logo, setLogo] = useState(() => (hasInitial ? initialData.logo || null : null))
@@ -561,10 +563,52 @@ export default function Title({ kind, id: propId, initialData = null }) {
       {player && (
         <PlayerErrorBoundary
           resetKey={`${kind}-${id}-${player.t || 0}`}
-          onClose={() => setPlayer(null)}
+          onClose={() => {
+            setFullWindow(false)
+            setPlayer(null)
+          }}
           onRetry={() => setPlayer((prev) => (prev ? { ...prev, t: Date.now() } : null))}
         >
-          <div className="Player is-open">
+          <TheaterShell
+            fullWindow={fullWindow}
+            onToggleFullWindow={() => setFullWindow((prev) => !prev)}
+            onClose={() => {
+              setFullWindow(false)
+              setPlayer(null)
+            }}
+            title={title}
+            kind={kind}
+            season={isTv ? player.s : 1}
+            episode={isTv ? player.e : 1}
+            seasonsCount={seasons}
+            episodes={episodes}
+            onSelectSeason={(s) => setSeason(s)}
+            onSelectEpisode={(s, e) => {
+              setSeason(s)
+              setPlayer((prev) => ({ ...(prev || {}), s: s || 1, e: e || 1 }))
+            }}
+            nextTarget={isTv ? nextEpisode(player.s, player.e) : null}
+            onNext={(target) => {
+              const n = target || nextEpisode(player.s, player.e)
+              if (n) {
+                setSeason(n.s)
+                setPlayer((prev) => ({ ...(prev || {}), s: n.s, e: n.e }))
+              }
+            }}
+            year={year}
+            runtime={
+              (isTv ? episodes.find((ep) => ep.n === player.e)?.runtime : info?.runtime) ||
+              info?.episode_run_time?.[0] ||
+              0
+            }
+            vote={vote}
+            overview={info?.overview}
+            backdrop={backdrop}
+            saved={saved}
+            onToggleSaved={toggleLibrary}
+            onShare={() => setShareOpen(true)}
+            related={recom.length ? recom : similar}
+          >
             <WatchPlayer
               kind={kind}
               id={id}
@@ -587,7 +631,10 @@ export default function Title({ kind, id: propId, initialData = null }) {
                 setSeason(s)
                 setPlayer((prev) => ({ ...(prev || {}), s: s || 1, e: e || 1 }))
               }}
-              onClose={() => setPlayer(null)}
+              onClose={() => {
+                setFullWindow(false)
+                setPlayer(null)
+              }}
               key={`${kind}-${id}-${player.t || 0}`}
               onNext={(target) => {
                 const n = target || nextEpisode(player.s, player.e)
@@ -597,7 +644,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
                 }
               }}
             />
-          </div>
+          </TheaterShell>
         </PlayerErrorBoundary>
       )}
       <div inert={player ? '' : undefined}>

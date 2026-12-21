@@ -9567,3 +9567,320 @@ body:has(:fullscreen) .HeaderNav {
 
 
 
+
+/* ==========================================================================
+   M1 PURE OBSIDIAN THEATER WATCH ROOM
+   ========================================================================== */
+.Player.is-open.is-theater {
+    background: #050507 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    touch-action: pan-y !important;
+}
+.Player.is-open.is-theater .watchClose,
+.Player.is-open.is-theater .watchTop {
+    display: none !important;
+}
+.theaterContainer {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 18px 24px 40px;
+}
+.theaterTopBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.theaterTopLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.theaterBackBtn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.theaterBackBtn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+.theaterTopTitles {
+    min-width: 0;
+}
+.theaterTitle {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.theaterSubtitle {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.theaterFullBtn,
+.theaterExitFullBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.theaterFullBtn:hover,
+.theaterExitFullBtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.26);
+}
+.theaterExitFullBtn {
+    position: fixed;
+    top: 18px;
+    right: 72px;
+    z-index: 100001;
+    background: rgba(10, 12, 16, 0.85);
+}
+.theaterGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 22px;
+    align-items: start;
+}
+.theaterMain {
+    min-width: 0;
+}
+.theaterStage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0b0c10;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.theaterStage .watchPlayer {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+}
+.theaterActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+.theaterActionGroup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.theaterActionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.theaterActionBtn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+.theaterActionBtn.is-saved {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+}
+.theaterActionBtn.is-primary {
+    background: #e50914;
+    border-color: #e50914;
+    color: #fff;
+}
+.theaterMeta {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.65);
+}
+.theaterOverview {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.52);
+    max-width: 78ch;
+}
+.theaterSidebar {
+    background: #07080b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 110px);
+}
+.theaterSeasonBar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+}
+.theaterSeasonBar::-webkit-scrollbar {
+    display: none;
+}
+.theaterSeasonChip {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.theaterSeasonChip:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+}
+.theaterSeasonChip.is-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+.theaterSideHead {
+    padding: 13px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+}
+.theaterSideList {
+    overflow-y: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.theaterSideRow {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: transparent;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.theaterSideRow:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+.theaterSideRow.is-selected {
+    background: rgba(255, 255, 255, 0.035);
+}
+.theaterSideRow.is-selected::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #e50914;
+}
+.theaterSideThumb {
+    width: 82px;
+    height: 46px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #16181f;
+    flex-shrink: 0;
+}
+.theaterSideThumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.theaterSideInfo {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.theaterSideName {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.theaterSideRow.is-selected .theaterSideName {
+    color: #fff;
+    font-weight: 700;
+}
+.theaterSideMeta {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.44);
+}
+.theaterSideRow.is-selected .theaterSideMeta {
+    color: #ff6b72;
+    font-weight: 600;
+}
+@media (max-width: 960px) {
+    .theaterContainer {
+        padding: 12px 14px 28px;
+    }
+    .theaterGrid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .theaterSidebar {
+        max-height: none;
+    }
+}
