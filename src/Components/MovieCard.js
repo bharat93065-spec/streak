@@ -6,10 +6,13 @@ import { computeMatchScore } from '../lib/matchScore'
 import { isNewRelease } from '../lib/newRelease'
 
 function Card({ img, id, show, rank, title, vote, releaseDate, landscape = false, priority = false }) {
+  const isSeries = show === 'true' || show === true
   const label = title ? `Watch ${title}` : 'Open title'
   const matchPct = useMemo(() => computeMatchScore(vote || 7.5, [], id), [vote, id])
   const isNew = useMemo(() => isNewRelease(releaseDate), [releaseDate])
-  const newStrip = isNew ? <span className="cardNewStrip">NEW RELEASE</span> : null
+  const newStrip = isNew ? (
+    <span className="cardNewStrip">{isSeries ? 'NEW SERIES' : 'NEW RELEASE'}</span>
+  ) : null
 
   if (!img || /null/.test(String(img))) {
     if (!id) return null
