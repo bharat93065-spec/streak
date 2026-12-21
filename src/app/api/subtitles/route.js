@@ -4,12 +4,15 @@ export const dynamic = "force-dynamic";
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
+import { stripSubtitleAds } from '../../../lib/subtitleClean'
+
 function srtToVtt(raw) {
   let text = String(raw || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
   if (!text) return "";
-  if (text.startsWith("WEBVTT")) return text;
+  if (text.startsWith("WEBVTT")) return stripSubtitleAds(text);
   text = text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2");
-  return `WEBVTT\n\n${text}\n`;
+  text = text.replace(/(\d{2}:\d{2}),(\d{3})/g, "00:$1.$2");
+  return stripSubtitleAds(`WEBVTT\n\n${text}\n`);
 }
 
 function looksLikeSubs(text) {

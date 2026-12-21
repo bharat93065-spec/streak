@@ -5,6 +5,7 @@ import Artplayer from 'artplayer'
 import Hls from 'hls.js'
 import { getDistinctAudioTracks } from '../lib/audioTracks'
 import { ISO639_LANG_MAP as ISO639_MAP, selectAudioTrackInTs, unwrapFakeImageTs } from '../lib/tsAudioSelect'
+import { stripSubtitleAds } from '../lib/subtitleClean'
 import PlayerSettingsPopover from './PlayerSettingsPopover'
 
 function HlsCtor() {
@@ -32,10 +33,10 @@ function isEdgeApiOnlyProxyUrl(u) {
 function srtToVtt(raw) {
   let text = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim()
   if (!text) return ''
-  if (text.startsWith('WEBVTT')) return text
+  if (text.startsWith('WEBVTT')) return stripSubtitleAds(text)
   text = text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
   text = text.replace(/(\d{2}:\d{2}),(\d{3})/g, '00:$1.$2')
-  return `WEBVTT\n\n${text}\n`
+  return stripSubtitleAds(`WEBVTT\n\n${text}\n`)
 }
 
 function normalizeSubUrl(rawUrl) {
@@ -3558,7 +3559,7 @@ export default function StreamPlayer({
             onSelectSource={(t) => onSelectTrack?.(t)}
             audioTracks={getDistinctAudioTracks(tracks, currentTrack)}
             audioLabel={(() => {
-              const raw = (currentTrack?.languageLabel || currentTrack?.language || '').trim()
+              const raw = (currentTrack?.languageName || currentTrack?.languageLabel || currentTrack?.language || '').trim()
               if (!raw) return 'Default'
               const code = raw.toLowerCase()
               const EXTRA_ISO = { hin: 'Hindi', eng: 'English', tam: 'Tamil', tel: 'Telugu', ben: 'Bengali', mal: 'Malayalam', kan: 'Kannada', mar: 'Marathi', pan: 'Punjabi', urd: 'Urdu', spa: 'Spanish', fra: 'French', fre: 'French', deu: 'German', ger: 'German', ita: 'Italian', por: 'Portuguese', ara: 'Arabic', jpn: 'Japanese', kor: 'Korean', zho: 'Chinese', chi: 'Chinese', rus: 'Russian' }
