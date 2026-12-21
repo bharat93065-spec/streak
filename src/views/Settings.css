@@ -2,7 +2,7 @@
    MINIMALIST ARCHITECTURAL / LINEAR SETTINGS
    ========================================================================== */
 .archSettingsPage {
-    padding: 84px 0 64px;
+    padding: 98px 0 64px;
     min-height: 100vh;
     background: #08090d;
     color: #f1f3f9;
@@ -713,7 +713,7 @@
 /* Mobile Responsive */
 @media (max-width: 680px) {
     .archSettingsPage {
-        padding: 70px 0 90px;
+        padding: 82px 0 90px;
     }
     .archServerGrid {
         grid-template-columns: 1fr;

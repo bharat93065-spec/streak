@@ -9918,23 +9918,19 @@ body:has(:fullscreen) .HeaderNav {
         margin-top: 12px;
     }
     .theaterActions {
+        display: flex;
         flex-direction: row;
         align-items: center;
-        justify-content: space-between;
-        flex-wrap: nowrap;
-        gap: 6px;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 8px 6px;
         margin-top: 12px;
     }
     .theaterActionGroup {
-        display: flex;
-        align-items: center;
-        flex-wrap: nowrap;
-        flex: 1 1 auto;
-        min-width: 0;
-        width: auto;
-        gap: 6px;
+        display: contents;
     }
     .theaterActionGroup > .theaterDropdownWrap:first-child {
+        order: 1;
         flex: 0 0 auto;
         width: auto;
         margin-right: auto;
@@ -9951,14 +9947,18 @@ body:has(:fullscreen) .HeaderNav {
         font-size: 11px;
     }
     .theaterActionGroup > .theaterDropdownWrap:not(:first-child) {
+        order: 5;
         flex: 0 0 auto;
+        margin-right: auto;
     }
     .theaterActionGroup > .theaterDropdownWrap:not(:first-child) .theaterActionBtn {
         width: auto;
-        padding: 7px 9px;
+        padding: 6px 11px;
+        border-radius: 999px;
         font-size: 11.5px;
     }
     .theaterActionBtn.is-icon-mobile {
+        order: 2;
         flex: 0 0 32px;
         width: 32px;
         height: 32px;
@@ -9974,6 +9974,7 @@ body:has(:fullscreen) .HeaderNav {
         display: none;
     }
     .theaterFullBtn {
+        order: 3;
         display: inline-flex;
         flex: 0 0 32px;
         width: 32px;
