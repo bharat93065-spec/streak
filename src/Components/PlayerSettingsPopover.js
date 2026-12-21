@@ -302,20 +302,6 @@ export default function PlayerSettingsPopover({
             </div>
 
             <div className="sm7Rows">
-              {(sourceTracks?.length || 0) > 1 && (
-                <button type="button" className="sm7Row" onClick={() => onViewChange('source')}>
-                  <span className="sm7RowLeft">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                      <polyline points="2 17 12 22 22 17" />
-                      <polyline points="2 12 12 17 22 12" />
-                    </svg>
-                    Source
-                  </span>
-                  <span className="sm7RowRight">{sourceLabel} <ChevronIcon /></span>
-                </button>
-              )}
-
               <button type="button" className="sm7Row" onClick={() => onViewChange('playback')}>
                 <span className="sm7RowLeft">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -671,34 +657,6 @@ export default function PlayerSettingsPopover({
                   {currentServer === s.id ? <CheckIcon /> : null}
                 </button>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* ==================== SOURCE VIEW ==================== */}
-        {view === 'source' && (
-          <div className="sm7SubWrap">
-            <button type="button" className="sm7Header" onClick={() => onViewChange('main')}>
-              <BackIcon /> <span>Source</span>
-            </button>
-            <div className="sm7Scroll">
-              {(sourceTracks || []).map((t, idx) => {
-                const isSel = currentTrack && (t.id === currentTrack.id || t.url === currentTrack.url)
-                return (
-                  <button
-                    key={t.id || idx}
-                    type="button"
-                    className={`sm7Opt${isSel ? ' is-active' : ''}`}
-                    onClick={() => {
-                      onSelectSource?.(t)
-                      onClose?.()
-                    }}
-                  >
-                    <span>{t.name || t.label || `${serverLabel || 'Source'} ${idx + 1}`}</span>
-                    {isSel ? <CheckIcon /> : null}
-                  </button>
-                )
-              })}
             </div>
           </div>
         )}
