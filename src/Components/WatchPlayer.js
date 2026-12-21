@@ -261,7 +261,6 @@ export default function WatchPlayer({
   const [availableTracks, setAvailableTracks] = useState([])
   const [selectedTrack, setSelectedTrack] = useState(null)
   const [audioMenuOpen, setAudioMenuOpen] = useState(false)
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastEmbedServer, setLastEmbedServer] = useState(() => {
     const s = readServer()
     return !DIRECT_SERVERS.some((d) => d.id === s) ? s : (EMBED_SERVERS[0]?.id || 'vidlink')
@@ -281,7 +280,6 @@ export default function WatchPlayer({
   // Internal season and episode tracking
   const [curSeason, setCurSeason] = useState(season || 1)
   const [curEpisode, setCurEpisode] = useState(episode || 1)
-  const [drawerSeason, setDrawerSeason] = useState(season || 1)
   const [seasonsList, setSeasonsList] = useState(
     initialSeasons?.filter((s) => s.season_number > 0) || []
   )
@@ -760,7 +758,6 @@ export default function WatchPlayer({
   useEffect(() => {
     if (season != null) {
       setCurSeason(season)
-      setDrawerSeason(season)
       setCurrentPlaybackTime(0)
     }
   }, [season])
@@ -801,11 +798,11 @@ export default function WatchPlayer({
     }
   }, [kind, id, seasonsList.length])
 
-  // Fetch episodes for curSeason and drawerSeason if not cached
+  // Fetch episodes for curSeason if not cached
   useEffect(() => {
     if (kind !== 'tv' || !id) return
     let cancelled = false
-    const needed = Array.from(new Set([curSeason, drawerSeason].filter(Boolean)))
+    const needed = [curSeason].filter(Boolean)
     needed.forEach((sNum) => {
       if (episodesMap[sNum]?.length) return
       fetch(`/api/tmdb/tv/${id}/season/${sNum}`)
@@ -828,7 +825,7 @@ export default function WatchPlayer({
     return () => {
       cancelled = true
     }
-  }, [kind, id, curSeason, drawerSeason, episodesMap])
+  }, [kind, id, curSeason, episodesMap])
 
   function pickServer(v) {
     failedServersRef.current.clear()
@@ -1034,12 +1031,8 @@ export default function WatchPlayer({
     setSelectedTrack(null)
     setCurrentPlaybackTime(0)
     setCurSeason(s)
-    setDrawerSeason(s)
     setCurEpisode(e)
     onSelectEpisode?.(s, e)
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      setDrawerOpen(false)
-    }
   }
 
   useEffect(() => {
@@ -1602,17 +1595,17 @@ export default function WatchPlayer({
       clearTimeout(chromeTimerRef.current)
       chromeTimerRef.current = null
     }
-    // Only auto-hide if no dropdown/drawer is currently open AND not paused!
-    if (!forceStay && !drawerOpen && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen && !isPlayerPaused) {
+    // Only auto-hide if no dropdown is currently open AND not paused!
+    if (!forceStay && !serverMenuOpen && !modeMenuOpen && !audioMenuOpen && !isPlayerPaused) {
       chromeTimerRef.current = setTimeout(() => {
         setChrome(false)
       }, 4000)
     }
-  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, isPlayerPaused])
+  }, [serverMenuOpen, modeMenuOpen, audioMenuOpen, isPlayerPaused])
 
   // Synchronize chrome visibility when menus open or close, or playback pauses
   useEffect(() => {
-    if (drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen || isPlayerPaused) {
+    if (serverMenuOpen || modeMenuOpen || audioMenuOpen || isPlayerPaused) {
       setChrome(true)
       if (chromeTimerRef.current) {
         clearTimeout(chromeTimerRef.current)
@@ -1627,7 +1620,7 @@ export default function WatchPlayer({
     return () => {
       if (chromeTimerRef.current) clearTimeout(chromeTimerRef.current)
     }
-  }, [drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, isPlayerPaused, chrome])
+  }, [serverMenuOpen, modeMenuOpen, audioMenuOpen, isPlayerPaused, chrome])
 
   // Capture-phase touch, pointer, and click listeners
   // Wakes up player controls and shows server dropdown whenever user taps anywhere on screen
@@ -1674,10 +1667,6 @@ export default function WatchPlayer({
       if (isInput) return
 
       if (e.key === 'Escape') {
-        if (drawerOpen) {
-          setDrawerOpen(false)
-          return
-        }
         if (modeMenuOpen) {
           setModeMenuOpen(false)
           return
@@ -1694,14 +1683,6 @@ export default function WatchPlayer({
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault()
         toggleFullscreen()
-      } else if (e.key === 'e' || e.key === 'E') {
-        if (hasEpisodes) {
-          e.preventDefault()
-          setDrawerOpen((v) => {
-            if (!v) setDrawerSeason(curSeason)
-            return !v
-          })
-        }
       } else if (showSkipIntro && (e.key === 'i' || e.key === 'I' || e.key === 's' || e.key === 'S')) {
         e.preventDefault()
         handleSkipIntro()
@@ -1725,7 +1706,7 @@ export default function WatchPlayer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, drawerOpen, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, showAutoNext, resolvedNext, handlePlayNextNow, showSkipIntro, showSkipRecap, showSkipPreview, showSkipCredits, handleSkipIntro, handleSkipRecap, handleSkipPreview, handleSkipCredits])
+  }, [onClose, serverMenuOpen, modeMenuOpen, audioMenuOpen, hasEpisodes, showAutoNext, resolvedNext, handlePlayNextNow, showSkipIntro, showSkipRecap, showSkipPreview, showSkipCredits, handleSkipIntro, handleSkipRecap, handleSkipPreview, handleSkipCredits])
 
   // Completely stop all video, audio, and iframe playback when WatchPlayer closes or unmounts (e.g. going back)
   useEffect(() => {
@@ -1781,7 +1762,6 @@ export default function WatchPlayer({
   )
 
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
-  const drawerEpisodes = episodesMap[drawerSeason] || (drawerSeason === curSeason ? initialEpisodes : null) || []
   const currentEpInfo = activeEpisodes.find((ep) => ep.n === curEpisode)
   const currentEpTitle = currentEpInfo?.title || ''
 
@@ -1818,7 +1798,7 @@ export default function WatchPlayer({
   return (
     <div
       ref={containerRef}
-      className={`watchPlayer ${chrome || drawerOpen || serverMenuOpen || modeMenuOpen || audioMenuOpen ? 'is-chrome' : ''}`}
+      className={`watchPlayer ${chrome || serverMenuOpen || modeMenuOpen || audioMenuOpen ? 'is-chrome' : ''}`}
       onMouseMove={() => showChrome()}
       onPointerDownCapture={() => showChrome()}
       onTouchStartCapture={() => showChrome()}
@@ -2074,102 +2054,6 @@ export default function WatchPlayer({
             })()}
           </div>
         </div>
-
-      {/* Floating Episodes FAB (Right Edge) for Episodic Media */}
-      {hasEpisodes && !drawerOpen && (
-        <button
-          type="button"
-          className="unified-watch-episodes-toggle"
-          onClick={(e) => {
-            e.stopPropagation()
-            setDrawerSeason(curSeason)
-            setDrawerOpen(true)
-          }}
-          title="Browse Episodes (E)"
-          aria-label="Browse Episodes"
-        >
-          <Icon name="grid" size={20} />
-        </button>
-      )}
-
-      {/* In-Player Episodes Drawer */}
-      {hasEpisodes && drawerOpen && (
-        <div
-          className="unified-watch-episodes-panel"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="unified-episodes-head">
-            <div className="unified-episodes-head-copy">
-              <h2 className="unified-episodes-title">Episodes</h2>
-              {title && <div className="unified-episodes-eyebrow">{title}</div>}
-            </div>
-            <button
-              type="button"
-              className="unified-episodes-close"
-              onClick={() => setDrawerOpen(false)}
-              aria-label="Close episodes"
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </div>
-
-          {seasonsList.length > 1 && (
-            <div className="unified-episodes-toolbar" role="tablist" aria-label="Seasons">
-              {seasonsList.map((s) => {
-                const activeSeason = drawerSeason === s.season_number
-                return (
-                  <button
-                    key={s.season_number}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeSeason}
-                    className={`unified-season-chip ${activeSeason ? 'is-active' : ''}`}
-                    onClick={() => setDrawerSeason(s.season_number)}
-                  >
-                    Season {s.season_number}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <div className="unified-episodes-list">
-            {drawerEpisodes.map((ep) => {
-              const isSelected = curSeason === drawerSeason && curEpisode === ep.n
-              const stillUrl = ep.still
-                ? `https://image.tmdb.org/t/p/w300${ep.still}`
-                : backdrop || ''
-              return (
-                <button
-                  type="button"
-                  key={ep.n}
-                  className={`unified-episode-card ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => handleEpisodeClick(drawerSeason, ep.n)}
-                >
-                  <div className="unified-episode-thumb">
-                    {stillUrl ? (
-                      <img src={stillUrl} alt={ep.title || `Episode ${ep.n}`} loading="lazy" />
-                    ) : (
-                      <div style={{ width: '100%', height: '100%', background: '#16181f' }} />
-                    )}
-                  </div>
-                  <div className="unified-episode-info">
-                    <strong className="unified-episode-name">
-                      {ep.n}. {ep.title || `Episode ${ep.n}`}
-                    </strong>
-                    <span className="unified-episode-meta">
-                      {isSelected ? 'Now Playing' : ''}
-                      {isSelected && ep.runtime ? ' · ' : ''}
-                      {ep.runtime ? `${ep.runtime} min` : !isSelected ? `Episode ${ep.n}` : ''}
-                    </span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
 
       {/* 7movies-style Loading State with Real-Time Progress */}
       {!source && !error && (
