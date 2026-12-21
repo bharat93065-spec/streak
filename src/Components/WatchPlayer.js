@@ -233,6 +233,7 @@ export default function WatchPlayer({
   onSelectSeason,
   onSelectEpisode,
   onClose,
+  onControlsChange,
   onNext,
   isEmbed = false,
 }) {
@@ -1762,6 +1763,31 @@ export default function WatchPlayer({
   )
 
   const activeEpisodes = episodesMap[curSeason] || initialEpisodes || []
+
+  const onControlsChangeRef = useRef(onControlsChange)
+  onControlsChangeRef.current = onControlsChange
+  useEffect(() => {
+    if (!onControlsChangeRef.current) return
+    const audioMenuTracks = getDistinctAudioTracks(availableTracks, selectedTrack)
+    onControlsChangeRef.current({
+      isDirectMode,
+      server,
+      directLabel: getDirectServerName(server),
+      embedLabel: currentEmbedServer?.name || 'Embeds',
+      directServers: visibleDirectServers.map((s) => ({
+        ...s,
+        health: getSourceHealth(s.id),
+      })),
+      embedServers: sortServersByHealth(EMBED_SERVERS).map((s) => ({
+        ...s,
+        health: getSourceHealth(s.id),
+      })),
+      tracks: audioMenuTracks,
+      selectedTrack,
+      onPickServer: pickServer,
+      onSelectTrack: handleSelectTrack,
+    })
+  }, [isDirectMode, server, availableTracks, selectedTrack, currentEmbedServer?.name, visibleDirectServers])
   const currentEpInfo = activeEpisodes.find((ep) => ep.n === curEpisode)
   const currentEpTitle = currentEpInfo?.title || ''
 

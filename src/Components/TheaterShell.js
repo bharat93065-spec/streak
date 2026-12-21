@@ -1,18 +1,19 @@
 'use client'
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
 
 const STILL = 'https://image.tmdb.org/t/p/w300'
 
 /**
- * Pure Obsidian Theater wrapper (M1) around WatchPlayer.
+ * Pure Obsidian Theater wrapper (M1 + V1 server pill) around WatchPlayer.
  * Toggling fullWindow only switches container classes so video playback never reloads.
  */
 export default function TheaterShell({
   fullWindow,
   onToggleFullWindow,
   onClose,
+  controls,
   title,
   kind,
   season,
@@ -34,6 +35,20 @@ export default function TheaterShell({
   related = [],
   children,
 }) {
+  const [openMenu, setOpenMenu] = useState(null) // 'direct' | 'embed' | 'audio' | null
+  const menuWrapRef = useRef(null)
+
+  useEffect(() => {
+    if (!openMenu) return
+    const handleOutside = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+        setOpenMenu(null)
+      }
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    return () => document.removeEventListener('pointerdown', handleOutside)
+  }, [openMenu])
+
   const isTv = kind === 'tv'
   const activeEp = isTv ? episodes.find((ep) => ep.n === episode) : null
   const subtitle = isTv
@@ -90,8 +105,120 @@ export default function TheaterShell({
           <div className="theaterMain">
             <div className="theaterStage">{children}</div>
 
-            <div className="theaterActions">
+            <div className="theaterActions" ref={menuWrapRef}>
               <div className="theaterActionGroup">
+                {controls && (
+                  <div className="theaterDropdownWrap">
+                    <div className="theaterTwinPill">
+                      <button
+                        type="button"
+                        className={`theaterTwinSeg ${controls.isDirectMode ? 'is-active' : ''}`}
+                        onClick={() => setOpenMenu((m) => (m === 'direct' ? null : 'direct'))}
+                        aria-expanded={openMenu === 'direct'}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                        </svg>
+                        <span>{controls.isDirectMode ? `Direct · ${controls.directLabel}` : 'Direct'}</span>
+                        <Icon name="chevron-down" size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`theaterTwinSeg ${!controls.isDirectMode ? 'is-active' : ''}`}
+                        onClick={() => setOpenMenu((m) => (m === 'embed' ? null : 'embed'))}
+                        aria-expanded={openMenu === 'embed'}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="3" y="3" width="7" height="7" />
+                          <rect x="14" y="3" width="7" height="7" />
+                          <rect x="14" y="14" width="7" height="7" />
+                          <rect x="3" y="14" width="7" height="7" />
+                        </svg>
+                        <span>{!controls.isDirectMode ? `Embeds · ${controls.embedLabel}` : 'Embeds'}</span>
+                        <Icon name="chevron-down" size={12} />
+                      </button>
+                    </div>
+
+                    {(openMenu === 'direct' || openMenu === 'embed') && (
+                      <div className="theaterDropdownMenu">
+                        {(openMenu === 'direct' ? controls.directServers : controls.embedServers).map((s) => {
+                          const isSelected = s.id === controls.server
+                          const dotColor =
+                            s.health === 'healthy'
+                              ? '#10b981'
+                              : s.health === 'degraded'
+                              ? '#f59e0b'
+                              : s.health === 'dying'
+                              ? '#ef4444'
+                              : '#94a3b8'
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              className={`theaterDropdownItem ${isSelected ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                controls.onPickServer?.(s.id)
+                                setOpenMenu(null)
+                              }}
+                            >
+                              <span className="theaterDropdownItemLeft">
+                                <span className="theaterHealthDot" style={{ background: dotColor }} />
+                                <span>{s.name}</span>
+                              </span>
+                              {isSelected && <Icon name="check" size={13} />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {controls?.tracks?.length > 1 && (
+                  <div className="theaterDropdownWrap">
+                    <button
+                      type="button"
+                      className={`theaterActionBtn ${openMenu === 'audio' ? 'is-saved' : ''}`}
+                      onClick={() => setOpenMenu((m) => (m === 'audio' ? null : 'audio'))}
+                      aria-expanded={openMenu === 'audio'}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                      </svg>
+                      <span>{controls.selectedTrack?.languageName || 'Audio'}</span>
+                      <Icon name="chevron-down" size={12} />
+                    </button>
+                    {openMenu === 'audio' && (
+                      <div className="theaterDropdownMenu">
+                        {controls.tracks.map((tr) => {
+                          const isSelected = controls.selectedTrack
+                            ? controls.selectedTrack.id && tr.id
+                              ? controls.selectedTrack.id === tr.id
+                              : controls.selectedTrack.languageName && tr.languageName
+                              ? controls.selectedTrack.languageName === tr.languageName
+                              : controls.selectedTrack.url === tr.url
+                            : false
+                          return (
+                            <button
+                              key={tr.id || tr.languageName || tr.language || tr.name}
+                              type="button"
+                              className={`theaterDropdownItem ${isSelected ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                controls.onSelectTrack?.(tr)
+                                setOpenMenu(null)
+                              }}
+                            >
+                              <span>{tr.languageName || tr.name}</span>
+                              {isSelected && <Icon name="check" size={13} />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   className={`theaterActionBtn ${saved ? 'is-saved' : ''}`}

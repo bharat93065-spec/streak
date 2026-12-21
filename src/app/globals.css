@@ -9578,7 +9578,8 @@ body:has(:fullscreen) .HeaderNav {
     touch-action: pan-y !important;
 }
 .Player.is-open.is-theater .watchClose,
-.Player.is-open.is-theater .watchTop {
+.Player.is-open.is-theater .watchTop,
+.Player.is-open.is-theater .unified-server-control {
     display: none !important;
 }
 .theaterContainer {
@@ -9889,4 +9890,94 @@ body:has(:fullscreen) .HeaderNav {
     .theaterSidebar {
         max-height: none;
     }
+}
+
+/* V1 Outside-Player Segmented Twin Server Pill */
+.theaterDropdownWrap {
+    position: relative;
+}
+.theaterTwinPill {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 2.5px;
+    gap: 2px;
+}
+.theaterTwinSeg {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.theaterTwinSeg:hover {
+    color: #fff;
+}
+.theaterTwinSeg.is-active {
+    background: #fff;
+    color: #050507;
+    font-weight: 700;
+}
+.theaterDropdownMenu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 215px;
+    max-height: 290px;
+    overflow-y: auto;
+    background: #0b0d13;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.theaterDropdownItem {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.theaterDropdownItem:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+.theaterDropdownItem.is-selected {
+    background: rgba(229, 9, 20, 0.18);
+    color: #fff;
+}
+.theaterDropdownItemLeft {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.theaterHealthDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
 }

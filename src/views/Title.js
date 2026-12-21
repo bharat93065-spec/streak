@@ -51,6 +51,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
   const [season, setSeason] = useState(1)
   const [episodes, setEpisodes] = useState(() => (hasInitial ? initialData.episodes || [] : []))
   const [player, setPlayer] = useState(null)
+  const [playerControls, setPlayerControls] = useState(null)
   const [fullWindow, setFullWindow] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -575,7 +576,9 @@ export default function Title({ kind, id: propId, initialData = null }) {
             onClose={() => {
               setFullWindow(false)
               setPlayer(null)
+              setPlayerControls(null)
             }}
+            controls={playerControls}
             title={title}
             kind={kind}
             season={isTv ? player.s : 1}
@@ -634,7 +637,9 @@ export default function Title({ kind, id: propId, initialData = null }) {
               onClose={() => {
                 setFullWindow(false)
                 setPlayer(null)
+                setPlayerControls(null)
               }}
+              onControlsChange={setPlayerControls}
               key={`${kind}-${id}-${player.t || 0}`}
               onNext={(target) => {
                 const n = target || nextEpisode(player.s, player.e)
