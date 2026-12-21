@@ -1288,7 +1288,8 @@ a {
     gap: 16px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 0 var(--gutter) 6px;
+    padding: 10px var(--gutter) 16px;
+    margin-top: -10px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y;
@@ -1351,9 +1352,11 @@ a {
     cursor: pointer;
     line-height: 0;
     border-radius: 10px;
+    overflow: hidden;
     transform-origin: center center;
-    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-                box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 1;
 }
 .movieCard img {
@@ -1362,39 +1365,52 @@ a {
     height: 207px;
     object-fit: cover;
     background: #161616;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+    border-radius: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.32s ease;
 }
 .cardPlay {
     position: absolute;
-    inset: 0;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at center, rgba(229, 9, 20, 0.45) 0%, rgba(0, 0, 0, 0.65) 100%);
-    border-radius: 10px;
+    background: rgba(14, 14, 18, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    border-radius: 50%;
     opacity: 0;
     color: #fff;
-    font-size: 24px;
-    transform: scale(0.85);
-    transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font-size: 16px;
+    padding-left: 2px;
+    transform: scale(0.84);
+    transition: opacity 0.24s ease,
+                transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                background 0.2s ease,
+                border-color 0.2s ease;
     pointer-events: none;
+    z-index: 5;
 }
 @media (hover: hover) {
     .movieCard:hover,
     .movieCard:focus-visible {
-        transform: translate3d(0, -6px, 0) scale(1.04);
+        transform: translate3d(0, -3px, 0);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.68), 0 0 0 1.5px rgba(255, 255, 255, 0.34);
         z-index: 6;
     }
-    .movieCard:hover img {
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), 0 0 20px rgba(229, 9, 20, 0.3);
-        filter: brightness(1.05);
+    .movieCard:hover img,
+    .movieCard:focus-visible img {
+        transform: scale(1.06);
+        filter: brightness(1.06) contrast(1.02);
     }
 }
 .movieCard:active {
-    transform: translate3d(0, -2px, 0) scale(0.97);
+    transform: translate3d(0, -1px, 0) scale(0.985);
     transition-duration: 0.1s;
 }
 .movieCard:hover .cardPlay,
@@ -1403,7 +1419,7 @@ a {
     transform: scale(1);
 }
 .movieCard:hover .cardPlay svg {
-    filter: drop-shadow(0 0 8px #ff3b47);
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
 }
 .rankedNum {
     position: absolute;
@@ -1559,8 +1575,8 @@ a {
 @media (hover: hover) {
     .movieCard.is-landscape:hover,
     .movieCard.is-landscape:focus-visible {
-        transform: translateY(-6px) scale(1.03) translateZ(0);
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+        transform: translate3d(0, -3px, 0);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(255, 255, 255, 0.34);
     }
 }
 @media (min-width: 640px) {
@@ -2042,14 +2058,15 @@ a {
 .browseGrid .movieCard {
     margin: 0;
     width: 100%;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .browseGrid .movieCard:hover,
 .browseGrid .movieCard:focus-visible {
-    transform: translateY(-4px) scale(1.02);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(229, 9, 20, 0.25);
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.68), 0 0 0 1.5px rgba(255, 255, 255, 0.34);
 }
 .browseGrid .movieCard img {
     width: 100%;
@@ -7151,7 +7168,8 @@ body:has(:fullscreen) .HeaderNav {
     gap: 16px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 6px var(--gutter) 16px;
+    padding: 10px var(--gutter) 18px;
+    margin-top: -10px;
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
 }
@@ -7164,10 +7182,10 @@ body:has(:fullscreen) .HeaderNav {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .continueCard:hover {
-    transform: translateY(-4px);
+    transform: translate3d(0, -3px, 0);
 }
 .continueThumbWrap {
     position: relative;
