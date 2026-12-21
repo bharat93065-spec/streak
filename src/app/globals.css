@@ -10032,6 +10032,19 @@ body:has(:fullscreen) .HeaderNav {
     color: #050507;
     font-weight: 700;
 }
+@media (max-width: 960px) {
+    .theaterTwinPill {
+        width: fit-content;
+        display: inline-flex;
+        padding: 2px;
+        gap: 1px;
+    }
+    .theaterTwinSeg {
+        gap: 4px;
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+}
 .theaterDropdownMenu {
     position: absolute;
     top: calc(100% + 8px);
