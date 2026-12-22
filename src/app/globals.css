@@ -9599,6 +9599,41 @@ body:has(:fullscreen) .HeaderNav {
     overflow-x: hidden !important;
     touch-action: pan-y !important;
 }
+.Player.is-open.is-full-window {
+    background: #000 !important;
+    overflow: hidden !important;
+}
+.Player.is-open.is-full-window .theaterContainer {
+    max-width: none !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.Player.is-open.is-full-window .theaterTopBar,
+.Player.is-open.is-full-window .theaterMobileHead,
+.Player.is-open.is-full-window .theaterMobileSettingsSlot,
+.Player.is-open.is-full-window .theaterActions,
+.Player.is-open.is-full-window .theaterMeta,
+.Player.is-open.is-full-window .theaterOverview,
+.Player.is-open.is-full-window .theaterSidebar {
+    display: none !important;
+}
+.Player.is-open.is-full-window .theaterGrid,
+.Player.is-open.is-full-window .theaterMain,
+.Player.is-open.is-full-window .theaterStage {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
 .Player.is-open.is-theater .watchClose,
 .Player.is-open.is-theater .watchTop,
 .Player.is-open.is-theater .unified-server-control {

@@ -61,25 +61,8 @@ export default function TheaterShell({
 
   const synopsis = activeEp?.overview || overview
 
-  if (fullWindow) {
-    return (
-      <div className="Player is-open is-full-window">
-        {children}
-        <button
-          type="button"
-          className="theaterExitFullBtn"
-          onClick={onToggleFullWindow}
-          title="Exit Full Window"
-        >
-          <Icon name="minimize" size={14} />
-          <span>Theater</span>
-        </button>
-      </div>
-    )
-  }
-
   return (
-    <div className="Player is-open is-theater">
+    <div className={`Player is-open ${fullWindow ? 'is-full-window' : 'is-theater'}`}>
       <div className="theaterContainer">
         {/* Top Bar */}
         <header className="theaterTopBar">
@@ -360,6 +343,17 @@ export default function TheaterShell({
           </aside>
         </div>
       </div>
+      {fullWindow && (
+        <button
+          type="button"
+          className="theaterExitFullBtn"
+          onClick={onToggleFullWindow}
+          title="Exit Full Window"
+        >
+          <Icon name="minimize" size={14} />
+          <span>Theater</span>
+        </button>
+      )}
     </div>
   )
 }
