@@ -20,15 +20,45 @@ import {
 const SERVER_KEY = 'streak.server'
 
 
+const R2_CATALOG_URL = 'https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev/catalog.json'
+
+async function getCachedR2Catalog() {
+  if (typeof window === 'undefined') return null
+  const cache = window.__4movieR2Catalog
+  if (cache && cache.data && Date.now() - cache.ts < 5 * 60 * 1000) {
+    return cache.data
+  }
+  if (cache?.promise) return cache.promise
+  const promise = fetch(R2_CATALOG_URL, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(2500),
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && typeof data === 'object') {
+        window.__4movieR2Catalog = { data, ts: Date.now(), promise: null }
+        return data
+      }
+      window.__4movieR2Catalog = null
+      return null
+    })
+    .catch(() => {
+      window.__4movieR2Catalog = null
+      return null
+    })
+  window.__4movieR2Catalog = { data: cache?.data || null, ts: cache?.ts || 0, promise }
+  return promise
+}
+
 const DIRECT_SERVERS = [
+  { id: 'venus', name: 'VENUS (NO ADS)', isDirect: true },
+  { id: 'hubcloud', name: 'MOON [4K UHD] (NO ADS)', isDirect: true },
   { id: 'castle', name: 'EARTH (NO ADS)', isDirect: true },
   { id: 'cb', name: 'STAR (NO ADS)', isDirect: true },
   { id: 'saturn', name: 'MILKY WAY (NO ADS)', isDirect: true },
-  { id: 'venus', name: 'VENUS (NO ADS)', isDirect: true },
   { id: 'mars', name: 'MARS (NO ADS)', isDirect: true },
   { id: 'jupiter', name: 'JUPITER (NO ADS)', isDirect: true },
   { id: 'nova', name: 'NOVA [ANIME] (NO ADS)', isDirect: true },
-  { id: 'hubcloud', name: 'MOON [4K UHD] (NO ADS)', isDirect: true },
   { id: 'auto', name: 'Auto (Prefer Direct)', isDirect: true },
 ]
 
@@ -1396,6 +1426,77 @@ export default function WatchPlayer({
         streams = prefetched.streams
         resolvedDirectServer = prefetched.resolvedDirectServer
         recordSourceSuccess(resolvedDirectServer, 0)
+      }
+
+      // 0. Primary Self-Hosted R2 Lookup (instant, zero ads, zero third-party outage)
+      // Checks cached catalog.json before racing any third-party direct servers.
+      const shouldPreferSelfHost =
+        server === 'auto' || server === 'castle' || server === 'venus' || server === 'hubcloud'
+      if (streams.length === 0 && shouldPreferSelfHost && id) {
+        const selfKey = kind === 'tv' ? `tv:${id}:s${curSeason}:e${curEpisode}` : String(id)
+        const catalog = await getCachedR2Catalog()
+        if (cancelled) return
+        const selfEntry = catalog?.[selfKey]
+        if (selfEntry?.streams) {
+          const edgeProxy = (raw, alt1080) => {
+            if (!raw || !raw.includes('.r2.dev/')) return raw
+            let u = `/api/hls-proxy?url=${encodeURIComponent(raw)}`
+            if (alt1080 && alt1080.includes('.r2.dev/')) {
+              u += `&alt1080=${encodeURIComponent(alt1080.replace(/master\.m3u8$/, 'index.m3u8'))}`
+            }
+            return u
+          }
+          const has4k = Boolean(selfEntry.streams['4k']) && !hide4k
+          const has1080 = Boolean(selfEntry.streams['1080p'])
+          let prefQ = 'Auto'
+          try { prefQ = localStorage.getItem('streak_preferred_quality') || 'Auto' } catch {}
+          const want4k =
+            has4k &&
+            !failedServersRef.current.has('hubcloud') &&
+            (server === 'hubcloud' || /4k|2160/i.test(prefQ) || !has1080)
+          const want1080 = has1080 && !failedServersRef.current.has('venus')
+
+          const built = []
+          if (want4k) {
+            built.push({
+              id: 'hubcloud-4k',
+              name: 'MOON [4K UHD] · Self-Hosted Direct',
+              server: 'MOON',
+              language: 'en',
+              languageName: 'English [4K UHD]',
+              quality: '4K',
+              url: edgeProxy(selfEntry.streams['4k'], selfEntry.streams['1080p']),
+              rawUrl: selfEntry.streams['4k'],
+              type: 'hls',
+              format: 'hls',
+              subtitles: [],
+            })
+          }
+          if (want1080) {
+            built.push({
+              id: 'venus-1080p',
+              name: 'VENUS [1080p] · Self-Hosted Direct',
+              server: 'VENUS',
+              language: 'en',
+              languageName: 'English [1080p]',
+              quality: '1080p',
+              url: edgeProxy(selfEntry.streams['1080p']),
+              rawUrl: selfEntry.streams['1080p'],
+              type: 'hls',
+              format: 'hls',
+              subtitles: [],
+            })
+          }
+          if (built.length > 0) {
+            resolvedDirectServer = want4k ? 'hubcloud' : 'venus'
+            streams = built
+            recordSourceSuccess(resolvedDirectServer, 0)
+            report({
+              message: `Starting ${want4k ? 'MOON [4K UHD]' : 'VENUS [1080p]'} (Self-Hosted Direct)…`,
+              pct: 80,
+            })
+          }
+        }
       }
 
       if (streams.length === 0) {
