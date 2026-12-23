@@ -1450,10 +1450,7 @@ export default function WatchPlayer({
           const has1080 = Boolean(selfEntry.streams['1080p'])
           let prefQ = 'Auto'
           try { prefQ = localStorage.getItem('streak_preferred_quality') || 'Auto' } catch {}
-          const want4k =
-            has4k &&
-            !failedServersRef.current.has('hubcloud') &&
-            (server === 'hubcloud' || /4k|2160/i.test(prefQ) || !has1080)
+          const want4k = has4k && !failedServersRef.current.has('hubcloud')
           const want1080 = has1080 && !failedServersRef.current.has('venus')
 
           const built = []
