@@ -1065,7 +1065,9 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       const qualityOrder = { "4K": 4, "1080p": 2, "720p": 1, "480p": 0, "Unknown": -2 };
       return verifiedStreams.sort((a, b) => (qualityOrder[b.quality] || -3) - (qualityOrder[a.quality] || -3));
     } catch (error) {
-      console.error(`[HDHub4u] Scraping error: ${error.message}`);
+      if (!/Unexpected token '<'/.test(error?.message || "")) {
+        console.error(`[HDHub4u] Scraping error: ${error.message}`);
+      }
       return [];
     }
   });
