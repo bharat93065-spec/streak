@@ -17,6 +17,7 @@ export default function TheaterShell({
   title,
   kind,
   season,
+  selectedSeason,
   episode,
   seasonsCount = 0,
   episodes = [],
@@ -50,7 +51,9 @@ export default function TheaterShell({
   }, [openMenu])
 
   const isTv = kind === 'tv'
-  const activeEp = isTv ? episodes.find((ep) => ep.n === episode) : null
+  const viewSeason = selectedSeason || season
+  const isViewingPlayingSeason = !isTv || viewSeason === season
+  const activeEp = isTv && isViewingPlayingSeason ? episodes.find((ep) => ep.n === episode) : null
   const subtitle = isTv
     ? `S${season} · E${episode}${activeEp?.title ? ` — ${activeEp.title}` : ''}`
     : [year, runtime ? `${runtime}m` : ''].filter(Boolean).join(' · ')
@@ -288,9 +291,12 @@ export default function TheaterShell({
                     key={n}
                     type="button"
                     role="tab"
-                    aria-selected={season === n}
-                    className={`theaterSeasonChip ${season === n ? 'is-active' : ''}`}
-                    onClick={() => onSelectSeason?.(n)}
+                    aria-selected={viewSeason === n}
+                    className={`theaterSeasonChip ${viewSeason === n ? 'is-active' : ''}`}
+                    onClick={(e) => {
+                      e.currentTarget.blur()
+                      onSelectSeason?.(n)
+                    }}
                   >
                     S{n}
                   </button>
@@ -301,14 +307,14 @@ export default function TheaterShell({
             {isTv ? (
               <div className="theaterSideList">
                 {episodes.map((ep) => {
-                  const active = ep.n === episode
+                  const active = isViewingPlayingSeason && ep.n === episode
                   const thumb = ep.still ? `${STILL}${ep.still}` : backdrop ? `${STILL}${backdrop}` : ''
                   return (
                     <button
                       type="button"
-                      key={ep.n}
+                      key={`${viewSeason}-${ep.n}`}
                       className={`theaterSideRow ${active ? 'is-selected' : ''}`}
-                      onClick={() => onSelectEpisode?.(season, ep.n)}
+                      onClick={() => onSelectEpisode?.(viewSeason, ep.n)}
                     >
                       <div className="theaterSideThumb">
                         {thumb && <img src={thumb} alt={ep.title || `Episode ${ep.n}`} loading="lazy" />}

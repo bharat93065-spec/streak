@@ -582,6 +582,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
             title={title}
             kind={kind}
             season={isTv ? player.s : 1}
+            selectedSeason={isTv ? season : 1}
             episode={isTv ? player.e : 1}
             seasonsCount={seasons}
             episodes={episodes}
