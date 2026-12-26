@@ -10733,6 +10733,114 @@ body:has(:fullscreen) .HeaderNav {
     cursor: pointer;
     flex-shrink: 0;
 }
+.theaterNoirBrand,
+.theaterNoirChips {
+    display: none;
+}
+.theaterNoirInfo {
+    display: block;
+}
+@media (min-width: 961px) {
+    .Player.is-open.is-theater {
+        background:
+            radial-gradient(ellipse 65% 45% at 22% 10%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
+            #040406 !important;
+        background-attachment: fixed !important;
+    }
+    .Player.is-open.is-theater .theaterContainer {
+        max-width: 1180px;
+        padding: 20px 28px 56px;
+    }
+    .Player.is-open.is-theater .theaterTopBar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+    .theaterNoirBrand {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: rgba(255, 255, 255, 0.42);
+        text-transform: uppercase;
+    }
+    .Player.is-open.is-theater .theaterGrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.8fr);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "stage stage"
+            "actions actions"
+            "info side";
+        gap: 14px 26px;
+        align-items: start;
+    }
+    .Player.is-open.is-theater .theaterMain {
+        display: contents;
+    }
+    .Player.is-open.is-theater .theaterStage {
+        grid-area: stage;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    }
+    .Player.is-open.is-theater .theaterActions {
+        grid-area: actions;
+        margin-top: 2px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .Player.is-open.is-theater .theaterNoirInfo {
+        grid-area: info;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-top: 4px;
+    }
+    .theaterNoirChips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: center;
+    }
+    .theaterNoirChip {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 0.74rem;
+        font-weight: 600;
+    }
+    .theaterNoirChip.is-star {
+        color: #fbbf24;
+    }
+    .theaterNoirChip.is-accent {
+        background: rgba(255, 255, 255, 0.11);
+        color: #fff;
+    }
+    .Player.is-open.is-theater .theaterMetaMobileOnly {
+        display: none;
+    }
+    .Player.is-open.is-theater .theaterOverview {
+        margin-top: 0;
+        font-size: 0.92rem;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.68);
+        max-width: 68ch;
+    }
+    .Player.is-open.is-theater .theaterSidebar {
+        grid-area: side;
+        max-height: 360px;
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+    }
+}
+
 .sm7DockedClose:hover {
     background: rgba(255, 255, 255, 0.16);
 }

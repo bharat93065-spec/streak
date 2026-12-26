@@ -81,6 +81,7 @@ export default function TheaterShell({
               {subtitle && <div className="theaterSubtitle">{subtitle}</div>}
             </div>
           </div>
+          <span className="theaterNoirBrand">4MOVIE THEATER</span>
         </header>
 
         {/* Main 2-Column Theater Grid */}
@@ -262,8 +263,20 @@ export default function TheaterShell({
               </button>
             </div>
 
-            {metaLine && <div className="theaterMeta" style={{ marginTop: '12px' }}>{metaLine}</div>}
-            {synopsis && <p className="theaterOverview">{synopsis}</p>}
+            <div className="theaterNoirInfo">
+              <div className="theaterNoirChips">
+                {vote ? <span className="theaterNoirChip is-star">★ {vote}</span> : null}
+                {year ? <span className="theaterNoirChip">{year}</span> : null}
+                {runtime ? <span className="theaterNoirChip">{runtime}m</span> : null}
+                {controls?.isDirectMode && controls?.directLabel && (
+                  <span className="theaterNoirChip is-accent">
+                    {/MOON/i.test(controls.directLabel) ? '4K UHD · Direct' : /VENUS/i.test(controls.directLabel) ? '1080p · Direct' : controls.directLabel}
+                  </span>
+                )}
+              </div>
+              {metaLine && <div className="theaterMeta theaterMetaMobileOnly" style={{ marginTop: '12px' }}>{metaLine}</div>}
+              {synopsis && <p className="theaterOverview">{synopsis}</p>}
+            </div>
           </div>
 
           {/* Right Obsidian Sidebar */}
