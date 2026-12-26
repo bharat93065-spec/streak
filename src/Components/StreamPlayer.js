@@ -1717,10 +1717,11 @@ export default function StreamPlayer({
             hls.on(Ctor.Events.ERROR, (_e, data) => {
               if (dead) return
               if (!data?.fatal) {
-                if (data.details === 'bufferStalledError' || data.details === 'fragLoadError') {
+                // Only count actual fragment load failures — normal bufferStalledError is temporary buffering.
+                if (data.details === 'fragLoadError') {
                   consecutiveFragStalls++
-                  if (consecutiveFragStalls >= 5) {
-                    console.warn('[StreamPlayer] Consecutive non-fatal stream stalls exceeded limit, triggering fallback:', data)
+                  if (consecutiveFragStalls >= 10) {
+                    console.warn('[StreamPlayer] Consecutive non-fatal fragment load errors exceeded limit, triggering fallback:', data)
                     try { hls.destroy() } catch {}
                     onError?.({ type: 'FRAG_STALL_ERROR', message: `Repeated stream load failure (${data.details})` })
                   }
@@ -1742,23 +1743,24 @@ export default function StreamPlayer({
                 }
               } else if (data.type === Ctor.ErrorTypes.NETWORK_ERROR) {
                 const httpStatus = Number(data.response?.code || 0)
-                const isFatalHttp =
-                  httpStatus === 0 ||
-                  httpStatus === 403 ||
-                  httpStatus === 404 ||
-                  httpStatus === 410 ||
-                  httpStatus === 429 ||
-                  httpStatus >= 500
-                if (isFatalHttp || data.details === 'manifestLoadError' || data.details === 'manifestParsingError' || data.details === 'manifestLoadTimeOut') {
-                  console.warn('[StreamPlayer] Immediate fatal network/manifest error, triggering auto-shift:', data)
+                const isManifestErr =
+                  data.details === 'manifestLoadError' ||
+                  data.details === 'manifestParsingError' ||
+                  data.details === 'manifestLoadTimeOut'
+                const isHardDeadHttp = httpStatus === 403 || httpStatus === 404 || httpStatus === 410
+                if (data.details === 'manifestParsingError' || (isManifestErr && isHardDeadHttp)) {
+                  console.warn('[StreamPlayer] Permanent manifest error, triggering auto-shift:', data)
                   hls.destroy()
                   onError?.(data)
                   return
                 }
+                // Retry transient network blips (status 0, 429, 5xx, fragment timeouts) with backoff before failing over.
                 networkErrorCount++
-                if (networkErrorCount <= 2) {
-                  setTimeout(() => { if (!dead && hls) hls.startLoad() }, 600)
+                if (networkErrorCount <= 3) {
+                  const backoffMs = networkErrorCount === 1 ? 600 : networkErrorCount === 2 ? 1400 : 2400
+                  setTimeout(() => { if (!dead && hls) hls.startLoad() }, backoffMs)
                 } else {
+                  console.warn('[StreamPlayer] Network error retries exhausted, triggering auto-shift:', data)
                   hls.destroy()
                   onError?.(data)
                 }
@@ -2737,18 +2739,37 @@ export default function StreamPlayer({
       }
 
       const stalledDuration = Date.now() - lastPlaybackProgress
-      const stallRecoverMs = isMoonServer ? 12000 : 10000
-      const stallFailMs = isMoonServer ? 30000 : 22000
+      const activeSrc = String(videoEl.currentSrc || videoEl.src || '')
+      const isR2Direct = activeSrc.includes('.r2.dev/')
+      const stallRecoverMs = isMoonServer || isR2Direct ? 16000 : 14000
+      const stallFailMs = isMoonServer || isR2Direct ? 60000 : 45000
       if (stalledDuration > stallRecoverMs && !stallRecoveryAttempted) {
         stallRecoveryAttempted = true
-        console.warn('[StreamPlayer] Video playback stalled, nudging HLS loader…')
+        console.warn('[StreamPlayer] Video playback stalled, nudging loader…')
         try {
           if (art?.notice) art.notice.show = 'Buffering slow — recovering stream…'
           if (hls) {
             hls.startLoad()
+          } else if (videoEl.paused === false) {
+            videoEl.play().catch(() => {})
           }
         } catch {}
       } else if (stalledDuration > stallFailMs) {
+        // Don't kick active R2 self-hosted playback straight into an embed on a brief network dip
+        if (isR2Direct && curPos > 5) {
+          console.warn('[StreamPlayer] R2 playback stalled mid-movie, retrying gently at', curPos)
+          lastPlaybackProgress = Date.now()
+          stallRecoveryAttempted = false
+          try {
+            if (hls) hls.startLoad()
+            else {
+              videoEl.load()
+              videoEl.currentTime = curPos
+              videoEl.play().catch(() => {})
+            }
+          } catch {}
+          return
+        }
         console.warn('[StreamPlayer] Video playback stalled too long without progress, triggering fallback:', curPos)
         if (stallWatchdogTimer) clearInterval(stallWatchdogTimer)
         if (hls) {
