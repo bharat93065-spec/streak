@@ -11031,4 +11031,41 @@ body:has(:fullscreen) .HeaderNav {
         position: relative;
         z-index: 2;
     }
+
+    /* Apply the exact same B2 Extended Ambient Bleed to /movies & /tv */
+    .moviesHero {
+        min-height: 86vh;
+        max-height: 960px;
+        padding-bottom: 132px;
+        margin-bottom: -112px;
+        overflow: visible;
+        background: transparent !important;
+    }
+
+    .moviesHeroBg {
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 44%, rgba(0, 0, 0, 0.48) 70%, transparent 98%);
+        mask-image: linear-gradient(180deg, #000 0%, #000 44%, rgba(0, 0, 0, 0.48) 70%, transparent 98%);
+    }
+
+    .moviesHeroScrimSide {
+        background: linear-gradient(
+            90deg,
+            rgba(5, 5, 7, 0.82) 0%,
+            rgba(5, 5, 7, 0.56) 28%,
+            rgba(5, 5, 7, 0.22) 54%,
+            transparent 74%
+        );
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 56%, transparent 96%);
+        mask-image: linear-gradient(180deg, #000 0%, #000 56%, transparent 96%);
+    }
+
+    .moviesHeroScrimBottom {
+        display: none;
+    }
+
+    .moviesPage .homeRail,
+    .moviesPage section:not(.moviesHero) {
+        position: relative;
+        z-index: 2;
+    }
 }
