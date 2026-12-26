@@ -620,7 +620,8 @@ export default function Home() {
         )}
 
         {hero ? (
-          <section ref={heroRef} className="homeHero" style={{ backgroundImage: `url(${field})` }}>
+          <section ref={heroRef} className="homeHero">
+            <div className="homeHeroMedia" style={{ backgroundImage: `url(${field})` }} aria-hidden="true" />
             {showTrailer && (
               <div className="homeHeroVideo" aria-hidden="true">
                 <iframe
