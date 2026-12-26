@@ -195,7 +195,9 @@ export default function StreamPlayer({
 
   useEffect(() => {
     const syncDock = () => {
-      setIsFullscreenNow(Boolean(document.fullscreenElement || document.webkitFullscreenElement))
+      const inFullWindow = Boolean(document.querySelector('.Player.is-open.is-full-window'))
+      const inNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+      setIsFullscreenNow(inNativeFs || inFullWindow)
       const slot = document.getElementById('theater-mobile-settings-slot')
       setMobileDockSlot(window.innerWidth <= 960 && slot ? slot : null)
     }
@@ -203,10 +205,17 @@ export default function StreamPlayer({
     window.addEventListener('resize', syncDock)
     document.addEventListener('fullscreenchange', syncDock)
     document.addEventListener('webkitfullscreenchange', syncDock)
+    const playerEl = document.querySelector('.Player')
+    let mo = null
+    if (playerEl && typeof MutationObserver !== 'undefined') {
+      mo = new MutationObserver(syncDock)
+      mo.observe(playerEl, { attributes: true, attributeFilter: ['class'] })
+    }
     return () => {
       window.removeEventListener('resize', syncDock)
       document.removeEventListener('fullscreenchange', syncDock)
       document.removeEventListener('webkitfullscreenchange', syncDock)
+      if (mo) mo.disconnect()
     }
   }, [p1Open])
   const [p1Speed, setP1Speed] = useState(1)
