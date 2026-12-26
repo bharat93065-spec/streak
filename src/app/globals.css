@@ -121,21 +121,56 @@ a {
     z-index: 1000;
     pointer-events: auto;
     background-color: transparent;
-    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.22) 64%, rgba(0, 0, 0, 0) 100%);
+    background-image: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     border-bottom: none;
     box-shadow: none;
     transform: translate3d(0, 0, 0);
-    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                box-shadow 0.25s ease;
+    transition: opacity 0.25s ease;
 }
-.elianGridHeader.is-scrolled {
-    background-color: rgba(7, 8, 12, 0.84);
-    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.16) 100%);
+.elianGridHeader::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 108px;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(
+        180deg,
+        rgba(4, 5, 8, 0.72) 0%,
+        rgba(4, 5, 8, 0.42) 38%,
+        rgba(4, 5, 8, 0.14) 70%,
+        rgba(4, 5, 8, 0) 100%
+    );
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    transition: background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                backdrop-filter 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.35s ease;
+}
+.elianGridHeader.is-scrolled {
+    background-color: transparent;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+}
+.elianGridHeader.is-scrolled::before {
+    height: 92px;
+    background: linear-gradient(
+        180deg,
+        rgba(6, 7, 11, 0.88) 0%,
+        rgba(6, 7, 11, 0.68) 48%,
+        rgba(6, 7, 11, 0.24) 78%,
+        rgba(6, 7, 11, 0) 100%
+    );
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 56%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 56%, transparent 100%);
 }
 
 .elianNavGridContainer {
@@ -524,6 +559,11 @@ a {
         filter: none !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+    }
+    .elianGridHeader::before,
+    .elianGridHeader.is-scrolled::before {
+        display: none !important;
+        content: none !important;
     }
     .Header.is-scrolled,
     .elianGridHeader.is-scrolled {

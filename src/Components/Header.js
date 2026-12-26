@@ -244,7 +244,7 @@ export default function Header() {
         let rafId = 0
         const syncScroll = () => {
             rafId = 0
-            const isScrolled = window.scrollY > 15
+            const isScrolled = window.scrollY > 60
             setScrolled((prev) => (prev !== isScrolled ? isScrolled : prev))
         }
         const handleScroll = () => {
