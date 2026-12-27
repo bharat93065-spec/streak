@@ -1648,23 +1648,44 @@ export default function WatchPlayer({
           prefQ = localStorage.getItem('streak_preferred_quality') || localStorage.getItem('4movie.quality') || 'Auto'
         } catch {}
 
+        const isEnglishTrack = (s) => {
+          const code = String(s?.language || '').toLowerCase()
+          const name = String(s?.languageName || s?.name || '').toLowerCase()
+          return code === 'en' || code === 'eng' || name.includes('english')
+        }
+        const isJapaneseTrack = (s) => {
+          const code = String(s?.language || '').toLowerCase()
+          const name = String(s?.languageName || s?.name || '').toLowerCase()
+          return code === 'ja' || code === 'jpn' || name.includes('japanese')
+        }
+
         let primary = normalized[0]
         const prefLang = preferredLangRef.current
         if (prefLang) {
-          const langMatch = normalized.find((s) => s.languageName === prefLang || s.language === prefLang)
+          const prefLower = String(prefLang).toLowerCase()
+          const langMatch = normalized.find(
+            (s) =>
+              String(s.languageName || '').toLowerCase() === prefLower ||
+              String(s.language || '').toLowerCase() === prefLower
+          )
           if (langMatch) primary = langMatch
-        } else if (resolvedDirectServer === 'venus') {
-          const match1080 = normalized.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p')))
-          if (match1080) primary = match1080
-        } else if (resolvedDirectServer === 'hubcloud') {
-          const match4k = normalized.find((s) => s.quality === '4K' || (s.name && s.name.includes('4K')))
-          if (match4k) primary = match4k
-        } else if (prefQ === '1080p') {
-          const match1080 = normalized.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p')))
-          if (match1080) primary = match1080
-        }
-        if (primary?.languageName && primary.language !== 'und') {
-          preferredLangRef.current = primary.languageName
+          else primary = normalized.find(isEnglishTrack) || normalized.find(isJapaneseTrack) || normalized[0]
+        } else {
+          // Always prefer English as the primary audio track, falling back to Japanese before regional dubs.
+          const englishPool = normalized.filter(isEnglishTrack)
+          const candidatePool = englishPool.length > 0
+            ? englishPool
+            : normalized.filter(isJapaneseTrack).length > 0
+              ? normalized.filter(isJapaneseTrack)
+              : normalized
+
+          if (resolvedDirectServer === 'hubcloud') {
+            primary = candidatePool.find((s) => s.quality === '4K' || (s.name && s.name.includes('4K'))) || candidatePool[0]
+          } else if (resolvedDirectServer === 'venus' || prefQ === '1080p') {
+            primary = candidatePool.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p'))) || candidatePool[0]
+          } else {
+            primary = candidatePool[0]
+          }
         }
 
         const isDirectVid =

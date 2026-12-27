@@ -74,22 +74,16 @@ export async function fetchCbClientStreams({ tmdbId, type = "movie", season = 1,
   if (!Array.isArray(baseStreams) || baseStreams.length === 0) return [];
 
   if (mode === "saturn") {
-    // Prioritize regional Hindi/Tamil/Telugu & secondary hscow CDN mirrors over STAR's planetaryodyssey CDN
-    const hscowOrRegional = baseStreams.filter(
-      (st) =>
-        (st.rawUrl && !st.rawUrl.includes("planetaryodyssey")) ||
-        (st.language && st.language !== "en" && st.language !== "und")
-    );
-    const pool = hscowOrRegional.length > 0 ? hscowOrRegional : baseStreams;
-    return pool
+    // Keep all available languages (English, Japanese, Hindi, etc.) and prefer English as primary.
+    return baseStreams
       .map((st, idx) => ({
         ...st,
         id: `saturn_${idx}_${st.id}`,
         server: "MILKY WAY",
         name: st.name.replace(/^STAR\b/, "MILKY WAY"),
         _saturnRank:
-          (st.language === "hi" ? 40 : st.language && st.language !== "en" && st.language !== "und" ? 25 : 0) +
-          (st.rawUrl?.includes("hscow") ? 15 : 0),
+          (st.language === "en" ? 60 : st.language === "ja" ? 30 : st.language === "hi" ? 15 : 10) +
+          (st.rawUrl?.includes("hscow") ? 10 : 0),
       }))
       .sort((a, b) => b._saturnRank - a._saturnRank);
   }
