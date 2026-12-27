@@ -301,11 +301,11 @@ export default function IframeWithFallback({
         clearTimeout(probeTimer)
         probeDone = true
         if (!active || hasConfirmedMediaRef.current) return
-        if (res && res.ok === false) {
+        if (res && res.ok === false && (res.reason === 'not_found' || res.reason === 'frame_blocked')) {
           probeOk = false
           const reasonLabel =
-            res.reason === 'unreachable'
-              ? `${currentServer.label} unreachable`
+            res.reason === 'frame_blocked'
+              ? `${currentServer.label} blocks framing`
               : `No media on ${currentServer.label}`
           console.warn(`[IframeWithFallback] Edge probe rejected ${currentServer.name} (${res.reason}, status=${res.status || 'n/a'}), shifting`)
           clearTimeout(failTimer)
@@ -324,23 +324,16 @@ export default function IframeWithFallback({
         confirmNonTelemetryIfReady()
       })
 
-    // Stage 1: iframe HTML load timeout (6s)
+    // Stage 1: iframe HTML load timeout (12s)
     const failTimer = setTimeout(() => {
       if (active && !hasLoadedRef.current && !hasConfirmedMediaRef.current) {
-        console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 6s, shifting`)
+        console.warn(`[IframeWithFallback] ${currentServer.name} did not load within 12s, shifting`)
         shiftToNextWorkingEmbed(false, `${currentServer.label} timed out`)
       }
-    }, 6000)
+    }, 12000)
 
-    // Stage 2: for telemetry-aware embeds, verify media actually resolves within 8s; never shift if confirmed
-    const mediaVerifyTimer = currentServer.verifyMediaViaPostMessage
-      ? setTimeout(() => {
-          if (active && !hasConfirmedMediaRef.current) {
-            console.warn(`[IframeWithFallback] ${currentServer.name} reported no media within 8s, shifting`)
-            shiftToNextWorkingEmbed(false, `No media on ${currentServer.label}`)
-          }
-        }, 8000)
-      : null
+    // Stage 2: rely on real postMessage errors instead of an aggressive 8s timer that yanks users off working embeds
+    const mediaVerifyTimer = null
 
     let emptyMediaTimer = null
 

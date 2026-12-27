@@ -5,6 +5,9 @@ const ALLOWED_EMBED_HOSTS = new Set([
   "cinesrc.st",
   "vidrock.net",
   "vidlink.pro",
+  "vidbolt.st",
+  "embed.vidrift.net",
+  "vidrift.net",
   "player.vidzee.wtf",
   "vidsrc.su",
   "autoembed.me",
@@ -61,8 +64,22 @@ export async function GET(request) {
       signal: AbortSignal.timeout(4000),
     });
 
-    if (res.status >= 400) {
-      return jsonResp({ ok: false, status: res.status, reason: "http_error" }, 200, 120);
+    const xfo = String(res.headers.get("x-frame-options") || "").toLowerCase();
+    if (xfo.includes("deny") || xfo.includes("sameorigin")) {
+      return jsonResp({ ok: false, status: res.status, reason: "frame_blocked" }, 200, 300);
+    }
+
+    // Cloudflare/bot challenges (403/429/503) block server-side fetch even when real browser iframes work fine.
+    if (res.status === 403 || res.status === 429 || res.status === 503) {
+      return jsonResp({ ok: true, status: res.status, challenged: true }, 200, 60);
+    }
+
+    if (res.status === 404 || res.status === 410) {
+      return jsonResp({ ok: false, status: res.status, reason: "not_found" }, 200, 120);
+    }
+
+    if (res.status >= 500) {
+      return jsonResp({ ok: false, status: res.status, reason: "http_error" }, 200, 60);
     }
 
     const html = (await res.text()).slice(0, 48000);
