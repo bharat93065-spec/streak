@@ -18,6 +18,15 @@ export const EMBED_SERVERS = [
         : `https://vidlink.pro/movie/${id}?primaryColor=e50914&autoplay=true`,
   },
   {
+    id: 'vidbolt',
+    name: 'Zeus (ads)',
+    label: 'Zeus',
+    url: (kind, id, s, e) =>
+      kind === 'tv'
+        ? `https://vidbolt.st/embed/tv/${id}/${s}/${e}`
+        : `https://vidbolt.st/embed/movie/${id}`,
+  },
+  {
     id: 'vidy',
     name: 'Olympius (ads)',
     label: 'Olympius',
@@ -58,76 +67,13 @@ export const EMBED_SERVERS = [
         : `https://vidrock.net/movie/${id}?autoplay=true`,
   },
   {
-    id: 'vidsrcto',
+    id: 'vidrift',
     name: 'Helios (ads)',
     label: 'Helios',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}`
-        : `https://vidsrc.to/embed/movie/${id}`,
-  },
-  {
-    id: 'autoembed',
-    name: 'Asgard (ads)',
-    label: 'Asgard',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://autoembed.me/tv/tmdb/${id}-${s}-${e}`
-        : `https://autoembed.me/movie/tmdb/${id}`,
-  },
-  {
-    id: 'vidapi',
-    name: 'Elysium (ads)',
-    label: 'Elysium',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidapi.site/embed/tv/${id}/${s}/${e}`
-        : `https://vidapi.site/embed/movie/${id}`,
-  },
-  {
-    id: 'twoembed',
-    name: 'Kronos (ads)',
-    label: 'Kronos',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
-        : `https://www.2embed.cc/embed/${id}`,
-  },
-  {
-    id: 'vidqueen',
-    name: 'Avalon (ads)',
-    label: 'Avalon',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.vidqueen.st/embed/tv/${id}/${s}/${e}?primarycolor=e50914&autoplay=true`
-        : `https://player.vidqueen.st/embed/movie/${id}?primarycolor=e50914&autoplay=true`,
-  },
-  {
-    id: 'vidsrcsu',
-    name: 'Athena (ads)',
-    label: 'Athena',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://vidsrc.su/embed/tv/${id}/${s}/${e}`
-        : `https://vidsrc.su/embed/movie/${id}`,
-  },
-  {
-    id: 'viduki',
-    name: 'Phoenix (ads)',
-    label: 'Phoenix',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://www.viduki.net/1/tv/${id}/${s}/${e}?id=${id}&s=${s}&e=${e}`
-        : `https://www.viduki.net/1/movie/${id}?id=${id}`,
-  },
-  {
-    id: 'atlantic',
-    name: 'Atlantis (ads)',
-    label: 'Atlantis',
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://atlantic.st/embed/tv/${id}/${s}/${e}`
-        : `https://atlantic.st/embed/movie/${id}`,
+        ? `https://embed.vidrift.net/embed/tv/${id}/${s}/${e}`
+        : `https://embed.vidrift.net/embed/movie/${id}`,
   },
 ]
 
