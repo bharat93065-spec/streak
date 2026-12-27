@@ -23,8 +23,8 @@ export const EMBED_SERVERS = [
     label: 'Zeus',
     url: (kind, id, s, e) =>
       kind === 'tv'
-        ? `https://vidbolt.st/embed/tv/${id}/${s}/${e}`
-        : `https://vidbolt.st/embed/movie/${id}`,
+        ? `https://vidbolt.xyz/tv/${id}/${s}/${e}?theme=e50914&autoPlay=true`
+        : `https://vidbolt.xyz/movie/${id}?theme=e50914&autoPlay=true`,
   },
   {
     id: 'vidy',
