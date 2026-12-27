@@ -47,16 +47,6 @@ export const EMBED_SERVERS = [
         : `https://cinesrc.st/embed/movie/${id}`,
   },
   {
-    id: 'vidzee',
-    name: 'Hermes (ads)',
-    label: 'Hermes',
-    verifyMediaViaPostMessage: true,
-    url: (kind, id, s, e) =>
-      kind === 'tv'
-        ? `https://player.vidzee.wtf/embed/tv/${id}/${s}/${e}`
-        : `https://player.vidzee.wtf/embed/movie/${id}`,
-  },
-  {
     id: 'vidrock',
     name: 'Titan (ads)',
     label: 'Titan',
