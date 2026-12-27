@@ -1648,28 +1648,49 @@ export default function WatchPlayer({
           prefQ = localStorage.getItem('streak_preferred_quality') || localStorage.getItem('4movie.quality') || 'Auto'
         } catch {}
 
-        const isEnglishTrack = (s) => {
+        const LANG_ALIASES = {
+          en: ['en', 'eng', 'english'],
+          hi: ['hi', 'hin', 'hindi'],
+          es: ['es', 'spa', 'spanish'],
+          fr: ['fr', 'fra', 'fre', 'french'],
+          de: ['de', 'deu', 'ger', 'german'],
+          it: ['it', 'ita', 'italian'],
+          pt: ['pt', 'por', 'portuguese'],
+          ar: ['ar', 'ara', 'arabic'],
+          ja: ['ja', 'jpn', 'japanese'],
+          ko: ['ko', 'kor', 'korean'],
+        }
+        const trackMatchesLang = (s, target) => {
+          const t = String(target || '').trim().toLowerCase()
+          if (!t) return false
           const code = String(s?.language || '').toLowerCase()
           const name = String(s?.languageName || s?.name || '').toLowerCase()
-          return code === 'en' || code === 'eng' || name.includes('english')
+          const aliases = LANG_ALIASES[t] || [t]
+          return aliases.some((a) => code === a || name.includes(a))
         }
-        const isJapaneseTrack = (s) => {
-          const code = String(s?.language || '').toLowerCase()
-          const name = String(s?.languageName || s?.name || '').toLowerCase()
-          return code === 'ja' || code === 'jpn' || name.includes('japanese')
-        }
+        const isEnglishTrack = (s) => trackMatchesLang(s, 'en')
+        const isJapaneseTrack = (s) => trackMatchesLang(s, 'ja')
+
+        let savedLangPref = ''
+        try {
+          savedLangPref = String(localStorage.getItem('4movie.subtitles.lang') || '').trim().toLowerCase()
+        } catch {}
 
         let primary = normalized[0]
-        const prefLang = preferredLangRef.current
+        const prefLang = preferredLangRef.current || savedLangPref
         if (prefLang) {
-          const prefLower = String(prefLang).toLowerCase()
-          const langMatch = normalized.find(
-            (s) =>
-              String(s.languageName || '').toLowerCase() === prefLower ||
-              String(s.language || '').toLowerCase() === prefLower
-          )
-          if (langMatch) primary = langMatch
-          else primary = normalized.find(isEnglishTrack) || normalized.find(isJapaneseTrack) || normalized[0]
+          const langPool = normalized.filter((s) => trackMatchesLang(s, prefLang))
+          if (langPool.length > 0) {
+            if (resolvedDirectServer === 'hubcloud') {
+              primary = langPool.find((s) => s.quality === '4K' || (s.name && s.name.includes('4K'))) || langPool[0]
+            } else if (resolvedDirectServer === 'venus' || prefQ === '1080p') {
+              primary = langPool.find((s) => s.quality === '1080p' || (s.name && s.name.includes('1080p'))) || langPool[0]
+            } else {
+              primary = langPool[0]
+            }
+          } else {
+            primary = normalized.find(isEnglishTrack) || normalized.find(isJapaneseTrack) || normalized[0]
+          }
         } else {
           // Always prefer English as the primary audio track, falling back to Japanese before regional dubs.
           const englishPool = normalized.filter(isEnglishTrack)

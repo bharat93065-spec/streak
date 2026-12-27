@@ -712,7 +712,7 @@ export default function Settings() {
                 <div className="archRow">
                   <div className="archRowInfo">
                     <span className="archRowTitle">Preferred Language</span>
-                    <span className="archRowDesc">Default subtitle track language selected upon playback.</span>
+                    <span className="archRowDesc">Default audio and subtitle language selected upon playback.</span>
                   </div>
                   <div className="archSelectContainer">
                     <select
