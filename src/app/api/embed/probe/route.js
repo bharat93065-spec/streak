@@ -64,14 +64,15 @@ export async function GET(request) {
       signal: AbortSignal.timeout(4000),
     });
 
+    // Check Cloudflare/bot challenges (403/429/503) BEFORE X-Frame-Options,
+    // because Cloudflare's own 403 challenge page sends X-Frame-Options: SAMEORIGIN.
+    if (res.status === 403 || res.status === 429 || res.status === 503) {
+      return jsonResp({ ok: true, status: res.status, challenged: true }, 200, 60);
+    }
+
     const xfo = String(res.headers.get("x-frame-options") || "").toLowerCase();
     if (xfo.includes("deny") || xfo.includes("sameorigin")) {
       return jsonResp({ ok: false, status: res.status, reason: "frame_blocked" }, 200, 300);
-    }
-
-    // Cloudflare/bot challenges (403/429/503) block server-side fetch even when real browser iframes work fine.
-    if (res.status === 403 || res.status === 429 || res.status === 503) {
-      return jsonResp({ ok: true, status: res.status, challenged: true }, 200, 60);
     }
 
     if (res.status === 404 || res.status === 410) {
