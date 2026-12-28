@@ -117,6 +117,7 @@ export default function RootLayout({ children }) {
       lower.includes('t.me') ||
       lower.includes('telegram.org') ||
       lower.includes('4movie.in') ||
+      lower.includes('4movie.sbs') ||
       lower.includes('streak-app.pages.dev')
     ) {
       return true;

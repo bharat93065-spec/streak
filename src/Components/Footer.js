@@ -183,8 +183,9 @@ export default function Footer({ style }) {
                 <div>
                   <p>Always make sure you are accessing the verified, official mirrors of 4Movie:</p>
                   <ul style={{ marginTop: '10px', paddingLeft: '20px', lineHeight: '1.8' }}>
-                    <li><strong>https://4movie.in</strong> (Primary Domain)</li>
-                    <li><strong>https://www.4movie.in</strong> (Main Mirror)</li>
+                    <li><strong>https://4movie.sbs</strong> (Official Domain)</li>
+                    <li><strong>https://4movie.in</strong> (Mirror Domain)</li>
+                    <li><strong>https://www.4movie.in</strong> (Secondary Mirror)</li>
                     <li><strong>https://streak-app.pages.dev</strong> (Cloudflare Direct Mirror)</li>
                     <li><strong><a href="https://t.me/fourmovie_update" target="_blank" rel="noopener noreferrer" data-allow-external="true" style={{ color: '#38bdf8' }}>t.me/fourmovie_update</a></strong> (Telegram Channel for Domain & Drop Alerts)</li>
                   </ul>
