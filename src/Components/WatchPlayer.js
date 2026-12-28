@@ -20,7 +20,13 @@ import {
 const SERVER_KEY = 'streak.server'
 
 
-const R2_CATALOG_URL = 'https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev/catalog.json'
+const R2_PUBLIC_ORIGIN = 'https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev'
+const R2_CDN_ORIGIN = 'https://cdn.4movie.sbs'
+const R2_CATALOG_URL = `${R2_CDN_ORIGIN}/catalog.json`
+const rewriteR2ToCdn = (u) =>
+  typeof u === 'string' && u.startsWith(R2_PUBLIC_ORIGIN)
+    ? R2_CDN_ORIGIN + u.slice(R2_PUBLIC_ORIGIN.length)
+    : u
 
 async function getCachedR2Catalog() {
   if (typeof window === 'undefined') return null
@@ -1439,15 +1445,19 @@ export default function WatchPlayer({
         const selfEntry = catalog?.[selfKey]
         if (selfEntry?.streams) {
           const edgeProxy = (raw, alt1080) => {
-            if (!raw || !raw.includes('.r2.dev/')) return raw
-            // Load R2 streams directly (ACAO: *); only use /api/hls-proxy when stitching alt1080 into a 4K master manifest.
-            if (alt1080 && alt1080.includes('.r2.dev/')) {
-              return `/api/hls-proxy?url=${encodeURIComponent(raw)}&alt1080=${encodeURIComponent(alt1080.replace(/master\.m3u8$/, 'index.m3u8'))}`
+            const u = rewriteR2ToCdn(raw)
+            const a = rewriteR2ToCdn(alt1080)
+            if (!u || (!u.includes('.r2.dev/') && !u.includes('cdn.4movie.sbs/'))) return u
+            // Load R2 streams directly via custom domain (ACAO: *); only use /api/hls-proxy when stitching alt1080 into a 4K master manifest.
+            if (a && (a.includes('.r2.dev/') || a.includes('cdn.4movie.sbs/'))) {
+              return `/api/hls-proxy?url=${encodeURIComponent(u)}&alt1080=${encodeURIComponent(a.replace(/master\.m3u8$/, 'index.m3u8'))}`
             }
-            return raw
+            return u
           }
-          const has4k = Boolean(selfEntry.streams['4k']) && !hide4k
-          const has1080 = Boolean(selfEntry.streams['1080p'])
+          const stream4k = rewriteR2ToCdn(selfEntry.streams['4k'])
+          const stream1080 = rewriteR2ToCdn(selfEntry.streams['1080p'])
+          const has4k = Boolean(stream4k) && !hide4k
+          const has1080 = Boolean(stream1080)
           let prefQ = 'Auto'
           try { prefQ = localStorage.getItem('streak_preferred_quality') || 'Auto' } catch {}
           const want4k = has4k && !failedServersRef.current.has('hubcloud')
@@ -1462,8 +1472,8 @@ export default function WatchPlayer({
               language: 'en',
               languageName: 'English [4K UHD]',
               quality: '4K',
-              url: edgeProxy(selfEntry.streams['4k'], selfEntry.streams['1080p']),
-              rawUrl: selfEntry.streams['4k'],
+              url: edgeProxy(stream4k, stream1080),
+              rawUrl: stream4k,
               type: 'hls',
               format: 'hls',
               subtitles: [],
@@ -1477,8 +1487,8 @@ export default function WatchPlayer({
               language: 'en',
               languageName: 'English [1080p]',
               quality: '1080p',
-              url: edgeProxy(selfEntry.streams['1080p']),
-              rawUrl: selfEntry.streams['1080p'],
+              url: edgeProxy(stream1080),
+              rawUrl: stream1080,
               type: 'hls',
               format: 'hls',
               subtitles: [],

@@ -2747,7 +2747,7 @@ export default function StreamPlayer({
 
       const stalledDuration = Date.now() - lastPlaybackProgress
       const activeSrc = String(videoEl.currentSrc || videoEl.src || '')
-      const isR2Direct = activeSrc.includes('.r2.dev/')
+      const isR2Direct = activeSrc.includes('.r2.dev/') || activeSrc.includes('cdn.4movie.sbs/')
       const stallRecoverMs = isMoonServer || isR2Direct ? 16000 : 14000
       const stallFailMs = isMoonServer || isR2Direct ? 60000 : 45000
       if (stalledDuration > stallRecoverMs && !stallRecoveryAttempted) {

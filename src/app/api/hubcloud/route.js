@@ -667,10 +667,17 @@ async function resolveNetMirror({ title, year, type, season = 1, episode = 1 }) 
   return null;
 }
 
+const R2_PUBLIC_ORIGIN = "https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev";
+const R2_CDN_ORIGIN = "https://cdn.4movie.sbs";
+const rewriteR2ToCdn = (u) =>
+  typeof u === "string" && u.startsWith(R2_PUBLIC_ORIGIN)
+    ? R2_CDN_ORIGIN + u.slice(R2_PUBLIC_ORIGIN.length)
+    : u;
+
 let selfHostCatalogCache = { data: null, ts: 0 };
 
 async function getSelfHostedEntry(tmdbId, bypassCache = false) {
-  const catalogUrl = (process.env.SELFHOST_CATALOG_URL || "https://pub-15964aa99e424a18929f1fa0521c9cd6.r2.dev/catalog.json").trim();
+  const catalogUrl = (process.env.SELFHOST_CATALOG_URL || `${R2_CDN_ORIGIN}/catalog.json`).trim();
   if (!catalogUrl || !tmdbId) return { entry: null, status: !catalogUrl ? "no-env" : "no-id" };
   if (bypassCache || !selfHostCatalogCache.data || Date.now() - selfHostCatalogCache.ts > 60 * 1000) {
     try {
@@ -715,16 +722,19 @@ export async function GET(request) {
       selfHostStatus = status;
       if (selfEntry?.streams) {
         const edgeUrl = (raw, alt1080) => {
-          if (!raw || !raw.includes(".r2.dev/")) return raw;
-          let u = `/api/hls-proxy?url=${encodeURIComponent(raw)}`;
-          if (alt1080 && alt1080.includes(".r2.dev/")) {
-            u += `&alt1080=${encodeURIComponent(alt1080.replace(/master\.m3u8$/, "index.m3u8"))}`;
+          const u = rewriteR2ToCdn(raw);
+          const a = rewriteR2ToCdn(alt1080);
+          if (!u || (!u.includes(".r2.dev/") && !u.includes("cdn.4movie.sbs/"))) return u;
+          if (a && (a.includes(".r2.dev/") || a.includes("cdn.4movie.sbs/"))) {
+            return `/api/hls-proxy?url=${encodeURIComponent(u)}&alt1080=${encodeURIComponent(a.replace(/master\.m3u8$/, "index.m3u8"))}`;
           }
           return u;
         };
+        const stream4k = rewriteR2ToCdn(selfEntry.streams["4k"]);
+        const stream1080 = rewriteR2ToCdn(selfEntry.streams["1080p"]);
         const selfStreams = [];
-        if (selfEntry.streams["4k"]) {
-          const playUrl = edgeUrl(selfEntry.streams["4k"], selfEntry.streams["1080p"]);
+        if (stream4k) {
+          const playUrl = edgeUrl(stream4k, stream1080);
           selfStreams.push({
             id: "hubcloud-4k",
             name: "MOON [4K UHD] · Self-Hosted Direct",
@@ -733,14 +743,14 @@ export async function GET(request) {
             languageName: "English [4K UHD]",
             quality: "4K",
             url: playUrl,
-            rawUrl: selfEntry.streams["4k"],
+            rawUrl: stream4k,
             type: "hls",
             format: "hls",
             subtitles: [],
           });
         }
-        if (selfEntry.streams["1080p"]) {
-          const playUrl = edgeUrl(selfEntry.streams["1080p"]);
+        if (stream1080) {
+          const playUrl = edgeUrl(stream1080);
           selfStreams.push({
             id: "hubcloud-1080p",
             name: "HubCloud [1080p] · Self-Hosted Direct",
@@ -749,7 +759,7 @@ export async function GET(request) {
             languageName: "English [1080p]",
             quality: "1080p",
             url: playUrl,
-            rawUrl: selfEntry.streams["1080p"],
+            rawUrl: stream1080,
             type: "hls",
             format: "hls",
             subtitles: [],
