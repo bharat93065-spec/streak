@@ -1440,11 +1440,11 @@ export default function WatchPlayer({
         if (selfEntry?.streams) {
           const edgeProxy = (raw, alt1080) => {
             if (!raw || !raw.includes('.r2.dev/')) return raw
-            let u = `/api/hls-proxy?url=${encodeURIComponent(raw)}`
+            // Load R2 streams directly (ACAO: *); only use /api/hls-proxy when stitching alt1080 into a 4K master manifest.
             if (alt1080 && alt1080.includes('.r2.dev/')) {
-              u += `&alt1080=${encodeURIComponent(alt1080.replace(/master\.m3u8$/, 'index.m3u8'))}`
+              return `/api/hls-proxy?url=${encodeURIComponent(raw)}&alt1080=${encodeURIComponent(alt1080.replace(/master\.m3u8$/, 'index.m3u8'))}`
             }
-            return u
+            return raw
           }
           const has4k = Boolean(selfEntry.streams['4k']) && !hide4k
           const has1080 = Boolean(selfEntry.streams['1080p'])
