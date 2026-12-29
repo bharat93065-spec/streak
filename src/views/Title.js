@@ -233,15 +233,15 @@ export default function Title({ kind, id: propId, initialData = null }) {
       router.push('/')
       return
     }
-    if (window.history.length <= 1) {
+    let sameOriginRef = false
+    try {
+      sameOriginRef = Boolean(document.referrer && new URL(document.referrer).origin === window.location.origin)
+    } catch {}
+    if ((window.__4movieCanGoBack || sameOriginRef) && window.history.length > 1) {
+      router.back()
+    } else {
       router.push('/')
-      return
     }
-    const before = window.location.href
-    router.back()
-    setTimeout(() => {
-      if (window.location.href === before) router.push('/')
-    }, 220)
   }
 
   const bar = (

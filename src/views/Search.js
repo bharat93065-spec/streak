@@ -293,15 +293,17 @@ export default function Search() {
               type="button"
               className="archSearchBackBtn"
               onClick={() => {
-                if (typeof window !== 'undefined' && window.history.length > 1) {
-                  const before = window.location.href
-                  router.back()
-                  setTimeout(() => {
-                    if (window.location.href === before) router.push('/')
-                  }, 220)
-                } else {
-                  router.push('/')
+                if (typeof window !== 'undefined') {
+                  let sameOriginRef = false
+                  try {
+                    sameOriginRef = Boolean(document.referrer && new URL(document.referrer).origin === window.location.origin)
+                  } catch {}
+                  if ((window.__4movieCanGoBack || sameOriginRef) && window.history.length > 1) {
+                    router.back()
+                    return
+                  }
                 }
+                router.push('/')
               }}
               aria-label="Go Back"
             >

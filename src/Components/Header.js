@@ -241,6 +241,7 @@ export default function Header() {
     const [surpriseOpen, setSurpriseOpen] = useState(false)
 
     useEffect(() => {
+        if (typeof window !== 'undefined') window.__4movieCanGoBack = true
         let rafId = 0
         const syncScroll = () => {
             rafId = 0
