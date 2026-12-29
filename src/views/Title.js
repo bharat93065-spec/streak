@@ -228,9 +228,25 @@ export default function Title({ kind, id: propId, initialData = null }) {
     }
   }
 
+  const handleBack = () => {
+    if (typeof window === 'undefined') {
+      router.push('/')
+      return
+    }
+    if (window.history.length <= 1) {
+      router.push('/')
+      return
+    }
+    const before = window.location.href
+    router.back()
+    setTimeout(() => {
+      if (window.location.href === before) router.push('/')
+    }, 220)
+  }
+
   const bar = (
     <div className="titleBar">
-      <button type="button" className="titleBarBtn" onClick={() => router.back()} aria-label="Back">
+      <button type="button" className="titleBarBtn" onClick={handleBack} aria-label="Back">
         <Icon name="chevron-left" />
       </button>
       <Link href="/" className="titleBarBrand" aria-label="4movie.in Home">

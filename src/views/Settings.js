@@ -513,7 +513,17 @@ export default function Settings() {
             <button
               type="button"
               className="archSettingsBackBtn"
-              onClick={() => router.back()}
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.history.length > 1) {
+                  const before = window.location.href
+                  router.back()
+                  setTimeout(() => {
+                    if (window.location.href === before) router.push('/')
+                  }, 220)
+                } else {
+                  router.push('/')
+                }
+              }}
               aria-label="Go Back"
             >
               <Icon name="chevron-left" />
