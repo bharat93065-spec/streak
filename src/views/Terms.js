@@ -27,7 +27,7 @@ export default function Terms() {
         <section className="legalSection">
           <h2>1. Acceptance of Terms</h2>
           <p>
-            By accessing or using <strong>4Movie</strong> (accessible via 4movie.in and its subdomains), you acknowledge that you have read, understood, and agreed to be bound by these Terms of Service (&quot;Terms&quot;), along with our <Link href="/privacy" style={{ color: '#ff4d5a', textDecoration: 'underline' }}>Privacy Policy</Link> and <Link href="/dmca" style={{ color: '#ff4d5a', textDecoration: 'underline' }}>DMCA Notice</Link>.
+            By accessing or using <strong>4Movie</strong> (accessible via 4movie.sbs and its subdomains), you acknowledge that you have read, understood, and agreed to be bound by these Terms of Service (&quot;Terms&quot;), along with our <Link href="/privacy" style={{ color: '#ff4d5a', textDecoration: 'underline' }}>Privacy Policy</Link> and <Link href="/dmca" style={{ color: '#ff4d5a', textDecoration: 'underline' }}>DMCA Notice</Link>.
           </p>
           <p>
             If you do not agree with any part of these Terms, you must immediately discontinue your use of the service.

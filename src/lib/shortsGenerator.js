@@ -115,7 +115,7 @@ export function formatShortsPack(item, mode = 'trending') {
 
   const pinnedComment =
     `Movie: ${item.title}${yr} (⭐ ${item.rating}/10)\n` +
-    `Watch in HD / 4K (Dual Audio) — search "4movie.in" on Google or ask @fourmoviesearch_bot on Telegram.`
+    `Watch in HD / 4K (Dual Audio) — search "4movie.sbs" on Google or ask @fourmoviesearch_bot on Telegram.`
 
   const reelsCaption =
     `${hook}\n\n` +
@@ -136,7 +136,7 @@ export function formatShortsPack(item, mode = 'trending') {
     scenes: [
       { at: '0s - 3s', label: 'Hook', overlay: hook },
       { at: '3s - 11s', label: 'Showcase', overlay: `${item.title}${yr} · ⭐ ${item.rating}`, subtext: plotLine },
-      { at: '11s - 15s', label: 'Branded Search CTA', overlay: 'Search "4movie.in" on Google', subtext: 'Telegram: @fourmoviesearch_bot' },
+      { at: '11s - 15s', label: 'Branded Search CTA', overlay: 'Search "4movie.sbs" on Google', subtext: 'Telegram: @fourmoviesearch_bot' },
     ],
     youtubeTitle,
     reelsCaption,

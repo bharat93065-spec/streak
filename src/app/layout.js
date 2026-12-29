@@ -2,26 +2,26 @@ import './globals.css'
 import ScrollReveal from '../Components/ScrollReveal'
 
 export const metadata = {
-  metadataBase: new URL('https://4movie.in'),
+  metadataBase: new URL('https://4movie.sbs'),
   title: {
     default: '4movie – Watch Movies & Shows Free',
     template: '%s | 4movie',
   },
   description:
     'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
-  keywords: '4movie, 4movie.in, watch movies free, movies, tv shows, streaming',
+  keywords: '4movie, 4movie.sbs, watch movies free, movies, tv shows, streaming',
   manifest: '/manifest.json',
   openGraph: {
     title: '4movie – Watch Movies & Shows Free',
     description:
       'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
     siteName: '4movie',
-    url: 'https://4movie.in',
+    url: 'https://4movie.sbs',
     type: 'website',
     locale: 'en_US',
     images: [
       {
-        url: 'https://4movie.in/icon-512.png',
+        url: 'https://4movie.sbs/icon-512.png',
         width: 512,
         height: 512,
         alt: '4movie – Free Movies and TV Shows',
@@ -33,7 +33,7 @@ export const metadata = {
     title: '4movie – Watch Movies & Shows Free',
     description:
       'Watch the latest movies and TV shows free on 4movie. No sign up, unlimited streaming.',
-    images: ['https://4movie.in/icon-512.png'],
+    images: ['https://4movie.sbs/icon-512.png'],
   },
   appleWebApp: {
     capable: true,

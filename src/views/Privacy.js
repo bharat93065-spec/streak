@@ -27,7 +27,7 @@ export default function Privacy() {
         <section className="legalSection">
           <h2>1. Our Privacy Philosophy</h2>
           <p>
-            At <strong>4Movie</strong> (4movie.in), your privacy is fundamental. Unlike traditional streaming portals that mandate account creation, credit cards, or persistent identity trackers, 4Movie is engineered as a stateless, privacy-preserving media discovery directory.
+            At <strong>4Movie</strong> (4movie.sbs), your privacy is fundamental. Unlike traditional streaming portals that mandate account creation, credit cards, or persistent identity trackers, 4Movie is engineered as a stateless, privacy-preserving media discovery directory.
           </p>
           <p>
             You can browse, search, and watch without ever providing an email address, phone number, password, or real name.

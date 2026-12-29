@@ -1,6 +1,6 @@
 import { generateShortsPack } from './shortsGenerator'
 
-const SITE_URL = 'https://4movie.in'
+const SITE_URL = 'https://4movie.sbs'
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const IMG_POSTER = 'https://image.tmdb.org/t/p/w500'
 const IMG_THUMB = 'https://image.tmdb.org/t/p/w300'
@@ -130,12 +130,12 @@ function formatTitleCaption(item, { heading = '' } = {}) {
   const genreLine = item.genres?.length ? `\n🏷 ${escapeHtml(item.genres.join(' · '))}` : ''
   const syn = truncateText(item.overview, 280)
   const body = syn ? `\n\n${escapeHtml(syn)}` : ''
-  const footer = `\n\n🌐 <a href="${item.detailUrl}">Watch Free on 4movie.in</a>`
+  const footer = `\n\n🌐 <a href="${item.detailUrl}">Watch Free on 4movie.sbs</a>`
   return `${header}${titleLine}\n${escapeHtml(metaParts.join(' · '))}${genreLine}${body}${footer}`
 }
 
 function buildShareUrl(item) {
-  const text = `Watch ${item.title}${item.year ? ` (${item.year})` : ''} free in HD/4K on 4movie.in`
+  const text = `Watch ${item.title}${item.year ? ` (${item.year})` : ''} free in HD/4K on 4movie.sbs`
   return `https://t.me/share/url?url=${encodeURIComponent(item.detailUrl)}&text=${encodeURIComponent(text)}`
 }
 
@@ -206,7 +206,7 @@ async function handleInlineQuery(token, inlineQuery) {
         inline_keyboard: [
           [{ text: '▶ Watch Free (HD / 4K)', url: item.watchUrl }],
           [
-            { text: '📄 Open on 4movie.in', url: item.detailUrl },
+            { text: '📄 Open on 4movie.sbs', url: item.detailUrl },
             { text: '🔍 Search Movies', switch_inline_query_current_chat: '' },
           ],
         ],
@@ -220,7 +220,7 @@ async function handleInlineQuery(token, inlineQuery) {
     cache_time: inlineQuery.query ? 300 : 120,
     is_personal: false,
     button: {
-      text: '🌐 Browse 4movie.in',
+      text: '🌐 Browse 4movie.sbs',
       start_parameter: 'browse',
     },
   }).catch(async () => {
@@ -234,7 +234,7 @@ async function handleInlineQuery(token, inlineQuery) {
 
 async function sendFeedDigest(token, chatId, feedType) {
   let items = []
-  let heading = '🔥 Trending Today on 4movie.in'
+  let heading = '🔥 Trending Today on 4movie.sbs'
 
   if (feedType === 'hindi') {
     heading = '🇮🇳 Popular Hindi & Dual-Audio Releases'
@@ -243,7 +243,7 @@ async function sendFeedDigest(token, chatId, feedType) {
       sort_by: 'popularity.desc',
     })
   } else if (feedType === 'top') {
-    heading = '🏆 Top Rated Movies on 4movie.in'
+    heading = '🏆 Top Rated Movies on 4movie.sbs'
     items = await fetchTmdbFeed('movie/top_rated', 'movie', 6)
   } else {
     items = await fetchTmdbFeed('trending/all/day', null, 6)
@@ -252,7 +252,7 @@ async function sendFeedDigest(token, chatId, feedType) {
   if (!items.length) {
     return tgCall(token, 'sendMessage', {
       chat_id: chatId,
-      text: 'Could not load titles right now. Browse anytime at https://4movie.in',
+      text: 'Could not load titles right now. Browse anytime at https://4movie.sbs',
     })
   }
 
@@ -296,7 +296,7 @@ async function handleMessage(token, message) {
     return tgCall(token, 'sendMessage', {
       chat_id: chatId,
       text:
-        '<b>Welcome to 4movie.in Bot</b> 🎬\n\n' +
+        '<b>Welcome to 4movie.sbs Bot</b> 🎬\n\n' +
         'Send me any <b>movie or TV show name</b> (e.g. <code>Oppenheimer</code>, <code>Pushpa 2</code>, <code>Breaking Bad</code>) and I will fetch instant free HD/4K streaming links.\n\n' +
         '💡 <b>Pro Tip:</b> Type my username inside <i>any</i> chat or group to search inline!',
       parse_mode: 'HTML',
@@ -309,7 +309,7 @@ async function handleMessage(token, message) {
           ],
           [
             { text: '🏆 Top Rated', callback_data: 'cmd:top' },
-            { text: '🌐 Open 4movie.in', url: SITE_URL },
+            { text: '🌐 Open 4movie.sbs', url: SITE_URL },
           ],
         ],
       },
@@ -500,7 +500,7 @@ async function wasRecentlyPosted(kind, id) {
   const cache = typeof caches !== 'undefined' ? caches.default : null
   if (!cache) return false
   try {
-    const key = new Request(`https://4movie.in/__tg_posted/${kind}/${id}`, { method: 'GET' })
+    const key = new Request(`https://4movie.sbs/__tg_posted/${kind}/${id}`, { method: 'GET' })
     return Boolean(await cache.match(key))
   } catch {
     return false
@@ -511,7 +511,7 @@ async function markRecentlyPosted(kind, id) {
   const cache = typeof caches !== 'undefined' ? caches.default : null
   if (!cache) return
   try {
-    const key = new Request(`https://4movie.in/__tg_posted/${kind}/${id}`, { method: 'GET' })
+    const key = new Request(`https://4movie.sbs/__tg_posted/${kind}/${id}`, { method: 'GET' })
     await cache.put(
       key,
       new Response('1', {
@@ -560,9 +560,9 @@ export async function postChannelWelcomeAndPin({ token, channelId, botUsername =
   const msg = await tgCall(token, 'sendMessage', {
     chat_id: channelId,
     text:
-      '🎬 <b>Welcome to Official 4movie.in Updates</b>\n\n' +
+      '🎬 <b>Welcome to Official 4movie.sbs Updates</b>\n\n' +
       'Stream the latest Hollywood, Bollywood, K-Dramas, and Anime free in <b>HD &amp; 4K</b> with Dual Audio &amp; zero signup.\n\n' +
-      '🌐 <b>Primary Site:</b> https://4movie.in\n' +
+      '🌐 <b>Primary Site:</b> https://4movie.sbs\n' +
       '🛡 <b>Backup Mirror:</b> https://streak-app.pages.dev\n' +
       `🤖 <b>24/7 Movie Bot:</b> @${escapeHtml(cleanBot)}\n\n` +
       '👇 <b>Bookmark or share this channel with friends!</b>',
@@ -571,7 +571,7 @@ export async function postChannelWelcomeAndPin({ token, channelId, botUsername =
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '🌐 Watch Now (4movie.in)', url: SITE_URL },
+          { text: '🌐 Watch Now (4movie.sbs)', url: SITE_URL },
           { text: '🔍 Search via Bot', url: `https://t.me/${cleanBot}` },
         ],
         [
@@ -617,7 +617,7 @@ export async function postChannelDrop({
     const single = await fetchTmdbSingle(kind, tmdbId)
     if (!single) return { ok: false, error: 'Title not found on TMDB', posted: [] }
     const res = await sendItemCard(token, channelId, single, {
-      heading: '🚨 New Drop on 4movie.in',
+      heading: '🚨 New Drop on 4movie.sbs',
       replyMarkup: buildChannelKeyboard(single, botUsername),
     })
     if (res?.ok) await markRecentlyPosted(single.kind, single.id)
@@ -630,10 +630,10 @@ export async function postChannelDrop({
 
   const safeCount = Math.min(Math.max(Number(count) || 1, 1), 5)
   let pool = []
-  let heading = '🔥 Trending Today on 4movie.in'
+  let heading = '🔥 Trending Today on 4movie.sbs'
 
   if (mode === 'fresh') {
-    heading = '🚨 New Release Drop on 4movie.in'
+    heading = '🚨 New Release Drop on 4movie.sbs'
     pool = await fetchFreshReleasePool()
   } else if (mode === 'hindi') {
     heading = '🇮🇳 Hindi & Dual Audio Pick'
@@ -642,10 +642,10 @@ export async function postChannelDrop({
       sort_by: 'popularity.desc',
     })
   } else if (mode === 'movies') {
-    heading = '🎬 Trending Movie on 4movie.in'
+    heading = '🎬 Trending Movie on 4movie.sbs'
     pool = await fetchTmdbFeed('trending/movie/day', 'movie', 20)
   } else if (mode === 'tv') {
-    heading = '📺 Trending Series on 4movie.in'
+    heading = '📺 Trending Series on 4movie.sbs'
     pool = await fetchTmdbFeed('trending/tv/day', 'tv', 20)
   } else {
     pool = await fetchTmdbFeed('trending/all/day', null, 20)

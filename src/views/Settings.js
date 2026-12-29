@@ -464,7 +464,7 @@ export default function Settings() {
     }
   }
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in'
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://4movie.sbs'
   const embedUrl =
     embedType === 'tv'
       ? `${origin}/embed/tv/${embedId || '1399'}/${embedSeason || '1'}/${embedEpisode || '1'}`

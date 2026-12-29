@@ -48,14 +48,14 @@ export default async function GenericEmbedPage({ searchParams }) {
         }}>
           <p style={{ margin: '0 0 8px 0' }}><strong>Movie Embed:</strong></p>
           <code style={{ display: 'block', background: '#000', padding: '8px 12px', borderRadius: '6px', color: '#38bdf8', marginBottom: '16px' }}>
-            https://4movie.in/embed/movie/[tmdb_id]
+            https://4movie.sbs/embed/movie/[tmdb_id]
           </code>
           <p style={{ margin: '0 0 8px 0' }}><strong>TV Show Embed:</strong></p>
           <code style={{ display: 'block', background: '#000', padding: '8px 12px', borderRadius: '6px', color: '#38bdf8', marginBottom: '8px' }}>
-            https://4movie.in/embed/tv/[tmdb_id]/[season]/[episode]
+            https://4movie.sbs/embed/tv/[tmdb_id]/[season]/[episode]
           </code>
           <code style={{ display: 'block', background: '#000', padding: '8px 12px', borderRadius: '6px', color: '#38bdf8' }}>
-            https://4movie.in/embed?tmdb=[id]&type=tv&s=1&e=1
+            https://4movie.sbs/embed?tmdb=[id]&type=tv&s=1&e=1
           </code>
         </div>
       </div>

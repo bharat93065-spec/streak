@@ -249,7 +249,7 @@ export default function Title({ kind, id: propId, initialData = null }) {
       <button type="button" className="titleBarBtn" onClick={handleBack} aria-label="Back">
         <Icon name="chevron-left" />
       </button>
-      <Link href="/" className="titleBarBrand" aria-label="4movie.in Home">
+      <Link href="/" className="titleBarBrand" aria-label="4movie.sbs Home">
         <BrandLogo />
       </Link>
       <Link

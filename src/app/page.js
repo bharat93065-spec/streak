@@ -4,14 +4,14 @@ export const metadata = {
   title: '4movie – Watch Movies & Shows Free',
   description:
     'Watch the latest movies and TV shows free on 4movie. Browse trending titles, top rated movies and shows. No sign up, unlimited streaming.',
-  alternates: { canonical: 'https://4movie.in/' },
+  alternates: { canonical: 'https://4movie.sbs/' },
   openGraph: {
     title: '4movie – Watch Movies & Shows Free',
     description:
       'Watch the latest movies and TV shows free on 4movie. Browse trending titles, top rated movies and shows. No sign up, unlimited streaming.',
-    url: 'https://4movie.in/',
+    url: 'https://4movie.sbs/',
     siteName: '4movie',
-    images: [{ url: 'https://4movie.in/icon-512.png', width: 512, height: 512 }],
+    images: [{ url: 'https://4movie.sbs/icon-512.png', width: 512, height: 512 }],
   },
 }
 
@@ -39,7 +39,7 @@ export default function Page() {
       <div style={SEO_STYLE}>
         <h1>4movie – Watch Movies &amp; TV Shows Free</h1>
         <p>
-          4movie (4movie.in) lets you watch the latest movies and TV shows
+          4movie (4movie.sbs) lets you watch the latest movies and TV shows
           free. Browse trending titles, top rated movies, popular series,
           action, comedy, sci-fi, crime, animation and documentaries. No
           sign up, unlimited streaming.
@@ -65,11 +65,11 @@ export default function Page() {
               '@context': 'https://schema.org',
               '@type': 'WebSite',
               name: '4movie',
-              alternateName: ['4movie.in', '4Movie'],
-              url: 'https://4movie.in/',
+              alternateName: ['4movie.sbs', '4Movie'],
+              url: 'https://4movie.sbs/',
               potentialAction: {
                 '@type': 'SearchAction',
-                target: 'https://4movie.in/browse?q={query}',
+                target: 'https://4movie.sbs/browse?q={query}',
                 'query-input': 'required name=query',
               },
             },
@@ -77,8 +77,8 @@ export default function Page() {
               '@context': 'https://schema.org',
               '@type': 'Organization',
               name: '4movie',
-              url: 'https://4movie.in/',
-              logo: 'https://4movie.in/icon-512.png',
+              url: 'https://4movie.sbs/',
+              logo: 'https://4movie.sbs/icon-512.png',
               sameAs: [
                 'https://t.me/fourmovie_update',
                 'https://t.me/fourmoviesearch_bot',

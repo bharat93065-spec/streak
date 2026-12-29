@@ -139,7 +139,7 @@ export default function EmbedPlayer({
     return info?.runtime || 0
   }, [isTv, episodes, episode, info])
 
-  const fullWatchUrl = `https://4movie.in/${kind}/${cleanId}${isTv ? `?s=${season}&e=${episode}` : ''}`
+  const fullWatchUrl = `https://4movie.sbs/${kind}/${cleanId}${isTv ? `?s=${season}&e=${episode}` : ''}`
 
   if (error && !info) {
     return (
@@ -148,7 +148,7 @@ export default function EmbedPlayer({
         <h2 style={{ fontSize: '1.25rem', margin: '16px 0 8px 0', color: '#f87171' }}>Unable to Load Media</h2>
         <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '360px', margin: '0 0 20px 0' }}>{error}</p>
         <a href={fullWatchUrl} target="_blank" rel="noopener noreferrer" style={styles.primaryBtn}>
-          Watch on 4movie.in ↗
+          Watch on 4movie.sbs ↗
         </a>
       </div>
     )
@@ -205,7 +205,7 @@ export default function EmbedPlayer({
         target="_blank"
         rel="noopener noreferrer"
         style={styles.watermark}
-        title="Watch full version on 4movie.in"
+        title="Watch full version on 4movie.sbs"
       >
         <span style={styles.watermarkDot} />
         4movie

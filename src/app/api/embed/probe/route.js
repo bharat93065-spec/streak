@@ -59,7 +59,7 @@ export async function GET(request) {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-        Referer: "https://4movie.in/",
+        Referer: "https://4movie.sbs/",
         Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
         "Sec-Fetch-Dest": "iframe",
         "Sec-Fetch-Mode": "navigate",

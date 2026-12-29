@@ -21,7 +21,7 @@ export async function GET(request) {
     ok: true,
     service: '4movie-indexnow',
     keyLocation: INDEXNOW_KEY_LOCATION,
-    submitEndpoint: 'https://4movie.in/api/seo/indexnow?action=submit&secret=...',
+    submitEndpoint: 'https://4movie.sbs/api/seo/indexnow?action=submit&secret=...',
   })
 }
 

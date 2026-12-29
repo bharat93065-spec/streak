@@ -4,7 +4,7 @@ const TMDB_BASE = 'https://api.themoviedb.org/3'
 const IMG_W1280 = 'https://image.tmdb.org/t/p/w1280'
 const IMG_W500 = 'https://image.tmdb.org/t/p/w500'
 const IMG_W185 = 'https://image.tmdb.org/t/p/w185'
-const SITE_URL = 'https://4movie.in'
+const SITE_URL = 'https://4movie.sbs'
 
 function trimPosterList(results, limit = 20) {
   return (results || [])
@@ -34,7 +34,7 @@ async function fetchTmdbJson(path, params = {}, timeoutMs = 2800) {
 
     const cache = typeof caches !== 'undefined' ? caches.default : null
     const cacheKey = cache
-      ? new Request(`https://4movie.in/__ssr_tmdb/${cleanPath}?${publicQs.toString()}`, { method: 'GET' })
+      ? new Request(`https://4movie.sbs/__ssr_tmdb/${cleanPath}?${publicQs.toString()}`, { method: 'GET' })
       : null
 
     if (cache && cacheKey) {
@@ -177,7 +177,7 @@ export function buildTitleMetadata({ kind, id, ssrData }) {
     `${name} hindi dubbed`,
     ...genreNames.slice(0, 5),
     '4movie',
-    '4movie.in',
+    '4movie.sbs',
   ].filter(Boolean)
 
   return {

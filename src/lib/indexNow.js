@@ -1,6 +1,6 @@
 import { getFreshEntries, getStaticEntries } from './sitemapXml'
 
-export const INDEXNOW_HOST = '4movie.in'
+export const INDEXNOW_HOST = '4movie.sbs'
 export const INDEXNOW_KEY = '46d40c22feb93a9088ae4f06c1b61f53'
 export const INDEXNOW_KEY_LOCATION = `https://${INDEXNOW_HOST}/${INDEXNOW_KEY}.txt`
 const INDEXNOW_ENDPOINTS = [
@@ -43,7 +43,7 @@ export async function submitIndexNow(explicitUrls = []) {
   const urlList = supplied.length ? supplied : await collectDefaultIndexNowUrls()
 
   if (!urlList.length) {
-    return { ok: false, status: 400, submitted: 0, error: 'No valid 4movie.in URLs to submit' }
+    return { ok: false, status: 400, submitted: 0, error: 'No valid 4movie.sbs URLs to submit' }
   }
 
   const payload = JSON.stringify({

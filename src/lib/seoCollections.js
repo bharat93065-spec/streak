@@ -1,5 +1,5 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3'
-const SITE_URL = 'https://4movie.in'
+const SITE_URL = 'https://4movie.sbs'
 
 export const MOVIE_COLLECTIONS = {
   hindi: {
@@ -25,7 +25,7 @@ export const MOVIE_COLLECTIONS = {
     h1: 'Watch 4K Ultra HD Movies Free Online',
     seoTitle: 'Watch 4K Ultra HD Movies Free Online – Dual Audio',
     description:
-      'Stream popular 4K Ultra HD and 1080p Full HD blockbuster movies free on 4movie.in. Multi-server failover, subtitles, and dual-audio support.',
+      'Stream popular 4K Ultra HD and 1080p Full HD blockbuster movies free on 4movie.sbs. Multi-server failover, subtitles, and dual-audio support.',
     intro:
       'Handpicked modern blockbusters and high-bitrate cinema releases optimized for crystal-clear HD and 4K UHD playback directly in your browser.',
     keywords: ['watch 4k movies free', '4k uhd movies online', '2160p movies stream', '4movie 4k'],
@@ -359,7 +359,7 @@ async function fetchTmdbCollectionPage(endpoint, params, page) {
     const cleanEndpoint = endpoint.replace(/^\/+/, '')
     const cache = typeof caches !== 'undefined' ? caches.default : null
     const cacheKey = cache
-      ? new Request(`https://4movie.in/__ssr_collection/${cleanEndpoint}?${qs.toString()}`, { method: 'GET' })
+      ? new Request(`https://4movie.sbs/__ssr_collection/${cleanEndpoint}?${qs.toString()}`, { method: 'GET' })
       : null
 
     if (cache && cacheKey) {
@@ -444,7 +444,7 @@ export function buildCollectionMetadata(collection) {
   return {
     title: collection.seoTitle,
     description: collection.description,
-    keywords: [...collection.keywords, '4movie', '4movie.in'],
+    keywords: [...collection.keywords, '4movie', '4movie.sbs'],
     alternates: { canonical },
     robots: {
       index: true,

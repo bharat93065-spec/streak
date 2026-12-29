@@ -6,6 +6,6 @@ export default function robots() {
       allow: "/",
       disallow: ["/api/", "/login"],
     },
-    sitemap: "https://4movie.in/sitemap.xml",
+    sitemap: "https://4movie.sbs/sitemap.xml",
   };
 }

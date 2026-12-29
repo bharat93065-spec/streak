@@ -30,7 +30,7 @@ function HeaderNavLinks({ onSearchClick }) {
                 <div className="elianNavGridContainer">
                     {/* Cell 1: Brand */}
                     <div className="elianNavCell elianNavBrandCell">
-                        <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
+                        <Link href="/" className="HeaderBrand" aria-label="4movie.sbs Home">
                             <BrandLogo />
                         </Link>
                     </div>
@@ -308,7 +308,7 @@ export default function Header() {
 
                 {/* Mobile Top Header (Brand on Left, AdsToggle on Right) */}
                 <div className="mobileTopHeader">
-                    <Link href="/" className="HeaderBrand" aria-label="4movie.in Home">
+                    <Link href="/" className="HeaderBrand" aria-label="4movie.sbs Home">
                         <BrandLogo />
                     </Link>
                     <div className="HeaderRight">

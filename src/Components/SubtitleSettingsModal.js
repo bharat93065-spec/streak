@@ -95,7 +95,7 @@ export default function SubtitleSettingsModal({ isOpen, onClose, onApplyOffset }
               backgroundColor: `rgba(0, 0, 0, ${settings.bgOpacity})`,
             }}
           >
-            Sample Subtitle Preview (4movie.in)
+            Sample Subtitle Preview (4movie.sbs)
           </span>
         </div>
 

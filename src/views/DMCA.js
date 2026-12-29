@@ -26,7 +26,7 @@ export default function DMCA() {
         <section className="legalSection">
           <h2>1. Safe Harbor and Service Provider Status</h2>
           <p>
-            <strong>4Movie</strong> (4movie.in) respects the intellectual property rights of others and adheres strictly to the safe harbor provisions of the Digital Millennium Copyright Act (17 U.S.C. § 512), the European Union E-Commerce Directive (2000/31/EC), and equivalent international copyright legislation.
+            <strong>4Movie</strong> (4movie.sbs) respects the intellectual property rights of others and adheres strictly to the safe harbor provisions of the Digital Millennium Copyright Act (17 U.S.C. § 512), the European Union E-Commerce Directive (2000/31/EC), and equivalent international copyright legislation.
           </p>
           <p>
             Under 17 U.S.C. § 512(d), 4Movie qualifies as a provider of information location tools by referring or linking users to an online location containing material. 4Movie does not maintain servers that host, broadcast, or transmit video or audio files.
@@ -56,7 +56,7 @@ export default function DMCA() {
               <strong>Identification of Copyrighted Work:</strong> Clear identification of the copyrighted work claimed to have been infringed, including title, registration number (if applicable), and URL to the official work.
             </li>
             <li>
-              <strong>Exact Material Location:</strong> The specific URL(s) on 4movie.in where the disputed link or reference is located (e.g. <code>https://4movie.in/movie/12345</code>). Broad or vague domain-wide claims without specific URLs cannot be processed.
+              <strong>Exact Material Location:</strong> The specific URL(s) on 4movie.sbs where the disputed link or reference is located (e.g. <code>https://4movie.sbs/movie/12345</code>). Broad or vague domain-wide claims without specific URLs cannot be processed.
             </li>
             <li>
               <strong>Complainant Contact Information:</strong> Your full legal name, physical address, telephone number, and official corporate or personal email address.

@@ -1,6 +1,6 @@
 import { getAllCollectionPaths } from './seoCollections'
 
-const SITE = 'https://4movie.in'
+const SITE = 'https://4movie.sbs'
 const TMDB = 'https://api.themoviedb.org/3'
 
 export const MOVIE_SHARDS = 20 // 20 shards * 25 pages * 20 items = 10,000 movies

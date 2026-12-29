@@ -89,8 +89,8 @@ export default function ShareModal({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${title} on 4movie.in`,
-          text: `Watch ${title} in HD on 4movie.in`,
+          title: `${title} on 4movie.sbs`,
+          text: `Watch ${title} in HD on 4movie.sbs`,
           url: url,
         })
       } catch (err) {
@@ -106,10 +106,10 @@ export default function ShareModal({
   // Generate QR Code URL via high-performance fast SVG endpoint
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}&color=ffffff&bgcolor=14141c&margin=2`
 
-  const shareText = encodeURIComponent(`Watch "${title}" (${year || ''}) free in HD on 4movie.in: ${url}`)
+  const shareText = encodeURIComponent(`Watch "${title}" (${year || ''}) free in HD on 4movie.sbs: ${url}`)
   const whatsappUrl = `https://api.whatsapp.com/send?text=${shareText}`
-  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`Watch "${title}" on 4movie.in`)}`
-  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Watching "${title}" on 4movie.in`)}&url=${encodeURIComponent(url)}`
+  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`Watch "${title}" on 4movie.sbs`)}`
+  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Watching "${title}" on 4movie.sbs`)}&url=${encodeURIComponent(url)}`
 
   return (
     <div className="shareModalOverlay" onClick={onClose} role="dialog" aria-modal="true">
