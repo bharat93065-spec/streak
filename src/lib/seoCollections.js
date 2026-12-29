@@ -445,7 +445,7 @@ export function buildCollectionMetadata(collection) {
     title: collection.seoTitle,
     description: collection.description,
     keywords: [...collection.keywords, '4movie', '4movie.sbs'],
-    alternates: { canonical },
+    alternates: { canonical: `${SITE_URL}${canonical}` },
     robots: {
       index: true,
       follow: true,
