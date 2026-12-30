@@ -308,6 +308,7 @@ export default function WatchPlayer({
   const autoShiftTargetRef = useRef(null)
   const manualEmbedSelectedRef = useRef(EMBED_SERVERS.some((s) => s.id === readServer()))
   const failedServersRef = useRef(new Set())
+  const stickySeriesServerRef = useRef(null)
   const preferredLangRef = useRef(null)
   const prefetchedEpisodesRef = useRef(new Map())
   const prefetchInFlightRef = useRef(new Set())
@@ -869,6 +870,7 @@ export default function WatchPlayer({
     autoShiftTargetRef.current = null
     const isEmbed = EMBED_SERVERS.some((s) => s.id === v)
     manualEmbedSelectedRef.current = isEmbed
+    stickySeriesServerRef.current = isEmbed || v === 'auto' ? null : v
     setServer(v)
     if (isEmbed) {
       setLastEmbedServer(v)
@@ -1400,10 +1402,16 @@ export default function WatchPlayer({
         return []
       }
 
-      // Strictly follow direct hierarchy; dedicated servers (MILKY WAY, NOVA, MOON) try selected first
+      // Strictly follow direct hierarchy; for TV episodes, try the previous working server solo first
       const BASE_DIRECT_CHAIN = ['castle', 'cb', 'saturn', 'venus', 'mars', 'jupiter']
-      const serverOrder = DIRECT_SERVER_NAMES[server]
-        ? [server, ...BASE_DIRECT_CHAIN.filter((sId) => sId !== server)]
+      const preferredOrderServer =
+        kind === 'tv' && stickySeriesServerRef.current && DIRECT_SERVER_NAMES[stickySeriesServerRef.current]
+          ? stickySeriesServerRef.current
+          : DIRECT_SERVER_NAMES[server]
+            ? server
+            : null
+      const serverOrder = preferredOrderServer
+        ? [preferredOrderServer, ...BASE_DIRECT_CHAIN.filter((sId) => sId !== preferredOrderServer)]
         : BASE_DIRECT_CHAIN
 
       const DIRECT_RUNNERS = {
@@ -1573,24 +1581,35 @@ export default function WatchPlayer({
               })
             })
 
-          // Preserve explicit dedicated picks (MOON 4K / NOVA Anime) solo first
+          // Try dedicated picks (MOON 4K / NOVA Anime) or the previous working TV episode server solo first
+          const stickyCandidate =
+            kind === 'tv' && stickySeriesServerRef.current && candidates.includes(stickySeriesServerRef.current)
+              ? stickySeriesServerRef.current
+              : null
+          const soloFirstId = isDedicatedPick && candidates[0] === server
+            ? server
+            : stickyCandidate
           let queue = candidates
-          if (isDedicatedPick && queue[0] === server) {
-            const firstId = queue[0]
-            queue = queue.slice(1)
-            const runner = DIRECT_RUNNERS[firstId]
-            report({ message: `Searching ${runner.label}…`, pct: runner.pct })
-            recordSourceAttempt(firstId)
+          if (soloFirstId) {
+            queue = candidates.filter((sId) => sId !== soloFirstId)
+            const runner = DIRECT_RUNNERS[soloFirstId]
+            report({
+              message: stickyCandidate === soloFirstId
+                ? `Loading next episode on ${getDirectServerName(soloFirstId)}…`
+                : `Searching ${runner.label}…`,
+              pct: runner.pct,
+            })
+            recordSourceAttempt(soloFirstId)
             const startT = performance.now()
             const soloRes = await runner.run().catch(() => [])
             if (cancelled) return
             if (Array.isArray(soloRes) && soloRes.length > 0) {
-              recordSourceSuccess(firstId, Math.round(performance.now() - startT))
+              recordSourceSuccess(soloFirstId, Math.round(performance.now() - startT))
               streams = soloRes
-              resolvedDirectServer = firstId
+              resolvedDirectServer = soloFirstId
             } else {
-              recordSourceFailure(firstId, 'Empty streams / unavailable')
-              failedServersRef.current.add(firstId)
+              recordSourceFailure(soloFirstId, 'Empty streams / unavailable')
+              failedServersRef.current.add(soloFirstId)
             }
           }
 
@@ -1626,6 +1645,9 @@ export default function WatchPlayer({
       if (cancelled) return
 
       if (streams.length > 0 && resolvedDirectServer) {
+        if (kind === 'tv') {
+          stickySeriesServerRef.current = resolvedDirectServer
+        }
         if (server !== resolvedDirectServer) {
           if (DIRECT_SERVERS.some((s) => s.id === server) && server !== 'auto') {
             const fromName = getDirectServerName(server)
