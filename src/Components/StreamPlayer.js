@@ -1772,7 +1772,7 @@ export default function StreamPlayer({
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             let nativeSrc = src
             const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
-            const fallbackApiOrigin = pool?.apiOrigin || (typeof window !== 'undefined' ? window.location.origin : 'https://4movie-api.pages.dev')
+            const fallbackApiOrigin = pool?.apiOrigin || (typeof window !== 'undefined' ? window.location.origin : 'https://api.4movie.sbs')
             try {
               if (pool && (src.includes('/api/hls-proxy') || src.includes('.workers.dev/hls-proxy'))) {
                 const parsed = new URL(src, window.location.origin)

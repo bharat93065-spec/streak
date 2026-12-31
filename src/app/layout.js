@@ -312,7 +312,7 @@ export default function RootLayout({ children }) {
       }
     }
 
-    var API_ORIGIN = 'https://4movie-api.pages.dev';
+    var API_ORIGIN = 'https://api.4movie.sbs';
     window.__4movieProxyPool = {
       proxies: PROXIES,
       apiOrigin: API_ORIGIN,
@@ -449,7 +449,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://steep-hill-8c96.bharatbansal584.workers.dev" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://streak-stream-proxy.bharat93065.workers.dev" />
         <link rel="dns-prefetch" href="https://fourmovie-proxy-2.bharat93065.workers.dev" />
-        <link rel="dns-prefetch" href="https://4movie-api.pages.dev" />
+        <link rel="dns-prefetch" href="https://api.4movie.sbs" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

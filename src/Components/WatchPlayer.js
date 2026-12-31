@@ -116,7 +116,7 @@ function isTitleCompatible(reqTitle, matchedTitle) {
   return normReq === normMatched || normMatched.includes(normReq) || normReq.includes(normMatched)
 }
 
-const RESOLVER_API_ORIGIN = 'https://4movie-api.pages.dev'
+const RESOLVER_API_ORIGIN = 'https://api.4movie.sbs'
 
 async function fetchResolverJson(pathAndQuery, timeoutMs = 8000) {
   const targets =
@@ -888,7 +888,7 @@ export default function WatchPlayer({
     try {
       const pool = typeof window !== 'undefined' ? window.__4movieProxyPool : null
       const originBase = typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in'
-      const apiOrigin = pool?.apiOrigin || 'https://4movie-api.pages.dev'
+      const apiOrigin = pool?.apiOrigin || 'https://api.4movie.sbs'
       const upstream = rawUpstreamUrl || trackUrl
       if (upstream.includes('myhls_mps') && pool?.rewriteUrl) {
         return pool.rewriteUrl(trackUrl, apiOrigin)
