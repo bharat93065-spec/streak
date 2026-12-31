@@ -17,6 +17,13 @@ const nextConfig = {
       { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' },
     ];
     return [
+      { source: '/', headers: cdnHeaders },
+      { source: '/search', headers: cdnHeaders },
+      { source: '/movies', headers: cdnHeaders },
+      { source: '/movies/:path*', headers: cdnHeaders },
+      { source: '/shows', headers: cdnHeaders },
+      { source: '/shows/:path*', headers: cdnHeaders },
+      { source: '/discover', headers: cdnHeaders },
       { source: '/movie/:path*', headers: cdnHeaders },
       { source: '/tv/:path*', headers: cdnHeaders },
       { source: '/embed/:path*', headers: cdnHeaders },

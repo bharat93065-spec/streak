@@ -7,7 +7,16 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 // In-memory cache with 30-minute TTL
 const streamCache = new Map();
+const MAX_STREAM_CACHE = 500;
 const CACHE_TTL_HIT = 30 * 60 * 1000; // 30 minutes
+
+function setStreamCache(key, value) {
+  if (streamCache.size >= MAX_STREAM_CACHE && !streamCache.has(key)) {
+    const oldest = streamCache.keys().next().value;
+    if (oldest !== undefined) streamCache.delete(oldest);
+  }
+  streamCache.set(key, value);
+}
 
 // OneTouchTV / Loklok AES Credentials
 const ONETOUCH_KEY = new TextEncoder().encode("im72charPasswordofdInitVectorStm");
@@ -495,7 +504,7 @@ export async function GET(request) {
     const omssStreams = await fetchCineproOmss({ tmdbId, type, season, episode });
     if (omssStreams && omssStreams.length > 0) {
       const respData = { ok: true, streams: omssStreams };
-      streamCache.set(cacheKey, { at: Date.now(), data: respData });
+      setStreamCache(cacheKey, { at: Date.now(), data: respData });
       return Response.json(respData, {
         headers: {
           "Access-Control-Allow-Origin": "*",
@@ -584,7 +593,7 @@ export async function GET(request) {
 
       if (serverStreams && serverStreams.length > 0) {
         const respData = { ok: true, streams: serverStreams };
-        streamCache.set(cacheKey, { at: Date.now(), data: respData });
+        setStreamCache(cacheKey, { at: Date.now(), data: respData });
         return Response.json(respData, {
           headers: {
             "Access-Control-Allow-Origin": "*",
@@ -598,7 +607,7 @@ export async function GET(request) {
     const oneTouchStreams = await resolveOneTouchStreams({ tmdbId, title, year, type, season, episode });
     if (oneTouchStreams && oneTouchStreams.length > 0) {
       const respData = { ok: true, streams: oneTouchStreams };
-      streamCache.set(cacheKey, { at: Date.now(), data: respData });
+      setStreamCache(cacheKey, { at: Date.now(), data: respData });
       return Response.json(respData, {
         headers: {
           "Access-Control-Allow-Origin": "*",
@@ -611,7 +620,7 @@ export async function GET(request) {
     const directStreams = await fetchNetmirrorStreams({ tmdbId, type, season, episode });
     if (directStreams && directStreams.length > 0) {
       const respData = { ok: true, streams: directStreams };
-      streamCache.set(cacheKey, { at: Date.now(), data: respData });
+      setStreamCache(cacheKey, { at: Date.now(), data: respData });
       return Response.json(respData, {
         headers: {
           "Access-Control-Allow-Origin": "*",

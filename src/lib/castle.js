@@ -10,8 +10,17 @@ const LANG_PRIORITY = ["hi", "en", "ost", "ta", "te", "ml", "kn", "bn", "mr", "p
 // In-memory Edge cache
 let cachedKey = null;
 const streamCache = new Map();
+const MAX_STREAM_CACHE = 500;
 const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours
 const CACHE_TTL_MISS = 30 * 1000; // 30 seconds
+
+function setStreamCache(key, value) {
+  if (streamCache.size >= MAX_STREAM_CACHE && !streamCache.has(key)) {
+    const oldest = streamCache.keys().next().value;
+    if (oldest !== undefined) streamCache.delete(oldest);
+  }
+  streamCache.set(key, value);
+}
 
 const STOP_WORDS = new Set(["the", "a", "an", "and", "of", "in", "to", "for", "on", "with", "at", "by", "from", "is", "it", "as"]);
 
@@ -217,7 +226,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
       signal: AbortSignal.timeout(5000),
     });
     if (!searchRes.ok) {
-      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+      setStreamCache(cacheKey, { at: Date.now(), streams: [] });
       return [];
     }
 
@@ -238,7 +247,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
     }
 
     if (!rows.length) {
-      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+      setStreamCache(cacheKey, { at: Date.now(), streams: [] });
       return [];
     }
 
@@ -247,7 +256,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
     const bestScore = matched ? scoreCandidate(matched, resolvedTitle, resolvedYear, type) : -999;
 
     if (!matched || bestScore < 150) {
-      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+      setStreamCache(cacheKey, { at: Date.now(), streams: [] });
       return [];
     }
 
@@ -258,7 +267,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
       signal: AbortSignal.timeout(6000),
     });
     if (!detailRes.ok) {
-      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+      setStreamCache(cacheKey, { at: Date.now(), streams: [] });
       return [];
     }
 
@@ -270,7 +279,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
       const seasons = detailData?.data?.seasons || [];
       const matchedSeason = seasons.find((s) => Number(s.number || s.season) === Number(season));
       if (seasons.length > 0 && !matchedSeason) {
-        streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+        setStreamCache(cacheKey, { at: Date.now(), streams: [] });
         return [];
       }
 
@@ -299,7 +308,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
     }
 
     if (!targetEpisode) {
-      streamCache.set(cacheKey, { at: Date.now(), streams: [] });
+      setStreamCache(cacheKey, { at: Date.now(), streams: [] });
       return [];
     }
 
@@ -471,7 +480,7 @@ export async function getCastleStreams({ tmdbId, type = "movie", season = 1, epi
       } catch {}
     }
 
-    streamCache.set(cacheKey, { at: Date.now(), streams });
+    setStreamCache(cacheKey, { at: Date.now(), streams });
     return streams;
   } catch {
     return [];

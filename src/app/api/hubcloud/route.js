@@ -37,7 +37,43 @@ const netMirrorHeaders = (ott) => ({
 });
 
 const streamCache = new Map();
+const MAX_STREAM_CACHE = 500;
 const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours
+const hubcloudRateMap = new Map();
+let hubcloudLastCleanup = Date.now();
+
+function setStreamCache(key, value) {
+  if (streamCache.size >= MAX_STREAM_CACHE && !streamCache.has(key)) {
+    const oldest = streamCache.keys().next().value;
+    if (oldest !== undefined) streamCache.delete(oldest);
+  }
+  streamCache.set(key, value);
+}
+
+function checkHubcloudRateLimit(ip, limit = 45, windowMs = 60000) {
+  const now = Date.now();
+  if (now - hubcloudLastCleanup > 60000) {
+    for (const [k, v] of hubcloudRateMap.entries()) {
+      if (now > v.resetAt) hubcloudRateMap.delete(k);
+    }
+    hubcloudLastCleanup = now;
+  }
+  let entry = hubcloudRateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    if (hubcloudRateMap.size >= 5000) {
+      const oldest = hubcloudRateMap.keys().next().value;
+      if (oldest !== undefined) hubcloudRateMap.delete(oldest);
+    }
+    entry = { count: 1, resetAt: now + windowMs };
+    hubcloudRateMap.set(ip, entry);
+    return { allowed: true, reset: Math.ceil(windowMs / 1000) };
+  }
+  entry.count++;
+  if (entry.count > limit) {
+    return { allowed: false, reset: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  return { allowed: true, reset: Math.ceil((entry.resetAt - now) / 1000) };
+}
 
 async function decryptOneTouch(encoded) {
   try {
@@ -701,6 +737,24 @@ async function getSelfHostedEntry(tmdbId, bypassCache = false) {
 
 export async function GET(request) {
   try {
+    const ip =
+      request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "127.0.0.1";
+    const rate = checkHubcloudRateLimit(ip, 45, 60000);
+    if (!rate.allowed) {
+      return Response.json(
+        { ok: false, error: "Too many requests", streams: [] },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(rate.reset),
+            "Access-Control-Allow-Origin": "*",
+          },
+        }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const tmdbId = searchParams.get("tmdb") || searchParams.get("id");
     const type = searchParams.get("type") === "tv" ? "tv" : "movie";
@@ -987,7 +1041,7 @@ export async function GET(request) {
       );
     }
 
-    streamCache.set(cacheKey, { at: Date.now(), postTitle, streams });
+    setStreamCache(cacheKey, { at: Date.now(), postTitle, streams });
 
     return Response.json(
       { ok: true, postTitle, streams, ...(searchParams.get("debug") === "1" ? { debugLogs } : {}) },

@@ -8,7 +8,16 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 // In-memory cache
 const streamCache = new Map();
+const MAX_STREAM_CACHE = 500;
 const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours
+
+function setStreamCache(key, value) {
+  if (streamCache.size >= MAX_STREAM_CACHE && !streamCache.has(key)) {
+    const oldest = streamCache.keys().next().value;
+    if (oldest !== undefined) streamCache.delete(oldest);
+  }
+  streamCache.set(key, value);
+}
 
 export async function GET(request) {
   try {
@@ -65,7 +74,7 @@ export async function GET(request) {
       return Response.json({ ok: false, error: "No direct streams resolved from MARS", streams: [] }, { status: 200, headers: { "Access-Control-Allow-Origin": "*" } });
     }
 
-    streamCache.set(cacheKey, { at: Date.now(), streams });
+    setStreamCache(cacheKey, { at: Date.now(), streams });
 
     return Response.json(
       { ok: true, streams },

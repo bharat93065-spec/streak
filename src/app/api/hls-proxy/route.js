@@ -41,6 +41,22 @@ function rewriteUri(raw, base, audio, referer, audioIndex) {
     if (!u.search && base.search) {
       u.search = base.search;
     }
+    // Serve R2 custom-domain media segments directly from Cloudflare R2 (has ACAO: *)
+    // instead of relaying video bytes through the VPS; keep .m3u8 playlists rewritten.
+    const hostLower = u.hostname.toLowerCase();
+    const pathLower = u.pathname.toLowerCase();
+    if (
+      hostLower === "cdn.4movie.sbs" &&
+      !pathLower.endsWith(".m3u8") &&
+      (pathLower.endsWith(".m4s") ||
+        pathLower.endsWith(".mp4") ||
+        pathLower.endsWith(".m4a") ||
+        pathLower.endsWith(".ts") ||
+        pathLower.endsWith(".vtt") ||
+        pathLower.endsWith(".srt"))
+    ) {
+      return u.href;
+    }
     return proxyUrl(u.href, audio, referer, audioIndex);
   } catch {
     return raw;
