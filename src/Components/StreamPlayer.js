@@ -577,10 +577,7 @@ export default function StreamPlayer({
         url.includes('/stream?')
       )
 
-    const transmuxerBase =
-      typeof window !== 'undefined' && window.location.hostname.endsWith('4movie.sbs')
-        ? 'https://4k.4movie.sbs'
-        : 'https://4k.4movie.in'
+    const transmuxerBase = 'https://4k.4movie.sbs'
     const propDurationSec = (runtime && Number(runtime) > 0) ? Math.round(Number(runtime) * 60) : 0
     const resolvedPlayUrl = (() => {
       if (!is4KStream) return url
@@ -588,7 +585,7 @@ export default function StreamPlayer({
       let direct = currentTrack?.rawUrl || decodedTarget || url
       if (direct.includes('/api/hls-proxy?url=')) {
         try {
-          const u = new URL(direct, typeof window !== 'undefined' ? window.location.origin : 'https://4movie.in')
+          const u = new URL(direct, typeof window !== 'undefined' ? window.location.origin : 'https://4movie.sbs')
           direct = u.searchParams.get('url') || direct
         } catch {}
       }
@@ -2034,10 +2031,7 @@ export default function StreamPlayer({
                   } catch {}
                 }
                 const durParam = knownTotalDuration > 0 ? `&duration=${Math.round(knownTotalDuration)}` : ''
-                const k4Base =
-                  typeof window !== 'undefined' && window.location.hostname.endsWith('4movie.sbs')
-                    ? 'https://4k.4movie.sbs'
-                    : 'https://4k.4movie.in'
+                const k4Base = 'https://4k.4movie.sbs'
                 streamUrl = `${k4Base}/stream?url=${encodeURIComponent(direct)}${durParam}`
               }
 

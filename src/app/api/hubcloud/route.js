@@ -37,8 +37,10 @@ const netMirrorHeaders = (ott) => ({
 });
 
 const streamCache = new Map();
+const inFlightHubcloud = new Map();
 const MAX_STREAM_CACHE = 500;
 const CACHE_TTL_HIT = 2 * 3600 * 1000; // 2 hours
+const CACHE_TTL_MISS = 60 * 1000; // 60 seconds
 const hubcloudRateMap = new Map();
 let hubcloudLastCleanup = Date.now();
 
@@ -367,7 +369,7 @@ async function resolveProtectorToDrive(targetUrl) {
 async function resolve4kHubStreams({ title, year, type = "movie", season = 1, episode = 1, debugLogs = [], probeGm = false }) {
   const candidateResolvers = [
     process.env.HUBCLOUD_RESOLVER_URL,
-    "https://4k.4movie.in",
+    "https://4k.4movie.sbs",
   ].filter(Boolean);
   const resolvers = [...new Set(candidateResolvers)];
 
@@ -836,8 +838,14 @@ export async function GET(request) {
 
     const cacheKey = `${type}:${tmdbId || title}:${season}:${episode}`;
     const cached = isFresh ? null : streamCache.get(cacheKey);
+    if (cached && cached.miss && Date.now() - cached.at < CACHE_TTL_MISS) {
+      return Response.json(
+        { ok: false, error: "No direct streams resolved", streams: [], fromCache: true },
+        { status: 200, headers: { "Access-Control-Allow-Origin": "*" } }
+      );
+    }
     if (cached && Date.now() - cached.at < CACHE_TTL_HIT && cached.streams?.length) {
-      const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://4k.4movie.in";
+      const externalResolver = process.env.HUBCLOUD_RESOLVER_URL || "https://4k.4movie.sbs";
       const formattedCachedStreams = cached.streams.map((s) => {
         if (s.type !== "hls" && (s.quality === "4K" || s.id === "hubcloud-4k" || s.type === "fmp4")) {
           const directRaw = s.rawUrl || (s.url?.includes("/stream?url=") ? decodeURIComponent(s.url.split("/stream?url=")[1]) : s.url);
@@ -862,6 +870,9 @@ export async function GET(request) {
         }
       );
     }
+
+    // Deduplicate concurrent upstream scrapes for the exact same title/episode
+    const runResolve = async () => {
 
     // 1. Resolve title & year from TMDB if not provided
     const tmdbApiKey = process.env.TMDB_API_KEY;
@@ -1035,23 +1046,34 @@ export async function GET(request) {
     }
 
     if (!streams.length) {
-      return Response.json(
-        { ok: false, error: "No direct streams resolved", streams: [], ...(searchParams.get("debug") === "1" ? { debugLogs } : {}) },
-        { status: 200, headers: { "Access-Control-Allow-Origin": "*" } }
-      );
+      setStreamCache(cacheKey, { at: Date.now(), postTitle: "", streams: [], miss: true });
+      return { ok: false, error: "No direct streams resolved", streams: [], ...(searchParams.get("debug") === "1" ? { debugLogs } : {}) };
     }
 
     setStreamCache(cacheKey, { at: Date.now(), postTitle, streams });
+    return { ok: true, postTitle, streams, ...(searchParams.get("debug") === "1" ? { debugLogs } : {}) };
+    }; // end runResolve
 
-    return Response.json(
-      { ok: true, postTitle, streams, ...(searchParams.get("debug") === "1" ? { debugLogs } : {}) },
-      {
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=1800",
-        },
-      }
-    );
+    let payload;
+    if (!isFresh && inFlightHubcloud.has(cacheKey)) {
+      payload = await inFlightHubcloud.get(cacheKey);
+    } else {
+      const p = runResolve().finally(() => {
+        if (inFlightHubcloud.get(cacheKey) === p) inFlightHubcloud.delete(cacheKey);
+      });
+      if (!isFresh) inFlightHubcloud.set(cacheKey, p);
+      payload = await p;
+    }
+
+    if (!payload.ok) {
+      return Response.json(payload, { status: 200, headers: { "Access-Control-Allow-Origin": "*" } });
+    }
+    return Response.json(payload, {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=1800",
+      },
+    });
   } catch (err) {
     return Response.json({ ok: false, error: err?.message || "Internal error" }, { status: 500, headers: { "Access-Control-Allow-Origin": "*" } });
   }

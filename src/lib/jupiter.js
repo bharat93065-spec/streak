@@ -209,7 +209,7 @@ export async function fetchJupiterDirect({ tmdbId, type, season = 1, episode = 1
     if (year) q.set("year", String(year));
 
     const isBrowser = typeof window !== "undefined";
-    const apiEndpoint = isBrowser ? `/api/jupiter?${q.toString()}` : `https://4movie.in/api/jupiter?${q.toString()}`;
+    const apiEndpoint = isBrowser ? `/api/jupiter?${q.toString()}` : `https://4movie.sbs/api/jupiter?${q.toString()}`;
 
     const res = await fetch(apiEndpoint, {
       signal: AbortSignal.timeout(6000),

@@ -225,8 +225,11 @@ export async function GET(request) {
     return new Response("Invalid protocol", { status: 400 });
   }
 
-  // Prevent open proxy abuse: verify target resembles streaming media
+  // Prevent open proxy abuse: block arbitrary third-party R2 buckets and verify target resembles streaming media
   const targetLower = target.toLowerCase();
+  if (parsed.hostname.toLowerCase().endsWith(".r2.cloudflarestorage.com")) {
+    return new Response("Forbidden target", { status: 403 });
+  }
   const isMedia =
     targetLower.includes(".m3u8") ||
     targetLower.includes(".m4s") ||
