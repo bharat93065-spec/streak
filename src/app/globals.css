@@ -9684,11 +9684,17 @@ body:has(:fullscreen) .HeaderNav {
    M1 PURE OBSIDIAN THEATER WATCH ROOM
    ========================================================================== */
 .Player.is-open.is-theater {
-    background: transparent !important;
-    background-attachment: fixed !important;
+    background: #040406 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     touch-action: pan-y !important;
+}
+.Player.is-open.is-theater .theaterAmbient {
+    z-index: 0;
+}
+.Player.is-open.is-theater .theaterContainer {
+    position: relative;
+    z-index: 1;
 }
 .Player.is-open.is-full-window {
     background: #000 !important;
@@ -10833,10 +10839,7 @@ body:has(:fullscreen) .HeaderNav {
 }
 @media (min-width: 961px) {
     .Player.is-open.is-theater {
-        background:
-            radial-gradient(ellipse 65% 45% at 22% 10%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
-            #040406 !important;
-        background-attachment: fixed !important;
+        background: #040406 !important;
     }
     .Player.is-open.is-theater .theaterContainer {
         max-width: 1180px;
@@ -10926,8 +10929,10 @@ body:has(:fullscreen) .HeaderNav {
     .Player.is-open.is-theater .theaterSidebar {
         grid-area: side;
         max-height: 360px;
-        background: rgba(255, 255, 255, 0.025);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(10, 10, 16, 0.42);
+        backdrop-filter: blur(18px) saturate(135%);
+        -webkit-backdrop-filter: blur(18px) saturate(135%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 14px;
     }
 }
