@@ -14,6 +14,7 @@ const PersonModal = dynamic(() => import('../Components/PersonModal'), { ssr: fa
 const ShareModal = dynamic(() => import('../Components/ShareModal'), { ssr: false })
 import TheaterShell from '../Components/TheaterShell'
 import BrandLogo from '../Components/BrandLogo'
+import { setAmbientBackdrop } from '../Components/AmbientBackdrop'
 
 const API = '/api/tmdb'
 const IMG = 'https://image.tmdb.org/t/p/w500'
@@ -77,6 +78,11 @@ export default function Title({ kind, id: propId, initialData = null }) {
     const lib = JSON.parse(localStorage.getItem('library') || '[]')
     setSaved(lib.includes(path))
   }, [path])
+
+  useEffect(() => {
+    const bg = info?.backdrop_path || info?.poster_path
+    if (bg) setAmbientBackdrop(bg)
+  }, [info?.backdrop_path, info?.poster_path])
 
   // Deep-link autoplay: hero Play & Continue Watching land here with ?play=1 (and optional ?s= & ?e=) —
   // open the player immediately on that exact episode, then drop the param so refresh/back behave.

@@ -31,14 +31,60 @@ body::before {
     content: "";
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: -2;
     pointer-events: none;
     contain: strict;
     transform: translate3d(0, 0, 0);
+    background: #040406;
+}
+/* B2 · Full-Height Dynamic Blurred Ambient Poster Backdrop + Dark Scrim */
+@keyframes ambientFadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 0.85; }
+}
+.ambientBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    contain: strict;
+    background: #040406;
+}
+.ambientBackdropImg {
+    position: absolute;
+    inset: -14%;
+    width: 128%;
+    height: 128%;
+    object-fit: cover;
+    object-position: center 24%;
+    filter: blur(58px) saturate(165%) brightness(0.84);
+    transform: translate3d(0, 0, 0) scale(1.08);
+    will-change: opacity, transform;
+    user-select: none;
+}
+.ambientBackdropImg.is-prev {
+    opacity: 0.85;
+}
+.ambientBackdropImg.is-current {
+    opacity: 0.85;
+    animation: ambientFadeIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ambientBackdropScrim {
+    position: absolute;
+    inset: 0;
     background:
-        radial-gradient(ellipse 85% 60% at 50% 8%, rgba(229, 9, 20, 0.24) 0%, rgba(127, 29, 29, 0.12) 45%, transparent 78%),
-        radial-gradient(circle at 85% 88%, rgba(229, 9, 20, 0.14) 0%, transparent 50%),
-        #050507;
+        radial-gradient(ellipse 92% 76% at 50% 24%, rgba(6, 3, 5, 0.08) 0%, rgba(5, 3, 6, 0.44) 64%, rgba(4, 3, 6, 0.74) 100%),
+        linear-gradient(180deg, rgba(6, 3, 5, 0.16) 0%, rgba(5, 3, 6, 0.36) 52%, rgba(4, 3, 6, 0.62) 100%);
+}
+@media (max-width: 960px) {
+    .ambientBackdropImg {
+        filter: blur(44px) saturate(155%) brightness(0.8);
+    }
+    .ambientBackdropImg.is-prev,
+    .ambientBackdropImg.is-current {
+        opacity: 0.78;
+    }
 }
 /* Prevent full-screen ad/verification overlays from intercepting user touch & click interactions */
 div[style*="2147483647"],
@@ -1002,7 +1048,7 @@ a {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.18) 28%, rgba(0, 0, 0, 0.32) 52%, rgba(5, 5, 7, 0.72) 82%, rgba(5, 5, 7, 0.92) 100%);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.46) 0%, rgba(0, 0, 0, 0.14) 30%, rgba(0, 0, 0, 0.26) 60%, rgba(5, 5, 7, 0.34) 86%, transparent 100%);
     pointer-events: none;
 }
 .homeHeroScrimSide {
@@ -1019,7 +1065,7 @@ a {
     bottom: 0;
     height: 18vh;
     z-index: 1;
-    background: linear-gradient(180deg, transparent, rgba(5, 5, 7, 0.85) 95%);
+    background: linear-gradient(180deg, transparent, rgba(5, 5, 7, 0.22) 95%);
     pointer-events: none;
 }
 .heroControls {
@@ -2361,7 +2407,7 @@ a {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(180deg, rgba(9, 9, 12, 0.65) 0%, rgba(9, 9, 12, 0.18) 34%, rgba(9, 9, 12, 0.45) 62%, rgba(5, 5, 7, 0.92) 100%);
+    background: linear-gradient(180deg, rgba(9, 9, 12, 0.56) 0%, rgba(9, 9, 12, 0.14) 34%, rgba(9, 9, 12, 0.28) 68%, transparent 100%);
     pointer-events: none;
 }
 .titleHeroScrimSide {
@@ -2378,7 +2424,7 @@ a {
     bottom: 0;
     height: 18vh;
     z-index: 1;
-    background: linear-gradient(180deg, transparent, rgba(5, 5, 7, 0.85) 94%);
+    background: linear-gradient(180deg, transparent, rgba(5, 5, 7, 0.2) 94%);
     pointer-events: none;
 }
 .titleHeroCopy {
@@ -9638,10 +9684,7 @@ body:has(:fullscreen) .HeaderNav {
    M1 PURE OBSIDIAN THEATER WATCH ROOM
    ========================================================================== */
 .Player.is-open.is-theater {
-    background:
-        radial-gradient(ellipse 85% 60% at 50% 8%, rgba(229, 9, 20, 0.24) 0%, rgba(127, 29, 29, 0.12) 45%, transparent 78%),
-        radial-gradient(circle at 85% 88%, rgba(229, 9, 20, 0.14) 0%, transparent 50%),
-        #050507 !important;
+    background: transparent !important;
     background-attachment: fixed !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;

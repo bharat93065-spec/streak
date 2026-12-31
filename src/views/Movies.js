@@ -5,6 +5,7 @@ import Header from '../Components/Header'
 import Footer from '../Components/Footer'
 import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
+import { setAmbientBackdrop } from '../Components/AmbientBackdrop'
 
 const API = '/api/tmdb'
 const WIDE = 'https://image.tmdb.org/t/p/w1280'
@@ -341,6 +342,7 @@ export default function Movies() {
   // Preload backdrop image for smooth presentation
   useEffect(() => {
     if (!currentMovie?.backdrop) return
+    setAmbientBackdrop(currentMovie.backdrop)
     const link = document.createElement('link')
     link.rel = 'preload'
     link.as = 'image'

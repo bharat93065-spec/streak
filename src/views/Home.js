@@ -6,6 +6,7 @@ import MovieCard from '../Components/MovieCard'
 import Icon from '../Components/Icon'
 import Footer from '../Components/Footer'
 import ContinueWatchingRail from '../Components/ContinueWatchingRail'
+import { setAmbientBackdrop } from '../Components/AmbientBackdrop'
 
 const API = '/api/tmdb'
 const IMG = 'https://image.tmdb.org/t/p/w500'
@@ -563,6 +564,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!field) return
+    setAmbientBackdrop(hero?.backdrop || field)
     const link = document.createElement('link')
     link.rel = 'preload'
     link.as = 'image'

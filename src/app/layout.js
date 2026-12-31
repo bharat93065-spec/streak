@@ -1,5 +1,6 @@
 import './globals.css'
 import ScrollReveal from '../Components/ScrollReveal'
+import AmbientBackdrop from '../Components/AmbientBackdrop'
 
 export const metadata = {
   metadataBase: new URL('https://4movie.sbs'),
@@ -458,6 +459,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <AmbientBackdrop />
         <ScrollReveal />
         {children}
         <script
