@@ -41,11 +41,7 @@ body::before {
     transform: translate3d(0, 0, 0);
     background: #040406;
 }
-/* B2 · Full-Height Dynamic Blurred Ambient Poster Backdrop + Dark Scrim */
-@keyframes ambientFadeIn {
-    0% { opacity: 0; }
-    100% { opacity: 0.85; }
-}
+/* B2 · Full-Height Dynamic Blurred Ambient Poster Backdrop + Dark Scrim (60 FPS Pre-Blurred Canvas) */
 .ambientBackdrop {
     position: fixed;
     inset: 0;
@@ -57,22 +53,21 @@ body::before {
 }
 .ambientBackdropImg {
     position: absolute;
-    inset: -14%;
-    width: 128%;
-    height: 128%;
+    inset: -6%;
+    width: 112%;
+    height: 112%;
     object-fit: cover;
-    object-position: center 24%;
-    filter: blur(58px) saturate(165%) brightness(0.84);
-    transform: translate3d(0, 0, 0) scale(1.08);
-    will-change: opacity, transform;
+    opacity: 0;
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
     user-select: none;
 }
-.ambientBackdropImg.is-prev {
+.ambientBackdropImg.is-prev.is-ready {
     opacity: 0.85;
+    transition: none;
 }
-.ambientBackdropImg.is-current {
+.ambientBackdropImg.is-current.is-ready {
     opacity: 0.85;
-    animation: ambientFadeIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .ambientBackdropScrim {
     position: absolute;
@@ -82,11 +77,8 @@ body::before {
         linear-gradient(180deg, rgba(6, 3, 5, 0.16) 0%, rgba(5, 3, 6, 0.36) 52%, rgba(4, 3, 6, 0.62) 100%);
 }
 @media (max-width: 960px) {
-    .ambientBackdropImg {
-        filter: blur(44px) saturate(155%) brightness(0.8);
-    }
-    .ambientBackdropImg.is-prev,
-    .ambientBackdropImg.is-current {
+    .ambientBackdropImg.is-prev.is-ready,
+    .ambientBackdropImg.is-current.is-ready {
         opacity: 0.78;
     }
 }
