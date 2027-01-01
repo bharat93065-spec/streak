@@ -335,7 +335,8 @@ export default function Title({ kind, id: propId, initialData = null }) {
       <main className="titlePage" aria-hidden={Boolean(player)} inert={player ? '' : undefined}>
         {bar}
         {info && (
-          <section className="titleHero" style={{ backgroundImage: backdrop ? `url(${backdrop})` : 'none' }}>
+          <section className="titleHero">
+            {backdrop && <div className="titleHeroMedia" style={{ backgroundImage: `url(${backdrop})` }} aria-hidden="true" />}
             <div className="titleHeroScrim" />
             <div className="titleHeroScrimSide" />
             <div className="titleHeroScrimBottom" />
