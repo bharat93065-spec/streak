@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
-import { AmbientCanvas, toAmbientUrl } from './AmbientBackdrop'
+import { AmbientLayer, toAmbientUrl } from './AmbientBackdrop'
 
 const STILL = 'https://image.tmdb.org/t/p/w300'
 
@@ -68,11 +68,8 @@ export default function TheaterShell({
 
   return (
     <div className={`Player is-open ${fullWindow ? 'is-full-window' : 'is-theater'}`}>
-      {!fullWindow && ambientUrl && (
-        <div className="ambientBackdrop theaterAmbient" aria-hidden="true">
-          <AmbientCanvas key={`th-${ambientUrl}`} src={ambientUrl} className="is-current" />
-          <div className="ambientBackdropScrim" />
-        </div>
+      {!fullWindow && (
+        <AmbientLayer url={ambientUrl} className="theaterAmbient" />
       )}
       <div className="theaterContainer">
         {/* Top Bar */}
