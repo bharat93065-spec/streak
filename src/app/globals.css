@@ -11225,4 +11225,48 @@ body:has(:fullscreen) .HeaderNav {
     .moviesHeroScrimBottom {
         display: none;
     }
+
+    /* N4 · Flush Micro-Ribbon + Clean 2px Bottom Accent (Mobile) */
+    .cardNewStrip {
+        left: 0;
+        right: auto;
+        top: 8px;
+        bottom: auto;
+        width: auto;
+        height: 17px;
+        padding: 0 8px 0 7px;
+        border-radius: 0 5px 5px 0;
+        background: linear-gradient(90deg, rgba(229, 9, 20, 0.92) 0%, rgba(168, 12, 22, 0.88) 100%);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border: 0;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+        font-size: 0.48rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #fff;
+    }
+    /* Avoid colliding with the top-left rank square on mobile TOP 10 cards */
+    .homeRail.is-ranked .movieCard.has-new-release .cardNewStrip {
+        left: auto;
+        right: 0;
+        border-radius: 5px 0 0 5px;
+        padding: 0 7px 0 8px;
+        background: linear-gradient(270deg, rgba(229, 9, 20, 0.92) 0%, rgba(168, 12, 22, 0.88) 100%);
+    }
+    .movieCard.has-new-release::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent 0%, rgba(229, 9, 20, 0.85) 50%, transparent 100%);
+        z-index: 4;
+        pointer-events: none;
+    }
+    .movieCard.is-landscape.has-new-release .cardBackdropTitle,
+    .movieCard.has-new-release .cardMatchBadge {
+        bottom: 8px;
+    }
 }
