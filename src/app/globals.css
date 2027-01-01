@@ -11163,4 +11163,30 @@ body:has(:fullscreen) .HeaderNav {
         content: none;
         display: none;
     }
+
+    /* N3 · Sleek Matte Crimson Top-Right Pill (Desktop Only) */
+    .cardNewStrip {
+        left: auto;
+        right: 10px;
+        top: 10px;
+        bottom: auto;
+        width: auto;
+        height: 21px;
+        padding: 0 9px;
+        border-radius: 6px;
+        background: rgba(229, 9, 20, 0.88);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 4px 14px rgba(229, 9, 20, 0.35);
+        font-size: 0.55rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #fff;
+    }
+    .movieCard.is-landscape.has-new-release .cardBackdropTitle,
+    .movieCard.has-new-release .cardMatchBadge,
+    .homeRail.is-ranked .movieCard.has-new-release .rankedNum {
+        bottom: 10px;
+    }
 }
